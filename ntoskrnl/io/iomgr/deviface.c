@@ -1089,6 +1089,40 @@ IopFreeBuffer(
 
 NTSTATUS
 NTAPI
+IopAppendBuffer(
+    PCLASS_INFO_BUFFER Info,
+    PVOID Buffer,
+    ULONG BufferSize)
+{
+    ULONG Size;
+    NTSTATUS Status = STATUS_SUCCESS;
+
+    DPRINT("IopAppendBuffer: %p, %p, %X\n", Info, Buffer, BufferSize);
+
+    PAGED_CODE();
+    ASSERT(Info);
+
+    Size = (Info->LastBuffer - Info->StartBuffer);
+
+    if ((Info->MaxSize - Size) < BufferSize)
+    {
+        Status = IopResizeBuffer(Info, (BufferSize + Size), TRUE);
+        if (!NT_SUCCESS(Status))
+        {
+            return Status;
+        }
+    }
+
+    RtlCopyMemory(Info->LastBuffer, Buffer, BufferSize);
+
+    Info->LastBuffer += BufferSize;
+
+    DPRINT("IopAppendBuffer: Status %X\n", Status);
+    return Status;
+}
+
+NTSTATUS
+NTAPI
 IopGetDeviceInterfaces(
     _In_ GUID* InterfaceClassGuid,
     _In_ PUNICODE_STRING InstancePath,
