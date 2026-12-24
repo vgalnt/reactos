@@ -24,12 +24,19 @@
 
 /* TYPES *********************************************************************/
 
+#if !NT_API
+
 static const WCHAR source_disks_names[] =
     {'S','o','u','r','c','e','D','i','s','k','s','N','a','m','e','s',0};
 static const WCHAR source_disks_files[] =
     {'S','o','u','r','c','e','D','i','s','k','s','F','i','l','e','s',0};
 
+#else
+#endif
+
 /* FUNCTIONS *****************************************************************/
+
+#if !NT_API
 
 /* fills the PSP_INF_INFORMATION struct fill_info is TRUE
  * always returns the required size of the information
@@ -88,6 +95,9 @@ static HINF search_for_inf(LPCVOID InfSpec, DWORD SearchControl)
     return INVALID_HANDLE_VALUE;
 }
 
+#else
+#endif
+
 /***********************************************************************
  *      SetupGetInfInformationA    (SETUPAPI.@)
  *
@@ -95,8 +105,8 @@ static HINF search_for_inf(LPCVOID InfSpec, DWORD SearchControl)
 BOOL WINAPI SetupGetInfInformationA(LPCVOID InfSpec, DWORD SearchControl,
                                     PSP_INF_INFORMATION ReturnBuffer,
                                     DWORD ReturnBufferSize, PDWORD RequiredSize)
-{
-    LPWSTR inf = (LPWSTR)InfSpec;
+#if !NT_API
+{    LPWSTR inf = (LPWSTR)InfSpec;
     DWORD len;
     BOOL ret;
 
@@ -120,6 +130,13 @@ BOOL WINAPI SetupGetInfInformationA(LPCVOID InfSpec, DWORD SearchControl,
 
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *      SetupGetInfInformationW    (SETUPAPI.@)
@@ -130,8 +147,8 @@ BOOL WINAPI SetupGetInfInformationA(LPCVOID InfSpec, DWORD SearchControl,
 BOOL WINAPI SetupGetInfInformationW(LPCVOID InfSpec, DWORD SearchControl,
                                      PSP_INF_INFORMATION ReturnBuffer,
                                      DWORD ReturnBufferSize, PDWORD RequiredSize)
-{
-    HINF inf;
+#if !NT_API
+{    HINF inf;
     BOOL ret;
     DWORD infSize;
 
@@ -192,6 +209,13 @@ BOOL WINAPI SetupGetInfInformationW(LPCVOID InfSpec, DWORD SearchControl,
 
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *      SetupQueryInfFileInformationA    (SETUPAPI.@)
@@ -199,8 +223,8 @@ BOOL WINAPI SetupGetInfInformationW(LPCVOID InfSpec, DWORD SearchControl,
 BOOL WINAPI SetupQueryInfFileInformationA(PSP_INF_INFORMATION InfInformation,
                                           UINT InfIndex, PSTR ReturnBuffer,
                                           DWORD ReturnBufferSize, PDWORD RequiredSize)
-{
-    LPWSTR filenameW;
+#if !NT_API
+{    LPWSTR filenameW;
     DWORD size;
     BOOL ret;
 
@@ -245,6 +269,13 @@ BOOL WINAPI SetupQueryInfFileInformationA(PSP_INF_INFORMATION InfInformation,
 
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *      SetupQueryInfFileInformationW    (SETUPAPI.@)
@@ -252,6 +283,7 @@ BOOL WINAPI SetupQueryInfFileInformationA(PSP_INF_INFORMATION InfInformation,
 BOOL WINAPI SetupQueryInfFileInformationW(PSP_INF_INFORMATION InfInformation,
                                           UINT InfIndex, PWSTR ReturnBuffer,
                                           DWORD ReturnBufferSize, PDWORD RequiredSize) 
+#if !NT_API
 {
     DWORD len;
     LPWSTR ptr;
@@ -286,6 +318,13 @@ BOOL WINAPI SetupQueryInfFileInformationW(PSP_INF_INFORMATION InfInformation,
     lstrcpyW(ReturnBuffer, ptr);
     return TRUE;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *            SetupGetSourceFileLocationA   (SETUPAPI.@)
@@ -294,8 +333,8 @@ BOOL WINAPI SetupQueryInfFileInformationW(PSP_INF_INFORMATION InfInformation,
 BOOL WINAPI SetupGetSourceFileLocationA( HINF hinf, PINFCONTEXT context, PCSTR filename,
                                          PUINT source_id, PSTR buffer, DWORD buffer_size,
                                          PDWORD required_size )
-{
-    BOOL ret = FALSE;
+#if !NT_API
+{    BOOL ret = FALSE;
     WCHAR *filenameW = NULL, *bufferW = NULL;
     DWORD required;
     INT size;
@@ -335,10 +374,18 @@ BOOL WINAPI SetupGetSourceFileLocationA( HINF hinf, PINFCONTEXT context, PCSTR f
     HeapFree( GetProcessHeap(), 0, bufferW );
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
+
+#if !NT_API
 
 static LPWSTR get_source_id( HINF hinf, PINFCONTEXT context, PCWSTR filename )
-{
-    WCHAR Section[MAX_PATH];
+{    WCHAR Section[MAX_PATH];
     DWORD size;
     LPWSTR source_id;
 
@@ -376,6 +423,9 @@ static LPWSTR get_source_id( HINF hinf, PINFCONTEXT context, PCWSTR filename )
     return source_id;
 }
 
+#else
+#endif
+
 /***********************************************************************
  *            SetupGetSourceFileLocationW   (SETUPAPI.@)
  */
@@ -383,8 +433,8 @@ static LPWSTR get_source_id( HINF hinf, PINFCONTEXT context, PCWSTR filename )
 BOOL WINAPI SetupGetSourceFileLocationW( HINF hinf, PINFCONTEXT context, PCWSTR filename,
                                          PUINT source_id, PWSTR buffer, DWORD buffer_size,
                                          PDWORD required_size )
-{
-    INFCONTEXT ctx;
+#if !NT_API
+{    INFCONTEXT ctx;
     WCHAR *end, *source_id_str;
 
     TRACE("%p, %p, %s, %p, %p, 0x%08x, %p\n", hinf, context, debugstr_w(filename), source_id,
@@ -418,6 +468,13 @@ BOOL WINAPI SetupGetSourceFileLocationW( HINF hinf, PINFCONTEXT context, PCWSTR 
     }
     return TRUE;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *            SetupGetSourceInfoA  (SETUPAPI.@)
@@ -425,8 +482,8 @@ BOOL WINAPI SetupGetSourceFileLocationW( HINF hinf, PINFCONTEXT context, PCWSTR 
 
 BOOL WINAPI SetupGetSourceInfoA( HINF hinf, UINT source_id, UINT info,
                                  PSTR buffer, DWORD buffer_size, LPDWORD required_size )
-{
-    BOOL ret = FALSE;
+#if !NT_API
+{    BOOL ret = FALSE;
     WCHAR *bufferW = NULL;
     DWORD required;
     INT size;
@@ -462,6 +519,13 @@ BOOL WINAPI SetupGetSourceInfoA( HINF hinf, UINT source_id, UINT info,
     HeapFree( GetProcessHeap(), 0, bufferW );
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *            SetupGetSourceInfoW  (SETUPAPI.@)
@@ -469,8 +533,8 @@ BOOL WINAPI SetupGetSourceInfoA( HINF hinf, UINT source_id, UINT info,
 
 BOOL WINAPI SetupGetSourceInfoW( HINF hinf, UINT source_id, UINT info,
                                  PWSTR buffer, DWORD buffer_size, LPDWORD required_size )
-{
-    WCHAR Section[MAX_PATH];
+#if !NT_API
+{    WCHAR Section[MAX_PATH];
     INFCONTEXT ctx;
     WCHAR source_id_str[11];
     static const WCHAR fmt[] = {'%','d',0};
@@ -513,6 +577,13 @@ BOOL WINAPI SetupGetSourceInfoW( HINF hinf, UINT source_id, UINT info,
     }
     return TRUE;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *            SetupGetTargetPathA   (SETUPAPI.@)
@@ -520,8 +591,8 @@ BOOL WINAPI SetupGetSourceInfoW( HINF hinf, UINT source_id, UINT info,
 
 BOOL WINAPI SetupGetTargetPathA( HINF hinf, PINFCONTEXT context, PCSTR section, PSTR buffer,
                                  DWORD buffer_size, PDWORD required_size )
-{
-    BOOL ret = FALSE;
+#if !NT_API
+{    BOOL ret = FALSE;
     WCHAR *sectionW = NULL, *bufferW = NULL;
     DWORD required;
     INT size;
@@ -561,6 +632,13 @@ BOOL WINAPI SetupGetTargetPathA( HINF hinf, PINFCONTEXT context, PCSTR section, 
     HeapFree( GetProcessHeap(), 0, bufferW );
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *            SetupGetTargetPathW   (SETUPAPI.@)
@@ -568,8 +646,8 @@ BOOL WINAPI SetupGetTargetPathA( HINF hinf, PINFCONTEXT context, PCSTR section, 
 
 BOOL WINAPI SetupGetTargetPathW( HINF hinf, PINFCONTEXT context, PCWSTR section, PWSTR buffer,
                                  DWORD buffer_size, PDWORD required_size )
-{
-    static const WCHAR destination_dirs[] =
+#if !NT_API
+{    static const WCHAR destination_dirs[] =
         {'D','e','s','t','i','n','a','t','i','o','n','D','i','r','s',0};
     static const WCHAR default_dest_dir[]  =
         {'D','e','f','a','u','l','t','D','e','s','t','D','i','r',0};
@@ -610,6 +688,13 @@ BOOL WINAPI SetupGetTargetPathW( HINF hinf, PINFCONTEXT context, PCWSTR section,
     if (dir != systemdir) HeapFree( GetProcessHeap(), 0, dir );
     return TRUE;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *            SetupQueryInfOriginalFileInformationA   (SETUPAPI.@)
@@ -618,8 +703,8 @@ BOOL WINAPI SetupQueryInfOriginalFileInformationA(
     PSP_INF_INFORMATION InfInformation, UINT InfIndex,
     PSP_ALTPLATFORM_INFO AlternativePlatformInfo,
     PSP_ORIGINAL_FILE_INFO_A OriginalFileInfo)
-{
-    BOOL ret;
+#if !NT_API
+{    BOOL ret;
     SP_ORIGINAL_FILE_INFO_W OriginalFileInfoW;
 
     TRACE("(%p, %d, %p, %p)\n", InfInformation, InfIndex,
@@ -645,6 +730,13 @@ BOOL WINAPI SetupQueryInfOriginalFileInformationA(
 
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *            SetupQueryInfOriginalFileInformationW   (SETUPAPI.@)
@@ -653,8 +745,8 @@ BOOL WINAPI SetupQueryInfOriginalFileInformationW(
     PSP_INF_INFORMATION InfInformation, UINT InfIndex,
     PSP_ALTPLATFORM_INFO AlternativePlatformInfo,
     PSP_ORIGINAL_FILE_INFO_W OriginalFileInfo)
-{
-    LPCWSTR inf_name;
+#if !NT_API
+{    LPCWSTR inf_name;
     LPCWSTR inf_path;
     HINF hinf;
     static const WCHAR wszVersion[] = { 'V','e','r','s','i','o','n',0 };
@@ -699,5 +791,12 @@ BOOL WINAPI SetupQueryInfOriginalFileInformationW(
 
     return TRUE;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /* EOF */

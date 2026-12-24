@@ -28,6 +28,8 @@
 
 /* TYPES *********************************************************************/
 
+#if !NT_API
+
 /* Unicode constants */
 static const WCHAR BackSlash[] = {'\\',0};
 static const WCHAR Class[]  = {'C','l','a','s','s',0};
@@ -146,7 +148,12 @@ static const WCHAR WindowsNT[]  = {'$','W','i','n','d','o','w','s',' ','N','T','
 static const WCHAR Windows95[]  = {'$','W','i','n','d','o','w','s',' ','9','5','$',0};
 static const WCHAR LayoutFile[] = {'L','a','y','o','u','t','F','i','l','e',0};
 
+#else
+#endif
+
 /* FUNCTIONS *****************************************************************/
+
+#if !NT_API
 
 /* extend an array, allocating more memory if necessary */
 static void *grow_array( void *array, unsigned int *count, size_t elem )
@@ -1097,12 +1104,15 @@ WCHAR *PARSER_get_dest_dir( INFCONTEXT *context )
     return ret;
 }
 
+#else
+#endif
+
 /***********************************************************************
  *            SetupOpenInfFileA   (SETUPAPI.@)
  */
 HINF WINAPI SetupOpenInfFileA( PCSTR name, PCSTR class, DWORD style, UINT *error )
-{
-    UNICODE_STRING nameW, classW;
+#if !NT_API
+{    UNICODE_STRING nameW, classW;
     HINF ret = INVALID_HANDLE_VALUE;
 
     classW.Buffer = NULL;
@@ -1184,13 +1194,20 @@ cleanup:
     TRACE("Returning %d\n", ret);
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *            SetupOpenInfFileW   (SETUPAPI.@)
  */
 HINF WINAPI SetupOpenInfFileW( PCWSTR name, PCWSTR class, DWORD style, UINT *error )
-{
-    struct inf_file *file = NULL;
+#if !NT_API
+{    struct inf_file *file = NULL;
     HANDLE handle;
     WCHAR *path, *p;
     UINT len;
@@ -1284,13 +1301,20 @@ HINF WINAPI SetupOpenInfFileW( PCWSTR name, PCWSTR class, DWORD style, UINT *err
     SetLastError( 0 );
     return file;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *            SetupOpenAppendInfFileA    (SETUPAPI.@)
  */
 BOOL WINAPI SetupOpenAppendInfFileA( PCSTR name, HINF parent_hinf, UINT *error )
-{
-    HINF child_hinf;
+#if !NT_API
+{    HINF child_hinf;
 
     if (!name) return SetupOpenAppendInfFileW( NULL, parent_hinf, error );
     child_hinf = SetupOpenInfFileA( name, NULL, INF_STYLE_WIN4, error );
@@ -1299,13 +1323,20 @@ BOOL WINAPI SetupOpenAppendInfFileA( PCSTR name, HINF parent_hinf, UINT *error )
     TRACE( "%p: appended %s (%p)\n", parent_hinf, debugstr_a(name), child_hinf );
     return TRUE;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *            SetupOpenAppendInfFileW    (SETUPAPI.@)
  */
 BOOL WINAPI SetupOpenAppendInfFileW( PCWSTR name, HINF parent_hinf, UINT *error )
-{
-    HINF child_hinf;
+#if !NT_API
+{    HINF child_hinf;
 
     if (!name)
     {
@@ -1330,38 +1361,58 @@ BOOL WINAPI SetupOpenAppendInfFileW( PCWSTR name, HINF parent_hinf, UINT *error 
     TRACE( "%p: appended %s (%p)\n", parent_hinf, debugstr_w(name), child_hinf );
     return TRUE;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *            SetupOpenMasterInf   (SETUPAPI.@)
  */
 HINF WINAPI SetupOpenMasterInf( VOID )
-{
-    static const WCHAR Layout[] = {'\\','i','n','f','\\', 'l', 'a', 'y', 'o', 'u', 't', '.', 'i', 'n', 'f', 0};
+#if !NT_API
+{    static const WCHAR Layout[] = {'\\','i','n','f','\\', 'l', 'a', 'y', 'o', 'u', 't', '.', 'i', 'n', 'f', 0};
     WCHAR Buffer[MAX_PATH];
 
     GetWindowsDirectoryW( Buffer, MAX_PATH );
     strcatW( Buffer, Layout );
     return SetupOpenInfFileW( Buffer, NULL, INF_STYLE_WIN4, NULL);
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *            SetupCloseInfFile   (SETUPAPI.@)
  */
 void WINAPI SetupCloseInfFile( HINF hinf )
-{
-    struct inf_file *file = hinf;
+#if !NT_API
+{    struct inf_file *file = hinf;
 
     if (!hinf || (hinf == INVALID_HANDLE_VALUE)) return;
 
     free_inf_file( file );
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+}
+#endif
 
 /***********************************************************************
  *            SetupEnumInfSectionsA   (SETUPAPI.@)
  */
 BOOL WINAPI SetupEnumInfSectionsA( HINF hinf, UINT index, PSTR buffer, DWORD size, DWORD *need )
-{
-    struct inf_file *file = hinf;
+#if !NT_API
+{    struct inf_file *file = hinf;
 
     for (file = hinf; file; file = file->next)
     {
@@ -1389,13 +1440,20 @@ BOOL WINAPI SetupEnumInfSectionsA( HINF hinf, UINT index, PSTR buffer, DWORD siz
     SetLastError( ERROR_NO_MORE_ITEMS );
     return FALSE;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *            SetupEnumInfSectionsW   (SETUPAPI.@)
  */
 BOOL WINAPI SetupEnumInfSectionsW( HINF hinf, UINT index, PWSTR buffer, DWORD size, DWORD *need )
-{
-    struct inf_file *file = hinf;
+#if !NT_API
+{    struct inf_file *file = hinf;
 
     for (file = hinf; file; file = file->next)
     {
@@ -1422,13 +1480,20 @@ BOOL WINAPI SetupEnumInfSectionsW( HINF hinf, UINT index, PWSTR buffer, DWORD si
     SetLastError( ERROR_NO_MORE_ITEMS );
     return FALSE;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *            SetupGetLineCountA   (SETUPAPI.@)
  */
 LONG WINAPI SetupGetLineCountA( HINF hinf, PCSTR name )
-{
-    UNICODE_STRING sectionW;
+#if !NT_API
+{    UNICODE_STRING sectionW;
     LONG ret = -1;
 
     if (!RtlCreateUnicodeStringFromAsciiz( &sectionW, name ))
@@ -1440,13 +1505,20 @@ LONG WINAPI SetupGetLineCountA( HINF hinf, PCSTR name )
     }
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *            SetupGetLineCountW   (SETUPAPI.@)
  */
 LONG WINAPI SetupGetLineCountW( HINF hinf, PCWSTR section )
-{
-    struct inf_file *file = hinf;
+#if !NT_API
+{    struct inf_file *file = hinf;
     int section_index;
     LONG ret = -1;
 
@@ -1460,13 +1532,20 @@ LONG WINAPI SetupGetLineCountW( HINF hinf, PCWSTR section )
     SetLastError( (ret == -1) ? ERROR_SECTION_NOT_FOUND : 0 );
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *            SetupGetLineByIndexA   (SETUPAPI.@)
  */
 BOOL WINAPI SetupGetLineByIndexA( HINF hinf, PCSTR section, DWORD index, INFCONTEXT *context )
-{
-    UNICODE_STRING sectionW;
+#if !NT_API
+{    UNICODE_STRING sectionW;
     BOOL ret = FALSE;
 
     if (!RtlCreateUnicodeStringFromAsciiz( &sectionW, section ))
@@ -1478,13 +1557,20 @@ BOOL WINAPI SetupGetLineByIndexA( HINF hinf, PCSTR section, DWORD index, INFCONT
     }
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *            SetupGetLineByIndexW   (SETUPAPI.@)
  */
 BOOL WINAPI SetupGetLineByIndexW( HINF hinf, PCWSTR section, DWORD index, INFCONTEXT *context )
-{
-    struct inf_file *file = hinf;
+#if !NT_API
+{    struct inf_file *file = hinf;
     int section_index;
 
     for (file = hinf; file; file = file->next)
@@ -1507,13 +1593,20 @@ BOOL WINAPI SetupGetLineByIndexW( HINF hinf, PCWSTR section, DWORD index, INFCON
     SetLastError( ERROR_LINE_NOT_FOUND );
     return FALSE;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *            SetupFindFirstLineA   (SETUPAPI.@)
  */
 BOOL WINAPI SetupFindFirstLineA( HINF hinf, PCSTR section, PCSTR key, INFCONTEXT *context )
-{
-    UNICODE_STRING sectionW, keyW;
+#if !NT_API
+{    UNICODE_STRING sectionW, keyW;
     BOOL ret = FALSE;
 
     if (!RtlCreateUnicodeStringFromAsciiz( &sectionW, section ))
@@ -1535,13 +1628,20 @@ BOOL WINAPI SetupFindFirstLineA( HINF hinf, PCSTR section, PCSTR key, INFCONTEXT
     RtlFreeUnicodeString( &sectionW );
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *            SetupFindFirstLineW   (SETUPAPI.@)
  */
 BOOL WINAPI SetupFindFirstLineW( HINF hinf, PCWSTR section, PCWSTR key, INFCONTEXT *context )
-{
-    struct inf_file *file;
+#if !NT_API
+{    struct inf_file *file;
     int section_index;
 
     for (file = hinf; file; file = file->next)
@@ -1572,13 +1672,20 @@ BOOL WINAPI SetupFindFirstLineW( HINF hinf, PCWSTR section, PCWSTR key, INFCONTE
     SetLastError( ERROR_LINE_NOT_FOUND );
     return FALSE;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *            SetupFindNextLine   (SETUPAPI.@)
  */
 BOOL WINAPI SetupFindNextLine( PINFCONTEXT context_in, PINFCONTEXT context_out )
-{
-    struct inf_file *file = context_in->CurrentInf;
+#if !NT_API
+{    struct inf_file *file = context_in->CurrentInf;
     struct section *section;
 
     if (context_in->Section >= file->nb_sections) goto error;
@@ -1612,14 +1719,21 @@ BOOL WINAPI SetupFindNextLine( PINFCONTEXT context_in, PINFCONTEXT context_out )
     SetLastError( ERROR_LINE_NOT_FOUND );
     return FALSE;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *            SetupFindNextMatchLineA   (SETUPAPI.@)
  */
 BOOL WINAPI SetupFindNextMatchLineA( PINFCONTEXT context_in, PCSTR key,
                                      PINFCONTEXT context_out )
-{
-    UNICODE_STRING keyW;
+#if !NT_API
+{    UNICODE_STRING keyW;
     BOOL ret = FALSE;
 
     if (!key) return SetupFindNextLine( context_in, context_out );
@@ -1633,14 +1747,21 @@ BOOL WINAPI SetupFindNextMatchLineA( PINFCONTEXT context_in, PCSTR key,
     }
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *            SetupFindNextMatchLineW   (SETUPAPI.@)
  */
 BOOL WINAPI SetupFindNextMatchLineW( PINFCONTEXT context_in, PCWSTR key,
                                      PINFCONTEXT context_out )
-{
-    struct inf_file *file = context_in->CurrentInf;
+#if !NT_API
+{    struct inf_file *file = context_in->CurrentInf;
     struct section *section;
     struct line *line;
     unsigned int i;
@@ -1694,14 +1815,21 @@ BOOL WINAPI SetupFindNextMatchLineW( PINFCONTEXT context_in, PCWSTR key,
     SetLastError( ERROR_LINE_NOT_FOUND );
     return FALSE;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *		SetupGetLineTextW    (SETUPAPI.@)
  */
 BOOL WINAPI SetupGetLineTextW( PINFCONTEXT context, HINF hinf, PCWSTR section_name,
                                PCWSTR key_name, PWSTR buffer, DWORD size, PDWORD required )
-{
-    struct inf_file *file;
+#if !NT_API
+{    struct inf_file *file;
     struct line *line;
     struct field *field;
     int i;
@@ -1744,14 +1872,21 @@ BOOL WINAPI SetupGetLineTextW( PINFCONTEXT context, HINF hinf, PCWSTR section_na
     }
     return TRUE;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *		SetupGetLineTextA    (SETUPAPI.@)
  */
 BOOL WINAPI SetupGetLineTextA( PINFCONTEXT context, HINF hinf, PCSTR section_name,
                                PCSTR key_name, PSTR buffer, DWORD size, PDWORD required )
-{
-    struct inf_file *file;
+#if !NT_API
+{    struct inf_file *file;
     struct line *line;
     struct field *field;
     int i;
@@ -1794,26 +1929,40 @@ BOOL WINAPI SetupGetLineTextA( PINFCONTEXT context, HINF hinf, PCSTR section_nam
     }
     return TRUE;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *		SetupGetFieldCount    (SETUPAPI.@)
  */
 DWORD WINAPI SetupGetFieldCount( PINFCONTEXT context )
-{
-    struct inf_file *file = context->CurrentInf;
+#if !NT_API
+{    struct inf_file *file = context->CurrentInf;
     struct line *line = get_line( file, context->Section, context->Line );
 
     if (!line) return 0;
     return line->nb_fields;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *		SetupGetStringFieldA    (SETUPAPI.@)
  */
 BOOL WINAPI SetupGetStringFieldA( PINFCONTEXT context, DWORD index, PSTR buffer,
                                   DWORD size, PDWORD required )
-{
-    struct inf_file *file = context->CurrentInf;
+#if !NT_API
+{    struct inf_file *file = context->CurrentInf;
     struct field *field = get_field( file, context->Section, context->Line, index );
     unsigned int len;
 
@@ -1836,14 +1985,21 @@ BOOL WINAPI SetupGetStringFieldA( PINFCONTEXT context, DWORD index, PSTR buffer,
     }
     return TRUE;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *		SetupGetStringFieldW    (SETUPAPI.@)
  */
 BOOL WINAPI SetupGetStringFieldW( PINFCONTEXT context, DWORD index, PWSTR buffer,
                                   DWORD size, PDWORD required )
-{
-    struct inf_file *file = context->CurrentInf;
+#if !NT_API
+{    struct inf_file *file = context->CurrentInf;
     struct field *field = get_field( file, context->Section, context->Line, index );
     unsigned int len;
 
@@ -1866,13 +2022,20 @@ BOOL WINAPI SetupGetStringFieldW( PINFCONTEXT context, DWORD index, PWSTR buffer
     }
     return TRUE;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *		SetupGetIntField    (SETUPAPI.@)
  */
 BOOL WINAPI SetupGetIntField( PINFCONTEXT context, DWORD index, PINT result )
-{
-    char localbuff[20];
+#if !NT_API
+{    char localbuff[20];
     char *end, *buffer = localbuff;
     DWORD required;
     INT res;
@@ -1901,14 +2064,21 @@ BOOL WINAPI SetupGetIntField( PINFCONTEXT context, DWORD index, PINT result )
     if (buffer != localbuff) HeapFree( GetProcessHeap(), 0, buffer );
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *		SetupGetBinaryField    (SETUPAPI.@)
  */
 BOOL WINAPI SetupGetBinaryField( PINFCONTEXT context, DWORD index, BYTE *buffer,
                                  DWORD size, LPDWORD required )
-{
-    struct inf_file *file = context->CurrentInf;
+#if !NT_API
+{    struct inf_file *file = context->CurrentInf;
     struct line *line = get_line( file, context->Section, context->Line );
     struct field *field;
     int i;
@@ -1956,14 +2126,21 @@ BOOL WINAPI SetupGetBinaryField( PINFCONTEXT context, DWORD index, BYTE *buffer,
     }
     return TRUE;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *		SetupGetMultiSzFieldA    (SETUPAPI.@)
  */
 BOOL WINAPI SetupGetMultiSzFieldA( PINFCONTEXT context, DWORD index, PSTR buffer,
                                    DWORD size, LPDWORD required )
-{
-    struct inf_file *file = context->CurrentInf;
+#if !NT_API
+{    struct inf_file *file = context->CurrentInf;
     struct line *line = get_line( file, context->Section, context->Line );
     struct field *field;
     unsigned int len;
@@ -2004,14 +2181,21 @@ BOOL WINAPI SetupGetMultiSzFieldA( PINFCONTEXT context, DWORD index, PSTR buffer
     *buffer = 0;  /* add final null */
     return TRUE;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *		SetupGetMultiSzFieldW    (SETUPAPI.@)
  */
 BOOL WINAPI SetupGetMultiSzFieldW( PINFCONTEXT context, DWORD index, PWSTR buffer,
                                    DWORD size, LPDWORD required )
-{
-    struct inf_file *file = context->CurrentInf;
+#if !NT_API
+{    struct inf_file *file = context->CurrentInf;
     struct line *line = get_line( file, context->Section, context->Line );
     struct field *field;
     unsigned int len;
@@ -2052,13 +2236,20 @@ BOOL WINAPI SetupGetMultiSzFieldW( PINFCONTEXT context, DWORD index, PWSTR buffe
     *buffer = 0;  /* add final null */
     return TRUE;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *      pSetupGetField    (SETUPAPI.@)
  */
 LPCWSTR WINAPI pSetupGetField( PINFCONTEXT context, DWORD index )
-{
-    struct inf_file *file = context->CurrentInf;
+#if !NT_API
+{    struct inf_file *file = context->CurrentInf;
     struct field *field = get_field( file, context->Section, context->Line, index );
 
     if (!field)
@@ -2068,6 +2259,13 @@ LPCWSTR WINAPI pSetupGetField( PINFCONTEXT context, DWORD index )
     }
     return field->text;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *		SetupGetInfFileListW    (SETUPAPI.@)
@@ -2079,8 +2277,8 @@ SetupGetInfFileListW(
     IN OUT PWSTR ReturnBuffer OPTIONAL,
     IN DWORD ReturnBufferSize OPTIONAL,
     OUT PDWORD RequiredSize OPTIONAL)
-{
-    HANDLE hSearch;
+#if !NT_API
+{    HANDLE hSearch;
     LPWSTR pFullFileName = NULL;
     LPWSTR pFileName; /* Pointer into pFullFileName buffer */
     LPWSTR pBuffer = ReturnBuffer;
@@ -2201,6 +2399,13 @@ cleanup:
     MyFree(pFullFileName);
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *		SetupGetInfFileListA    (SETUPAPI.@)
@@ -2212,8 +2417,8 @@ SetupGetInfFileListA(
     IN OUT PSTR ReturnBuffer OPTIONAL,
     IN DWORD ReturnBufferSize OPTIONAL,
     OUT PDWORD RequiredSize OPTIONAL)
-{
-    PWSTR DirectoryPathW = NULL;
+#if !NT_API
+{    PWSTR DirectoryPathW = NULL;
     PWSTR ReturnBufferW = NULL;
     BOOL ret = FALSE;
 
@@ -2245,6 +2450,13 @@ Cleanup:
 
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *		SetupDiGetINFClassW    (SETUPAPI.@)
@@ -2256,8 +2468,8 @@ SetupDiGetINFClassW(
     OUT PWSTR ClassName,
     IN DWORD ClassNameSize,
     OUT PDWORD RequiredSize OPTIONAL)
-{
-    HINF hInf = INVALID_HANDLE_VALUE;
+#if !NT_API
+{    HINF hInf = INVALID_HANDLE_VALUE;
     BOOL ret = FALSE;
 
     TRACE("%s %p %p %ld %p\n", debugstr_w(InfName), ClassGuid,
@@ -2277,6 +2489,13 @@ cleanup:
     TRACE("Returning %d\n", ret);
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *      SetupDiGetINFClassA    (SETUPAPI.@)
@@ -2287,8 +2506,8 @@ BOOL WINAPI SetupDiGetINFClassA(
     OUT PSTR ClassName,
     IN DWORD ClassNameSize,
     OUT PDWORD RequiredSize OPTIONAL)
-{
-    PWSTR InfNameW = NULL;
+#if !NT_API
+{    PWSTR InfNameW = NULL;
     PWSTR ClassNameW = NULL;
     BOOL ret = FALSE;
 
@@ -2320,14 +2539,22 @@ Cleanup:
 
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
+
+#if !NT_API
 
 BOOL EnumerateSectionsStartingWith(
     IN HINF hInf,
     IN LPCWSTR pStr,
     IN FIND_CALLBACK Callback,
     IN PVOID Context)
-{
-    struct inf_file *file = (struct inf_file *)hInf;
+{    struct inf_file *file = (struct inf_file *)hInf;
     size_t len = strlenW(pStr);
     unsigned int i;
 
@@ -2341,5 +2568,8 @@ BOOL EnumerateSectionsStartingWith(
     }
     return TRUE;
 }
+
+#else
+#endif
 
 /* EOF */

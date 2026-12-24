@@ -24,6 +24,8 @@
 
 /* TYPES *********************************************************************/
 
+#if !NT_API
+
 #define MAX_SYSTEM_DIRID DIRID_PRINTPROCESSOR
 #define MIN_CSIDL_DIRID 0x4000
 #define MAX_CSIDL_DIRID 0x403f
@@ -40,7 +42,12 @@ static struct user_dirid *user_dirids;
 static const WCHAR *system_dirids[MAX_SYSTEM_DIRID+1];
 static const WCHAR *csidl_dirids[MAX_CSIDL_DIRID-MIN_CSIDL_DIRID+1];
 
+#else
+#endif
+
 /* FUNCTIONS *****************************************************************/
+
+#if !NT_API
 
 /* retrieve the string for unknown dirids */
 static const WCHAR *get_unknown_dirid(void)
@@ -225,12 +232,15 @@ static BOOL store_user_dirid( HINF hinf, int id, WCHAR *str )
     return TRUE;
 }
 
+#else
+#endif
+
 /***********************************************************************
  *		SetupSetDirectoryIdA    (SETUPAPI.@)
  */
 BOOL WINAPI SetupSetDirectoryIdA( HINF hinf, DWORD id, PCSTR dir )
-{
-    UNICODE_STRING dirW;
+#if !NT_API
+{    UNICODE_STRING dirW;
     int i;
 
     if (!id)  /* clear everything */
@@ -253,13 +263,20 @@ BOOL WINAPI SetupSetDirectoryIdA( HINF hinf, DWORD id, PCSTR dir )
     }
     return store_user_dirid( hinf, id, dirW.Buffer );
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *		SetupSetDirectoryIdW    (SETUPAPI.@)
  */
 BOOL WINAPI SetupSetDirectoryIdW( HINF hinf, DWORD id, PCWSTR dir )
-{
-    int i, len;
+#if !NT_API
+{    int i, len;
     WCHAR *str;
 
     if (!id)  /* clear everything */
@@ -280,5 +297,12 @@ BOOL WINAPI SetupSetDirectoryIdW( HINF hinf, DWORD id, PCWSTR dir )
     memcpy( str, dir, len );
     return store_user_dirid( hinf, id, str );
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /* EOF */

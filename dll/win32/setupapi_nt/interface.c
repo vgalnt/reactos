@@ -25,6 +25,8 @@
 
 /* TYPES *********************************************************************/
 
+#if !NT_API
+
 /* Unicode constants */
 static const WCHAR AddInterface[]  = {'A','d','d','I','n','t','e','r','f','a','c','e',0};
 static const WCHAR ClassGUID[]  = {'C','l','a','s','s','G','U','I','D',0};
@@ -34,7 +36,12 @@ static const WCHAR DotInterfaces[]  = {'.','I','n','t','e','r','f','a','c','e','
 static const WCHAR Linked[]  = {'L','i','n','k','e','d',0};
 static const WCHAR SymbolicLink[]  = {'S','y','m','b','o','l','i','c','L','i','n','k',0};
 
+#else
+#endif
+
 /* FUNCTIONS *****************************************************************/
+
+#if !NT_API
 
 static BOOL
 CreateDeviceInterface(
@@ -411,6 +418,9 @@ InstallOneInterface(
     return SetupInstallFromInfSectionW(NULL, /* FIXME */ hInf, InterfaceSection, SPINST_REGISTRY, hRefKey, NULL, 0, NULL, NULL, NULL, NULL);
 }
 
+#else
+#endif
+
 /***********************************************************************
  *		SetupDiInstallDeviceInterfaces (SETUPAPI.@)
  */
@@ -418,8 +428,8 @@ BOOL WINAPI
 SetupDiInstallDeviceInterfaces(
     IN HDEVINFO DeviceInfoSet,
     IN PSP_DEVINFO_DATA DeviceInfoData)
-{
-    struct DeviceInfoSet *list = NULL;
+#if !NT_API
+{    struct DeviceInfoSet *list = NULL;
     BOOL ret = FALSE;
 
     TRACE("%p %p\n", DeviceInfoSet, DeviceInfoData);
@@ -546,12 +556,19 @@ cleanup:
     TRACE("Returning %d\n", ret);
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 HKEY WINAPI
 SetupDiOpenDeviceInterfaceRegKey(
     IN HDEVINFO  DeviceInfoSet, IN PSP_DEVICE_INTERFACE_DATA  DeviceInterfaceData, IN DWORD  Reserved, IN REGSAM  samDesired)
-{
-    HKEY hKey = INVALID_HANDLE_VALUE, hDevKey;
+#if !NT_API
+{    HKEY hKey = INVALID_HANDLE_VALUE, hDevKey;
     struct DeviceInfoSet * list;
 
     TRACE("%p %p %p 0x%08x 0x%08x)\n", DeviceInfoSet, DeviceInterfaceData, Reserved, samDesired);
@@ -631,6 +648,13 @@ SetupDiOpenDeviceInterfaceRegKey(
 
     return hKey;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *		SetupDiDeleteDeviceInterfaceData (SETUPAPI.@)
@@ -640,10 +664,17 @@ WINAPI
 SetupDiDeleteDeviceInterfaceData(
     HDEVINFO DeviceInfoSet,
     PSP_DEVICE_INTERFACE_DATA DeviceInterfaceData)
-{
-    FIXME("SetupDiDeleteDeviceInterfaceData(%p %p) stub\n",
+#if !NT_API
+{    FIXME("SetupDiDeleteDeviceInterfaceData(%p %p) stub\n",
           DeviceInfoSet, DeviceInterfaceData);
     return TRUE;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /* EOF */

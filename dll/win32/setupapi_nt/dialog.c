@@ -24,6 +24,8 @@
 
 /* TYPES *********************************************************************/
 
+#if !NT_API
+
 struct promptdisk_params {
     PCWSTR DialogTitle;
     PCWSTR DiskName;
@@ -36,7 +38,11 @@ struct promptdisk_params {
     PDWORD PathRequiredSize;
 };
 
+#endif
+
 /* FUNCTIONS *****************************************************************/
+
+#if !NT_API
 
 /* initiates the fields of the SetupPromptForDisk dialog according to the parameters
 */
@@ -174,14 +180,17 @@ static INT_PTR CALLBACK promptdisk_proc(HWND hwnd, UINT msg, WPARAM wParam, LPAR
     return FALSE;
 }
 
+#else
+#endif
+
 /***********************************************************************
  *      SetupPromptForDiskA (SETUPAPI.@)
  */
 UINT WINAPI SetupPromptForDiskA(HWND hwndParent, PCSTR DialogTitle, PCSTR DiskName,
         PCSTR PathToSource, PCSTR FileSought, PCSTR TagFile, DWORD DiskPromptStyle,
         PSTR PathBuffer, DWORD PathBufferSize, PDWORD PathRequiredSize)
-{
-    WCHAR *DialogTitleW, *DiskNameW, *PathToSourceW;
+#if !NT_API
+{    WCHAR *DialogTitleW, *DiskNameW, *PathToSourceW;
     WCHAR *FileSoughtW, *TagFileW, PathBufferW[MAX_PATH];
     UINT ret, length;
 
@@ -218,6 +227,13 @@ UINT WINAPI SetupPromptForDiskA(HWND hwndParent, PCSTR DialogTitle, PCSTR DiskNa
     }
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *      SetupPromptForDiskW (SETUPAPI.@)
@@ -225,8 +241,8 @@ UINT WINAPI SetupPromptForDiskA(HWND hwndParent, PCSTR DialogTitle, PCSTR DiskNa
 UINT WINAPI SetupPromptForDiskW(HWND hwndParent, PCWSTR DialogTitle, PCWSTR DiskName,
         PCWSTR PathToSource, PCWSTR FileSought, PCWSTR TagFile, DWORD DiskPromptStyle,
         PWSTR PathBuffer, DWORD PathBufferSize, PDWORD PathRequiredSize)
-{
-    struct promptdisk_params params;
+#if !NT_API
+{    struct promptdisk_params params;
     UINT ret;
 
     TRACE("%p, %s, %s, %s, %s, %s, 0x%08x, %p, %d, %p\n", hwndParent, debugstr_w(DialogTitle),
@@ -285,5 +301,12 @@ UINT WINAPI SetupPromptForDiskW(HWND hwndParent, PCWSTR DialogTitle, PCWSTR Disk
         SetLastError(ERROR_CANCELLED);
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /* EOF */

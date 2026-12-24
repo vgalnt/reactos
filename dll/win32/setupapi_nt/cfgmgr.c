@@ -30,6 +30,8 @@
 
 /* TYPES *********************************************************************/
 
+#if !NT_API
+
 DWORD
 WINAPI
 I_ScPnPGetServiceName(IN SERVICE_STATUS_HANDLE hServiceStatus,
@@ -102,7 +104,12 @@ typedef struct _CONFLICT_DATA
 
 #define CONFLICT_MAGIC 0x11225588
 
+#else
+#endif
+
 /* FUNCTIONS ****************************************************************/
+
+#if !NT_API
 
 static
 BOOL
@@ -446,6 +453,9 @@ IsValidConflictData(
     return bValid;
 }
 
+#else
+#endif
+
 /***********************************************************************
  * CMP_GetBlockedDriverInfo [SETUPAPI.@]
  */
@@ -456,6 +466,7 @@ CMP_GetBlockedDriverInfo(
     _Inout_ PULONG pulLength,
     _In_ ULONG ulFlags,
     _In_opt_ HMACHINE hMachine)
+#if !NT_API
 {
     RPC_BINDING_HANDLE BindingHandle = NULL;
     ULONG ulTransferLength;
@@ -494,6 +505,13 @@ CMP_GetBlockedDriverInfo(
 
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CMP_GetServerSideDeviceInstallFlags [SETUPAPI.@]
@@ -504,6 +522,7 @@ CMP_GetServerSideDeviceInstallFlags(
     _Out_ PULONG pulSSDIFlags,
     _In_ ULONG ulFlags,
     _In_opt_ HMACHINE hMachine)
+#if !NT_API
 {
     RPC_BINDING_HANDLE BindingHandle = NULL;
     CONFIGRET ret;
@@ -543,6 +562,13 @@ CMP_GetServerSideDeviceInstallFlags(
 
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CMP_Init_Detection [SETUPAPI.@]
@@ -551,8 +577,8 @@ CONFIGRET
 WINAPI
 CMP_Init_Detection(
     _In_ ULONG ulMagic)
-{
-    RPC_BINDING_HANDLE BindingHandle = NULL;
+#if !NT_API
+{    RPC_BINDING_HANDLE BindingHandle = NULL;
     CONFIGRET ret;
 
     TRACE("CMP_Init_Detection(%lu)\n", ulMagic);
@@ -575,6 +601,13 @@ CMP_Init_Detection(
 
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CMP_RegisterNotification [SETUPAPI.@]
@@ -586,8 +619,8 @@ CMP_RegisterNotification(
     _In_ LPVOID lpvNotificationFilter,
     _In_ ULONG ulFlags,
     _Out_ PHDEVNOTIFY phDevNotify)
-{
-    RPC_BINDING_HANDLE BindingHandle = NULL;
+#if !NT_API
+{    RPC_BINDING_HANDLE BindingHandle = NULL;
     PNOTIFY_DATA pNotifyData = NULL;
     WCHAR szNameBuffer[256];
     INT nLength;
@@ -685,6 +718,13 @@ CMP_RegisterNotification(
 
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CMP_Report_LogOn [SETUPAPI.@]
@@ -694,8 +734,8 @@ WINAPI
 CMP_Report_LogOn(
     _In_ DWORD dwMagic,
     _In_ DWORD dwProcessId)
-{
-    RPC_BINDING_HANDLE BindingHandle = NULL;
+#if !NT_API
+{    RPC_BINDING_HANDLE BindingHandle = NULL;
     CONFIGRET ret = CR_SUCCESS;
     BOOL bAdmin;
     DWORD i;
@@ -732,6 +772,13 @@ CMP_Report_LogOn(
 
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CMP_UnregisterNotification [SETUPAPI.@]
@@ -740,8 +787,8 @@ CONFIGRET
 WINAPI
 CMP_UnregisterNotification(
     _In_ HDEVNOTIFY hDevNotify)
-{
-    RPC_BINDING_HANDLE BindingHandle = NULL;
+#if !NT_API
+{    RPC_BINDING_HANDLE BindingHandle = NULL;
     PNOTIFY_DATA pNotifyData;
     CONFIGRET ret = CR_SUCCESS;
 
@@ -775,6 +822,13 @@ CMP_UnregisterNotification(
 
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CMP_WaitNoPendingInstallEvents [SETUPAPI.@]
@@ -783,8 +837,8 @@ DWORD
 WINAPI
 CMP_WaitNoPendingInstallEvents(
     _In_ DWORD dwTimeout)
-{
-    HANDLE hEvent;
+#if !NT_API
+{    HANDLE hEvent;
     DWORD ret;
 
     TRACE("CMP_WaitNoPendingInstallEvents(%lu)\n", dwTimeout);
@@ -797,6 +851,13 @@ CMP_WaitNoPendingInstallEvents(
     CloseHandle(hEvent);
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CMP_WaitServicesAvailable [SETUPAPI.@]
@@ -805,8 +866,8 @@ CONFIGRET
 WINAPI
 CMP_WaitServicesAvailable(
     _In_opt_ HMACHINE hMachine)
-{
-    RPC_BINDING_HANDLE BindingHandle = NULL;
+#if !NT_API
+{    RPC_BINDING_HANDLE BindingHandle = NULL;
     CONFIGRET ret = CR_SUCCESS;
     WORD Version;
 
@@ -836,6 +897,13 @@ CMP_WaitServicesAvailable(
 
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Add_Empty_Log_Conf [SETUPAPI.@]
@@ -847,13 +915,20 @@ CM_Add_Empty_Log_Conf(
     _In_ DEVINST dnDevInst,
     _In_ PRIORITY Priority,
     _In_ ULONG ulFlags)
-{
-    TRACE("CM_Add_Empty_Log_Conf(%p %p %lu %lx)\n",
+#if !NT_API
+{    TRACE("CM_Add_Empty_Log_Conf(%p %p %lu %lx)\n",
           plcLogConf, dnDevInst, Priority, ulFlags);
 
     return CM_Add_Empty_Log_Conf_Ex(plcLogConf, dnDevInst, Priority,
                                     ulFlags, NULL);
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Add_Empty_Log_Conf_Ex [SETUPAPI.@]
@@ -866,8 +941,8 @@ CM_Add_Empty_Log_Conf_Ex(
     _In_ PRIORITY Priority,
     _In_ ULONG ulFlags,
     _In_opt_ HMACHINE hMachine)
-{
-    RPC_BINDING_HANDLE BindingHandle = NULL;
+#if !NT_API
+{    RPC_BINDING_HANDLE BindingHandle = NULL;
     HSTRING_TABLE StringTable = NULL;
     ULONG ulLogConfTag = 0;
     LPWSTR lpDevInst;
@@ -945,6 +1020,13 @@ CM_Add_Empty_Log_Conf_Ex(
 
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Add_IDA [SETUPAPI.@]
@@ -955,12 +1037,19 @@ CM_Add_IDA(
     _In_ DEVINST dnDevInst,
     _In_ PSTR pszID,
     _In_ ULONG ulFlags)
-{
-    TRACE("CM_Add_IDA(%p %s %lx)\n",
+#if !NT_API
+{    TRACE("CM_Add_IDA(%p %s %lx)\n",
           dnDevInst, debugstr_a(pszID), ulFlags);
 
     return CM_Add_ID_ExA(dnDevInst, pszID, ulFlags, NULL);
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Add_IDW [SETUPAPI.@]
@@ -971,12 +1060,19 @@ CM_Add_IDW(
     _In_ DEVINST dnDevInst,
     _In_ PWSTR pszID,
     _In_ ULONG ulFlags)
-{
-    TRACE("CM_Add_IDW(%p %s %lx)\n",
+#if !NT_API
+{    TRACE("CM_Add_IDW(%p %s %lx)\n",
           dnDevInst, debugstr_w(pszID), ulFlags);
 
     return CM_Add_ID_ExW(dnDevInst, pszID, ulFlags, NULL);
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Add_ID_ExA [SETUPAPI.@]
@@ -988,8 +1084,8 @@ CM_Add_ID_ExA(
     _In_ PSTR pszID,
     _In_ ULONG ulFlags,
     _In_opt_ HMACHINE hMachine)
-{
-    PWSTR pszIDW;
+#if !NT_API
+{    PWSTR pszIDW;
     CONFIGRET ret;
 
     TRACE("CM_Add_ID_ExA(%p %s %lx %p)\n",
@@ -1004,6 +1100,13 @@ CM_Add_ID_ExA(
 
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Add_ID_ExW [SETUPAPI.@]
@@ -1015,8 +1118,8 @@ CM_Add_ID_ExW(
     _In_ PWSTR pszID,
     _In_ ULONG ulFlags,
     _In_opt_ HMACHINE hMachine)
-{
-    RPC_BINDING_HANDLE BindingHandle = NULL;
+#if !NT_API
+{    RPC_BINDING_HANDLE BindingHandle = NULL;
     HSTRING_TABLE StringTable = NULL;
     LPWSTR lpDevInst;
     CONFIGRET ret;
@@ -1071,6 +1174,13 @@ CM_Add_ID_ExW(
 
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Add_Range [SETUPAPI.@]
@@ -1082,8 +1192,8 @@ CM_Add_Range(
     _In_ DWORDLONG ullEndValue,
     _In_ RANGE_LIST rlh,
     _In_ ULONG ulFlags)
-{
-    PINTERNAL_RANGE_LIST pRangeList;
+#if !NT_API
+{    PINTERNAL_RANGE_LIST pRangeList;
     PINTERNAL_RANGE pRange;
     CONFIGRET ret = CR_SUCCESS;
 
@@ -1133,6 +1243,13 @@ done:
 
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Add_Res_Des [SETUPAPI.@]
@@ -1146,13 +1263,20 @@ CM_Add_Res_Des(
     _In_reads_bytes_(ResourceLen) PCVOID ResourceData,
     _In_ ULONG ResourceLen,
     _In_ ULONG ulFlags)
-{
-    TRACE("CM_Add_Res_Des(%p %p %lu %p %lu %lx)\n",
+#if !NT_API
+{    TRACE("CM_Add_Res_Des(%p %p %lu %p %lu %lx)\n",
           prdResDes, lcLogConf, ResourceID, ResourceData, ResourceLen, ulFlags);
 
     return CM_Add_Res_Des_Ex(prdResDes, lcLogConf, ResourceID, ResourceData,
                              ResourceLen, ulFlags, NULL);
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Add_Res_Des_Ex [SETUPAPI.@]
@@ -1167,13 +1291,20 @@ CM_Add_Res_Des_Ex(
     _In_ ULONG ResourceLen,
     _In_ ULONG ulFlags,
     _In_opt_ HMACHINE hMachine)
-{
-    FIXME("CM_Add_Res_Des_Ex(%p %p %lu %p %lu %lx %p)\n",
+#if !NT_API
+{    FIXME("CM_Add_Res_Des_Ex(%p %p %lu %p %lu %lx %p)\n",
           prdResDes, lcLogConf, ResourceID,
           ResourceData, ResourceLen, ulFlags, hMachine);
 
     return CR_CALL_NOT_IMPLEMENTED;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Connect_MachineA [SETUPAPI.@]
@@ -1183,8 +1314,8 @@ WINAPI
 CM_Connect_MachineA(
     _In_opt_ PCSTR UNCServerName,
     _Out_ PHMACHINE phMachine)
-{
-    PWSTR pServerNameW;
+#if !NT_API
+{    PWSTR pServerNameW;
     CONFIGRET ret;
 
     TRACE("CM_Connect_MachineA(%s %p)\n",
@@ -1202,6 +1333,13 @@ CM_Connect_MachineA(
 
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Connect_MachineW [SETUPAPI.@]
@@ -1211,8 +1349,8 @@ WINAPI
 CM_Connect_MachineW(
     _In_opt_ PCWSTR UNCServerName,
     _Out_ PHMACHINE phMachine)
-{
-    PMACHINE_INFO pMachine;
+#if !NT_API
+{    PMACHINE_INFO pMachine;
 
     TRACE("CM_Connect_MachineW(%s %p)\n",
           debugstr_w(UNCServerName), phMachine);
@@ -1270,6 +1408,13 @@ CM_Connect_MachineW(
 
     return CR_SUCCESS;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Create_DevNodeA [SETUPAPI.@]
@@ -1281,13 +1426,20 @@ CM_Create_DevNodeA(
     _In_ DEVINSTID_A pDeviceID,
     _In_ DEVINST dnParent,
     _In_ ULONG ulFlags)
-{
-    TRACE("CM_Create_DevNodeA(%p %s %p %lx)\n",
+#if !NT_API
+{    TRACE("CM_Create_DevNodeA(%p %s %p %lx)\n",
           pdnDevInst, debugstr_a(pDeviceID), dnParent, ulFlags);
 
     return CM_Create_DevNode_ExA(pdnDevInst, pDeviceID, dnParent,
                                  ulFlags, NULL);
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Create_DevNodeW [SETUPAPI.@]
@@ -1299,13 +1451,20 @@ CM_Create_DevNodeW(
     _In_ DEVINSTID_W pDeviceID,
     _In_ DEVINST dnParent,
     _In_ ULONG ulFlags)
-{
-    TRACE("CM_Create_DevNodeW(%p %s %p %lx)\n",
+#if !NT_API
+{    TRACE("CM_Create_DevNodeW(%p %s %p %lx)\n",
           pdnDevInst, debugstr_w(pDeviceID), dnParent, ulFlags);
 
     return CM_Create_DevNode_ExW(pdnDevInst, pDeviceID, dnParent,
                                  ulFlags, NULL);
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Create_DevNode_ExA [SETUPAPI.@]
@@ -1318,8 +1477,8 @@ CM_Create_DevNode_ExA(
     _In_ DEVINST dnParent,
     _In_ ULONG ulFlags,
     _In_opt_ HANDLE hMachine)
-{
-    DEVINSTID_W pDeviceIDW;
+#if !NT_API
+{    DEVINSTID_W pDeviceIDW;
     CONFIGRET ret;
 
     TRACE("CM_Create_DevNode_ExA(%p %s %p %lx %p)\n",
@@ -1335,6 +1494,13 @@ CM_Create_DevNode_ExA(
 
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Create_DevNode_ExW [SETUPAPI.@]
@@ -1347,8 +1513,8 @@ CM_Create_DevNode_ExW(
     _In_ DEVINST dnParent,
     _In_ ULONG ulFlags,
     _In_opt_ HANDLE hMachine)
-{
-    RPC_BINDING_HANDLE BindingHandle = NULL;
+#if !NT_API
+{    RPC_BINDING_HANDLE BindingHandle = NULL;
     HSTRING_TABLE StringTable = NULL;
     LPWSTR lpParentDevInst;
     CONFIGRET ret = CR_SUCCESS;
@@ -1419,6 +1585,13 @@ CM_Create_DevNode_ExW(
 
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Create_Range_List [SETUPAPI.@]
@@ -1428,8 +1601,8 @@ WINAPI
 CM_Create_Range_List(
     _Out_ PRANGE_LIST prlh,
     _In_ ULONG ulFlags)
-{
-    PINTERNAL_RANGE_LIST pRangeList = NULL;
+#if !NT_API
+{    PINTERNAL_RANGE_LIST pRangeList = NULL;
 
     FIXME("CM_Create_Range_List(%p %lx)\n",
           prlh, ulFlags);
@@ -1462,6 +1635,13 @@ CM_Create_Range_List(
 
     return CR_SUCCESS;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Delete_Class_Key [SETUPAPI.@]
@@ -1471,12 +1651,19 @@ WINAPI
 CM_Delete_Class_Key(
     _In_ LPGUID ClassGuid,
     _In_ ULONG ulFlags)
-{
-    TRACE("CM_Delete_Class_Key(%p %lx)\n",
+#if !NT_API
+{    TRACE("CM_Delete_Class_Key(%p %lx)\n",
           ClassGuid, ulFlags);
 
     return CM_Delete_Class_Key_Ex(ClassGuid, ulFlags, NULL);
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Delete_Class_Key_Ex [SETUPAPI.@]
@@ -1487,8 +1674,8 @@ CM_Delete_Class_Key_Ex(
     _In_ LPGUID ClassGuid,
     _In_ ULONG ulFlags,
     _In_opt_ HANDLE hMachine)
-{
-    WCHAR szGuidString[MAX_GUID_STRING_LEN];
+#if !NT_API
+{    WCHAR szGuidString[MAX_GUID_STRING_LEN];
     RPC_BINDING_HANDLE BindingHandle = NULL;
     CONFIGRET ret;
 
@@ -1530,6 +1717,13 @@ CM_Delete_Class_Key_Ex(
 
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Delete_DevNode_Key [SETUPAPI.@]
@@ -1540,13 +1734,20 @@ CM_Delete_DevNode_Key(
     _In_ DEVINST dnDevInst,
     _In_ ULONG ulHardwareProfile,
     _In_ ULONG ulFlags)
-{
-    TRACE("CM_Delete_DevNode_Key(%p %lu %lx)\n",
+#if !NT_API
+{    TRACE("CM_Delete_DevNode_Key(%p %lu %lx)\n",
           dnDevInst, ulHardwareProfile, ulFlags);
 
     return CM_Delete_DevNode_Key_Ex(dnDevInst, ulHardwareProfile, ulFlags,
                                     NULL);
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Delete_DevNode_Key_Ex [SETUPAPI.@]
@@ -1558,8 +1759,8 @@ CM_Delete_DevNode_Key_Ex(
     _In_ ULONG ulHardwareProfile,
     _In_ ULONG ulFlags,
     _In_opt_ HANDLE hMachine)
-{
-    RPC_BINDING_HANDLE BindingHandle = NULL;
+#if !NT_API
+{    RPC_BINDING_HANDLE BindingHandle = NULL;
     HSTRING_TABLE StringTable = NULL;
     PWSTR pszDevInst, pszKeyPath = NULL, pszInstancePath = NULL;
     CONFIGRET ret;
@@ -1665,6 +1866,13 @@ done:
 
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Delete_Range [SETUPAPI.@]
@@ -1676,12 +1884,19 @@ CM_Delete_Range(
     _In_ DWORDLONG ullEndValue,
     _In_ RANGE_LIST rlh,
     _In_ ULONG ulFlags)
-{
-    FIXME("CM_Delete_Range(%I64u %I64u %p %lx)\n",
+#if !NT_API
+{    FIXME("CM_Delete_Range(%I64u %I64u %p %lx)\n",
           ullStartValue, ullEndValue, rlh, ulFlags);
 
     return CR_CALL_NOT_IMPLEMENTED;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Detect_Resource_Conflict [SETUPAPI.@]
@@ -1695,8 +1910,8 @@ CM_Detect_Resource_Conflict(
     _In_ ULONG ResourceLen,
     _Out_ PBOOL pbConflictDetected,
     _In_ ULONG ulFlags)
-{
-    TRACE("CM_Detect_Resource_Conflict(%p %lu %p %lu %p 0x%lx)\n",
+#if !NT_API
+{    TRACE("CM_Detect_Resource_Conflict(%p %lu %p %lu %p 0x%lx)\n",
           dnDevInst, ResourceID, ResourceData, ResourceLen,
           pbConflictDetected, ulFlags);
 
@@ -1708,6 +1923,13 @@ CM_Detect_Resource_Conflict(
                                           ulFlags,
                                           NULL);
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Detect_Resource_Conflict_Ex [SETUPAPI.@]
@@ -1722,13 +1944,20 @@ CM_Detect_Resource_Conflict_Ex(
     _Out_ PBOOL pbConflictDetected,
     _In_ ULONG ulFlags,
     _In_opt_ HMACHINE hMachine)
-{
-    FIXME("CM_Detect_Resource_Conflict_Ex(%p %lu %p %lu %p 0x%lx %p)\n",
+#if !NT_API
+{    FIXME("CM_Detect_Resource_Conflict_Ex(%p %lu %p %lu %p 0x%lx %p)\n",
           dnDevInst, ResourceID, ResourceData, ResourceLen,
           pbConflictDetected, ulFlags, hMachine);
 
     return CR_CALL_NOT_IMPLEMENTED;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Disable_DevNode [SETUPAPI.@]
@@ -1738,12 +1967,19 @@ WINAPI
 CM_Disable_DevNode(
     _In_ DEVINST dnDevInst,
     _In_ ULONG ulFlags)
-{
-    TRACE("CM_Disable_DevNode(%p %lx)\n",
+#if !NT_API
+{    TRACE("CM_Disable_DevNode(%p %lx)\n",
           dnDevInst, ulFlags);
 
     return CM_Disable_DevNode_Ex(dnDevInst, ulFlags, NULL);
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Disable_DevNode_Ex [SETUPAPI.@]
@@ -1754,8 +1990,8 @@ CM_Disable_DevNode_Ex(
     _In_ DEVINST dnDevInst,
     _In_ ULONG ulFlags,
     _In_opt_ HMACHINE hMachine)
-{
-    RPC_BINDING_HANDLE BindingHandle = NULL;
+#if !NT_API
+{    RPC_BINDING_HANDLE BindingHandle = NULL;
     HSTRING_TABLE StringTable = NULL;
     LPWSTR lpDevInst;
     CONFIGRET ret;
@@ -1809,6 +2045,13 @@ CM_Disable_DevNode_Ex(
 
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Disconnect_Machine [SETUPAPI.@]
@@ -1817,8 +2060,8 @@ CONFIGRET
 WINAPI
 CM_Disconnect_Machine(
     _In_opt_ HMACHINE hMachine)
-{
-    PMACHINE_INFO pMachine;
+#if !NT_API
+{    PMACHINE_INFO pMachine;
 
     TRACE("CM_Disconnect_Machine(%p)\n", hMachine);
 
@@ -1839,6 +2082,13 @@ CM_Disconnect_Machine(
 
     return CR_SUCCESS;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Dup_Range_List [SETUPAPI.@]
@@ -1849,12 +2099,19 @@ CM_Dup_Range_List(
     _In_ RANGE_LIST rlhOld,
     _In_ RANGE_LIST rlhNew,
     _In_ ULONG ulFlags)
-{
-    FIXME("CM_Dup_Range_List(%p %p %lx)\n",
+#if !NT_API
+{    FIXME("CM_Dup_Range_List(%p %p %lx)\n",
           rlhOld, rlhNew, ulFlags);
 
     return CR_CALL_NOT_IMPLEMENTED;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Enable_DevNode [SETUPAPI.@]
@@ -1864,12 +2121,19 @@ WINAPI
 CM_Enable_DevNode(
     _In_ DEVINST dnDevInst,
     _In_ ULONG ulFlags)
-{
-    TRACE("CM_Enable_DevNode(%p %lx)\n",
+#if !NT_API
+{    TRACE("CM_Enable_DevNode(%p %lx)\n",
           dnDevInst, ulFlags);
 
     return CM_Enable_DevNode_Ex(dnDevInst, ulFlags, NULL);
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Enable_DevNode_Ex [SETUPAPI.@]
@@ -1880,8 +2144,8 @@ CM_Enable_DevNode_Ex(
     _In_ DEVINST dnDevInst,
     _In_ ULONG ulFlags,
     _In_opt_ HMACHINE hMachine)
-{
-    RPC_BINDING_HANDLE BindingHandle = NULL;
+#if !NT_API
+{    RPC_BINDING_HANDLE BindingHandle = NULL;
     HSTRING_TABLE StringTable = NULL;
     LPWSTR lpDevInst;
     CONFIGRET ret;
@@ -1934,6 +2198,13 @@ CM_Enable_DevNode_Ex(
 
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Enumerate_Classes [SETUPAPI.@]
@@ -1944,12 +2215,19 @@ CM_Enumerate_Classes(
     _In_ ULONG ulClassIndex,
     _Out_ LPGUID ClassGuid,
     _In_ ULONG ulFlags)
-{
-    TRACE("CM_Enumerate_Classes(%lx %p %lx)\n",
+#if !NT_API
+{    TRACE("CM_Enumerate_Classes(%lx %p %lx)\n",
           ulClassIndex, ClassGuid, ulFlags);
 
     return CM_Enumerate_Classes_Ex(ulClassIndex, ClassGuid, ulFlags, NULL);
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Enumerate_Classes_Ex [SETUPAPI.@]
@@ -1961,8 +2239,8 @@ CM_Enumerate_Classes_Ex(
     _Out_ LPGUID ClassGuid,
     _In_ ULONG ulFlags,
     _In_opt_ HMACHINE hMachine)
-{
-    WCHAR szBuffer[MAX_GUID_STRING_LEN];
+#if !NT_API
+{    WCHAR szBuffer[MAX_GUID_STRING_LEN];
     RPC_BINDING_HANDLE BindingHandle = NULL;
     CONFIGRET ret = CR_SUCCESS;
     ULONG ulLength = MAX_GUID_STRING_LEN;
@@ -2018,6 +2296,13 @@ CM_Enumerate_Classes_Ex(
 
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Enumerate_EnumeratorsA [SETUPAPI.@]
@@ -2029,13 +2314,20 @@ CM_Enumerate_EnumeratorsA(
     _Out_writes_(*pulLength) PCHAR Buffer,
     _Inout_ PULONG pulLength,
     _In_ ULONG ulFlags)
-{
-    TRACE("CM_Enumerate_EnumeratorsA(%lu %p %p %lx)\n",
+#if !NT_API
+{    TRACE("CM_Enumerate_EnumeratorsA(%lu %p %p %lx)\n",
           ulEnumIndex, Buffer, pulLength, ulFlags);
 
     return CM_Enumerate_Enumerators_ExA(ulEnumIndex, Buffer, pulLength,
                                         ulFlags, NULL);
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Enumerate_EnumeratorsW [SETUPAPI.@]
@@ -2047,13 +2339,20 @@ CM_Enumerate_EnumeratorsW(
     _Out_writes_(*pulLength) PWCHAR Buffer,
     _Inout_ PULONG pulLength,
     _In_ ULONG ulFlags)
-{
-    TRACE("CM_Enumerate_EnumeratorsW(%lu %p %p %lx)\n",
+#if !NT_API
+{    TRACE("CM_Enumerate_EnumeratorsW(%lu %p %p %lx)\n",
           ulEnumIndex, Buffer, pulLength, ulFlags);
 
     return CM_Enumerate_Enumerators_ExW(ulEnumIndex, Buffer, pulLength,
                                         ulFlags, NULL);
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Enumerate_Enumerators_ExA [SETUPAPI.@]
@@ -2066,8 +2365,8 @@ CM_Enumerate_Enumerators_ExA(
     _Inout_ PULONG pulLength,
     _In_ ULONG ulFlags,
     _In_opt_ HMACHINE hMachine)
-{
-    WCHAR szBuffer[MAX_DEVICE_ID_LEN];
+#if !NT_API
+{    WCHAR szBuffer[MAX_DEVICE_ID_LEN];
     ULONG ulOrigLength;
     ULONG ulLength;
     CONFIGRET ret = CR_SUCCESS;
@@ -2104,6 +2403,13 @@ CM_Enumerate_Enumerators_ExA(
 
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Enumerate_Enumerators_ExW [SETUPAPI.@]
@@ -2116,8 +2422,8 @@ CM_Enumerate_Enumerators_ExW(
     _Inout_ PULONG pulLength,
     _In_ ULONG ulFlags,
     _In_opt_ HMACHINE hMachine)
-{
-    RPC_BINDING_HANDLE BindingHandle = NULL;
+#if !NT_API
+{    RPC_BINDING_HANDLE BindingHandle = NULL;
     CONFIGRET ret;
 
     TRACE("CM_Enumerate_Enumerators_ExW(%lu %p %p %lx %p)\n",
@@ -2161,6 +2467,13 @@ CM_Enumerate_Enumerators_ExW(
 
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Find_Range [SETUPAPI.@]
@@ -2175,12 +2488,19 @@ CM_Find_Range(
     _In_ DWORDLONG ullEnd,
     _In_ RANGE_LIST rlh,
     _In_ ULONG ulFlags)
-{
-    FIXME("CM_Find_Range(%p %I64u %lu %I64u %I64u %p %lx)\n",
+#if !NT_API
+{    FIXME("CM_Find_Range(%p %I64u %lu %I64u %I64u %p %lx)\n",
           pullStart, ullStart, ulLength, ullAlignment, ullEnd, rlh, ulFlags);
 
     return CR_CALL_NOT_IMPLEMENTED;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_First_Range [SETUPAPI.@]
@@ -2193,8 +2513,8 @@ CM_First_Range(
     _Out_ PDWORDLONG pullEnd,
     _Out_ PRANGE_ELEMENT preElement,
     _In_ ULONG ulFlags)
-{
-    PINTERNAL_RANGE_LIST pRangeList;
+#if !NT_API
+{    PINTERNAL_RANGE_LIST pRangeList;
     PINTERNAL_RANGE pRange;
     PLIST_ENTRY ListEntry;
     CONFIGRET ret = CR_SUCCESS;
@@ -2238,6 +2558,13 @@ done:
 
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Free_Log_Conf [SETUPAPI.@]
@@ -2247,12 +2574,19 @@ WINAPI
 CM_Free_Log_Conf(
     _In_ LOG_CONF lcLogConfToBeFreed,
     _In_ ULONG ulFlags)
-{
-    TRACE("CM_Free_Log_Conf(%lx %lx)\n",
+#if !NT_API
+{    TRACE("CM_Free_Log_Conf(%lx %lx)\n",
           lcLogConfToBeFreed, ulFlags);
 
     return CM_Free_Log_Conf_Ex(lcLogConfToBeFreed, ulFlags, NULL);
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Free_Log_Conf_Ex [SETUPAPI.@]
@@ -2263,8 +2597,8 @@ CM_Free_Log_Conf_Ex(
     _In_ LOG_CONF lcLogConfToBeFreed,
     _In_ ULONG ulFlags,
     _In_opt_ HMACHINE hMachine)
-{
-    RPC_BINDING_HANDLE BindingHandle = NULL;
+#if !NT_API
+{    RPC_BINDING_HANDLE BindingHandle = NULL;
     HSTRING_TABLE StringTable = NULL;
     LPWSTR lpDevInst;
     PLOG_CONF_INFO pLogConfInfo;
@@ -2319,6 +2653,13 @@ CM_Free_Log_Conf_Ex(
 
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Free_Log_Conf_Handle [SETUPAPI.@]
@@ -2327,8 +2668,8 @@ CONFIGRET
 WINAPI
 CM_Free_Log_Conf_Handle(
     _In_ LOG_CONF lcLogConf)
-{
-    PLOG_CONF_INFO pLogConfInfo;
+#if !NT_API
+{    PLOG_CONF_INFO pLogConfInfo;
 
     TRACE("CM_Free_Log_Conf_Handle(%lx)\n", lcLogConf);
 
@@ -2340,6 +2681,13 @@ CM_Free_Log_Conf_Handle(
 
     return CR_SUCCESS;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Free_Range_List [SETUPAPI.@]
@@ -2349,8 +2697,8 @@ WINAPI
 CM_Free_Range_List(
     _In_ RANGE_LIST RangeList,
     _In_ ULONG ulFlags)
-{
-    PINTERNAL_RANGE_LIST pRangeList;
+#if !NT_API
+{    PINTERNAL_RANGE_LIST pRangeList;
     PINTERNAL_RANGE pRange;
     PLIST_ENTRY ListEntry;
 
@@ -2387,6 +2735,13 @@ CM_Free_Range_List(
 
     return CR_SUCCESS;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Free_Res_Des [SETUPAPI.@]
@@ -2397,12 +2752,19 @@ CM_Free_Res_Des(
     _Out_ PRES_DES prdResDes,
     _In_ RES_DES rdResDes,
     _In_ ULONG ulFlags)
-{
-    TRACE("CM_Free_Res_Des(%p %p %lx)\n",
+#if !NT_API
+{    TRACE("CM_Free_Res_Des(%p %p %lx)\n",
           prdResDes, rdResDes, ulFlags);
 
     return CM_Free_Res_Des_Ex(prdResDes, rdResDes, ulFlags, NULL);
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Free_Res_Des_Ex [SETUPAPI.@]
@@ -2414,12 +2776,19 @@ CM_Free_Res_Des_Ex(
     _In_ RES_DES rdResDes,
     _In_ ULONG ulFlags,
     _In_opt_ HMACHINE hMachine)
-{
-    FIXME("CM_Free_Res_Des_Ex(%p %p %lx %p)\n",
+#if !NT_API
+{    FIXME("CM_Free_Res_Des_Ex(%p %p %lx %p)\n",
           prdResDes, rdResDes, ulFlags, hMachine);
 
     return CR_CALL_NOT_IMPLEMENTED;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Free_Res_Des_Handle [SETUPAPI.@]
@@ -2428,11 +2797,18 @@ CONFIGRET
 WINAPI
 CM_Free_Res_Des_Handle(
     _In_ RES_DES rdResDes)
-{
-    FIXME("CM_Free_Res_Des_Handle(%p)\n", rdResDes);
+#if !NT_API
+{    FIXME("CM_Free_Res_Des_Handle(%p)\n", rdResDes);
 
     return CR_CALL_NOT_IMPLEMENTED;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Free_Resource_Conflict_Handle [SETUPAPI.@]
@@ -2441,8 +2817,8 @@ CONFIGRET
 WINAPI
 CM_Free_Resource_Conflict_Handle(
     _In_ CONFLICT_LIST clConflictList)
-{
-    PCONFLICT_DATA pConflictData;
+#if !NT_API
+{    PCONFLICT_DATA pConflictData;
 
     FIXME("CM_Free_Resource_Conflict_Handle(%p)\n",
           clConflictList);
@@ -2458,6 +2834,13 @@ CM_Free_Resource_Conflict_Handle(
 
     return CR_SUCCESS;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Get_Child [SETUPAPI.@]
@@ -2468,12 +2851,19 @@ CM_Get_Child(
     _Out_ PDEVINST pdnDevInst,
     _In_ DEVINST dnDevInst,
     _In_ ULONG ulFlags)
-{
-    TRACE("CM_Get_Child(%p %p %lx)\n",
+#if !NT_API
+{    TRACE("CM_Get_Child(%p %p %lx)\n",
           pdnDevInst, dnDevInst, ulFlags);
 
     return CM_Get_Child_Ex(pdnDevInst, dnDevInst, ulFlags, NULL);
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Get_Child_Ex [SETUPAPI.@]
@@ -2485,8 +2875,8 @@ CM_Get_Child_Ex(
     _In_ DEVINST dnDevInst,
     _In_ ULONG ulFlags,
     _In_opt_ HMACHINE hMachine)
-{
-    WCHAR szRelatedDevInst[MAX_DEVICE_ID_LEN];
+#if !NT_API
+{    WCHAR szRelatedDevInst[MAX_DEVICE_ID_LEN];
     RPC_BINDING_HANDLE BindingHandle = NULL;
     HSTRING_TABLE StringTable = NULL;
     LPWSTR lpDevInst;
@@ -2555,6 +2945,13 @@ CM_Get_Child_Ex(
 
     return CR_SUCCESS;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Get_Class_Key_NameA [SETUPAPI.@]
@@ -2566,13 +2963,20 @@ CM_Get_Class_Key_NameA(
     _Out_writes_opt_(*pulLength) LPSTR pszKeyName,
     _Inout_ PULONG pulLength,
     _In_ ULONG ulFlags)
-{
-    TRACE("CM_Get_Class_Key_NameA(%p %p %p %lx)\n",
+#if !NT_API
+{    TRACE("CM_Get_Class_Key_NameA(%p %p %p %lx)\n",
           ClassGuid, pszKeyName, pulLength, ulFlags);
 
     return CM_Get_Class_Key_Name_ExA(ClassGuid, pszKeyName, pulLength,
                                      ulFlags, NULL);
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Get_Class_Key_NameW [SETUPAPI.@]
@@ -2584,13 +2988,20 @@ CM_Get_Class_Key_NameW(
     _Out_writes_opt_(*pulLength) LPWSTR pszKeyName,
     _Inout_ PULONG pulLength,
     _In_ ULONG ulFlags)
-{
-    TRACE("CM_Get_Class_Key_NameW(%p %p %p %lx)\n",
+#if !NT_API
+{    TRACE("CM_Get_Class_Key_NameW(%p %p %p %lx)\n",
           ClassGuid, pszKeyName, pulLength, ulFlags);
 
     return CM_Get_Class_Key_Name_ExW(ClassGuid, pszKeyName, pulLength,
                                      ulFlags, NULL);
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Get_Class_Key_Name_ExA [SETUPAPI.@]
@@ -2603,8 +3014,8 @@ CM_Get_Class_Key_Name_ExA(
     _Inout_ PULONG pulLength,
     _In_ ULONG ulFlags,
     _In_opt_ HMACHINE hMachine)
-{
-    WCHAR szBuffer[MAX_GUID_STRING_LEN];
+#if !NT_API
+{    WCHAR szBuffer[MAX_GUID_STRING_LEN];
     CONFIGRET ret = CR_SUCCESS;
     ULONG ulLength;
     ULONG ulOrigLength;
@@ -2638,6 +3049,13 @@ CM_Get_Class_Key_Name_ExA(
 
     return CR_SUCCESS;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Get_Class_Key_Name_ExW [SETUPAPI.@]
@@ -2650,8 +3068,8 @@ CM_Get_Class_Key_Name_ExW(
     _Inout_ PULONG pulLength,
     _In_ ULONG ulFlags,
     _In_opt_ HMACHINE hMachine)
-{
-    TRACE("CM_Get_Class_Key_Name_ExW(%p %p %p %lx %p)\n",
+#if !NT_API
+{    TRACE("CM_Get_Class_Key_Name_ExW(%p %p %p %lx %p)\n",
           ClassGuid, pszKeyName, pulLength, ulFlags, hMachine);
 
     if (ClassGuid == NULL || pszKeyName == NULL || pulLength == NULL)
@@ -2673,6 +3091,13 @@ CM_Get_Class_Key_Name_ExW(
 
     return CR_SUCCESS;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Get_Class_NameA [SETUPAPI.@]
@@ -2684,13 +3109,20 @@ CM_Get_Class_NameA(
     _Out_writes_opt_(*pulLength) PCHAR Buffer,
     _Inout_ PULONG pulLength,
     _In_ ULONG ulFlags)
-{
-    TRACE("CM_Get_Class_NameA(%p %p %p %lx)\n",
+#if !NT_API
+{    TRACE("CM_Get_Class_NameA(%p %p %p %lx)\n",
           ClassGuid, Buffer, pulLength, ulFlags);
 
     return CM_Get_Class_Name_ExA(ClassGuid, Buffer, pulLength, ulFlags,
                                  NULL);
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Get_Class_NameW [SETUPAPI.@]
@@ -2702,13 +3134,20 @@ CM_Get_Class_NameW(
     _Out_writes_opt_(*pulLength) PWCHAR Buffer,
     _Inout_ PULONG pulLength,
     _In_ ULONG ulFlags)
-{
-    TRACE("CM_Get_Class_NameW(%p %p %p %lx)\n",
+#if !NT_API
+{    TRACE("CM_Get_Class_NameW(%p %p %p %lx)\n",
           ClassGuid, Buffer, pulLength, ulFlags);
 
     return CM_Get_Class_Name_ExW(ClassGuid, Buffer, pulLength, ulFlags,
                                  NULL);
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Get_Class_Name_ExA [SETUPAPI.@]
@@ -2721,8 +3160,8 @@ CM_Get_Class_Name_ExA(
     _Inout_ PULONG pulLength,
     _In_ ULONG ulFlags,
     _In_opt_ HMACHINE hMachine)
-{
-    WCHAR szBuffer[MAX_CLASS_NAME_LEN];
+#if !NT_API
+{    WCHAR szBuffer[MAX_CLASS_NAME_LEN];
     CONFIGRET ret = CR_SUCCESS;
     ULONG ulLength;
     ULONG ulOrigLength;
@@ -2756,6 +3195,13 @@ CM_Get_Class_Name_ExA(
 
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Get_Class_Name_ExW [SETUPAPI.@]
@@ -2768,8 +3214,8 @@ CM_Get_Class_Name_ExW(
     _Inout_ PULONG pulLength,
     _In_ ULONG ulFlags,
     _In_opt_ HMACHINE hMachine)
-{
-    WCHAR szGuidString[MAX_GUID_STRING_LEN];
+#if !NT_API
+{    WCHAR szGuidString[MAX_GUID_STRING_LEN];
     RPC_BINDING_HANDLE BindingHandle = NULL;
     CONFIGRET ret;
 
@@ -2815,6 +3261,13 @@ CM_Get_Class_Name_ExW(
 
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Get_Class_Registry_PropertyA [SETUPAPI.@]
@@ -2829,8 +3282,8 @@ CM_Get_Class_Registry_PropertyA(
     PULONG pulLength,
     ULONG ulFlags,
     HMACHINE hMachine)
-{
-    PWSTR BufferW = NULL;
+#if !NT_API
+{    PWSTR BufferW = NULL;
     ULONG ulLength = 0;
     ULONG ulType;
     CONFIGRET ret;
@@ -2893,6 +3346,13 @@ CM_Get_Class_Registry_PropertyA(
 
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Get_Class_Registry_PropertyW [SETUPAPI.@]
@@ -2907,8 +3367,8 @@ CM_Get_Class_Registry_PropertyW(
     PULONG pulLength,
     ULONG ulFlags,
     HMACHINE hMachine)
-{
-    RPC_BINDING_HANDLE BindingHandle = NULL;
+#if !NT_API
+{    RPC_BINDING_HANDLE BindingHandle = NULL;
     WCHAR szGuidString[PNP_MAX_GUID_STRING_LEN + 1];
     ULONG ulType = 0;
     ULONG ulTransferLength = 0;
@@ -2971,6 +3431,13 @@ CM_Get_Class_Registry_PropertyW(
 
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Get_Depth [SETUPAPI.@]
@@ -2981,12 +3448,19 @@ CM_Get_Depth(
     _Out_ PULONG pulDepth,
     _In_ DEVINST dnDevInst,
     _In_ ULONG ulFlags)
-{
-    TRACE("CM_Get_Depth(%p %lx %lx)\n",
+#if !NT_API
+{    TRACE("CM_Get_Depth(%p %lx %lx)\n",
           pulDepth, dnDevInst, ulFlags);
 
     return CM_Get_Depth_Ex(pulDepth, dnDevInst, ulFlags, NULL);
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Get_Depth_Ex [SETUPAPI.@]
@@ -2998,8 +3472,8 @@ CM_Get_Depth_Ex(
     _In_ DEVINST dnDevInst,
     _In_ ULONG ulFlags,
     _In_opt_ HMACHINE hMachine)
-{
-    RPC_BINDING_HANDLE BindingHandle = NULL;
+#if !NT_API
+{    RPC_BINDING_HANDLE BindingHandle = NULL;
     HSTRING_TABLE StringTable = NULL;
     LPWSTR lpDevInst;
     CONFIGRET ret;
@@ -3051,6 +3525,13 @@ CM_Get_Depth_Ex(
 
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Get_DevNode_Custom_PropertyA [SETUPAPI.@]
@@ -3064,8 +3545,8 @@ CM_Get_DevNode_Custom_PropertyA(
     _Out_writes_bytes_opt_(*pulLength) PVOID Buffer,
     _Inout_ PULONG pulLength,
     _In_ ULONG ulFlags)
-{
-    TRACE("CM_Get_DevNode_Custom_PropertyA(%lx %s %p %p %p %lx)\n",
+#if !NT_API
+{    TRACE("CM_Get_DevNode_Custom_PropertyA(%lx %s %p %p %p %lx)\n",
           dnDevInst, pszCustomPropertyName, pulRegDataType,
           Buffer, pulLength, ulFlags);
 
@@ -3073,6 +3554,13 @@ CM_Get_DevNode_Custom_PropertyA(
                                               pulRegDataType, Buffer,
                                               pulLength, ulFlags, NULL);
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Get_DevNode_Custom_PropertyW [SETUPAPI.@]
@@ -3086,8 +3574,8 @@ CM_Get_DevNode_Custom_PropertyW(
     _Out_writes_bytes_opt_(*pulLength) PVOID Buffer,
     _Inout_ PULONG pulLength,
     _In_ ULONG ulFlags)
-{
-    TRACE("CM_Get_DevNode_Custom_PropertyW(%lx %s %p %p %p %lx)\n",
+#if !NT_API
+{    TRACE("CM_Get_DevNode_Custom_PropertyW(%lx %s %p %p %p %lx)\n",
           dnDevInst, debugstr_w(pszCustomPropertyName), pulRegDataType,
           Buffer, pulLength, ulFlags);
 
@@ -3095,6 +3583,13 @@ CM_Get_DevNode_Custom_PropertyW(
                                               pulRegDataType, Buffer,
                                               pulLength, ulFlags, NULL);
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Get_DevNode_Custom_Property_ExA [SETUPAPI.@]
@@ -3109,8 +3604,8 @@ CM_Get_DevNode_Custom_Property_ExA(
     _Inout_ PULONG pulLength,
     _In_ ULONG ulFlags,
     _In_opt_ HMACHINE hMachine)
-{
-    LPWSTR pszPropertyNameW = NULL;
+#if !NT_API
+{    LPWSTR pszPropertyNameW = NULL;
     PVOID BufferW;
     ULONG ulLengthW;
     ULONG ulDataType = REG_NONE;
@@ -3182,6 +3677,13 @@ CM_Get_DevNode_Custom_Property_ExA(
 
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Get_DevNode_Custom_Property_ExW [SETUPAPI.@]
@@ -3196,8 +3698,8 @@ CM_Get_DevNode_Custom_Property_ExW(
     _Inout_ PULONG pulLength,
     _In_ ULONG ulFlags,
     _In_opt_ HMACHINE hMachine)
-{
-    RPC_BINDING_HANDLE BindingHandle = NULL;
+#if !NT_API
+{    RPC_BINDING_HANDLE BindingHandle = NULL;
     HSTRING_TABLE StringTable = NULL;
     LPWSTR lpDevInst;
     ULONG ulDataType = REG_NONE;
@@ -3266,6 +3768,13 @@ CM_Get_DevNode_Custom_Property_ExW(
 
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Get_DevNode_Registry_PropertyA [SETUPAPI.@]
@@ -3279,14 +3788,21 @@ CM_Get_DevNode_Registry_PropertyA(
     _Out_writes_bytes_opt_(*pulLength) PVOID Buffer,
     _Inout_ PULONG pulLength,
     _In_ ULONG ulFlags)
-{
-    TRACE("CM_Get_DevNode_Registry_PropertyA(%lx %lu %p %p %p %lx)\n",
+#if !NT_API
+{    TRACE("CM_Get_DevNode_Registry_PropertyA(%lx %lu %p %p %p %lx)\n",
           dnDevInst, ulProperty, pulRegDataType, Buffer, pulLength, ulFlags);
 
     return CM_Get_DevNode_Registry_Property_ExA(dnDevInst, ulProperty,
                                                 pulRegDataType, Buffer,
                                                 pulLength, ulFlags, NULL);
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Get_DevNode_Registry_PropertyW [SETUPAPI.@]
@@ -3300,14 +3816,21 @@ CM_Get_DevNode_Registry_PropertyW(
     _Out_writes_bytes_opt_(*pulLength) PVOID Buffer,
     _Inout_ PULONG pulLength,
     _In_ ULONG ulFlags)
-{
-    TRACE("CM_Get_DevNode_Registry_PropertyW(%lx %lu %p %p %p %lx)\n",
+#if !NT_API
+{    TRACE("CM_Get_DevNode_Registry_PropertyW(%lx %lu %p %p %p %lx)\n",
           dnDevInst, ulProperty, pulRegDataType, Buffer, pulLength, ulFlags);
 
     return CM_Get_DevNode_Registry_Property_ExW(dnDevInst, ulProperty,
                                                 pulRegDataType, Buffer,
                                                 pulLength, ulFlags, NULL);
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Get_DevNode_Registry_Property_ExA [SETUPAPI.@]
@@ -3322,8 +3845,8 @@ CM_Get_DevNode_Registry_Property_ExA(
     _Inout_ PULONG pulLength,
     _In_ ULONG ulFlags,
     _In_opt_ HMACHINE hMachine)
-{
-    PVOID BufferW;
+#if !NT_API
+{    PVOID BufferW;
     ULONG LengthW;
     ULONG ulDataType = REG_NONE;
     CONFIGRET ret;
@@ -3387,6 +3910,13 @@ CM_Get_DevNode_Registry_Property_ExA(
 
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Get_DevNode_Registry_Property_ExW [SETUPAPI.@]
@@ -3401,8 +3931,8 @@ CM_Get_DevNode_Registry_Property_ExW(
     _Inout_ PULONG pulLength,
     _In_ ULONG ulFlags,
     _In_opt_ HMACHINE hMachine)
-{
-    RPC_BINDING_HANDLE BindingHandle = NULL;
+#if !NT_API
+{    RPC_BINDING_HANDLE BindingHandle = NULL;
     HSTRING_TABLE StringTable = NULL;
     CONFIGRET ret = CR_SUCCESS;
     LPWSTR lpDevInst;
@@ -3479,6 +4009,13 @@ CM_Get_DevNode_Registry_Property_ExW(
 
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Get_DevNode_Status [SETUPAPI.@]
@@ -3490,13 +4027,20 @@ CM_Get_DevNode_Status(
     _Out_ PULONG pulProblemNumber,
     _In_ DEVINST dnDevInst,
     _In_ ULONG ulFlags)
-{
-    TRACE("CM_Get_DevNode_Status(%p %p %lx %lx)\n",
+#if !NT_API
+{    TRACE("CM_Get_DevNode_Status(%p %p %lx %lx)\n",
           pulStatus, pulProblemNumber, dnDevInst, ulFlags);
 
     return CM_Get_DevNode_Status_Ex(pulStatus, pulProblemNumber, dnDevInst,
                                     ulFlags, NULL);
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Get_DevNode_Status_Ex [SETUPAPI.@]
@@ -3509,8 +4053,8 @@ CM_Get_DevNode_Status_Ex(
     _In_ DEVINST dnDevInst,
     _In_ ULONG ulFlags,
     _In_opt_ HMACHINE hMachine)
-{
-    RPC_BINDING_HANDLE BindingHandle = NULL;
+#if !NT_API
+{    RPC_BINDING_HANDLE BindingHandle = NULL;
     HSTRING_TABLE StringTable = NULL;
     LPWSTR lpDevInst;
     CONFIGRET ret;
@@ -3563,6 +4107,13 @@ CM_Get_DevNode_Status_Ex(
 
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Get_Device_IDA [SETUPAPI.@]
@@ -3574,12 +4125,19 @@ CM_Get_Device_IDA(
     _Out_writes_(BufferLen) PCHAR Buffer,
     _In_ ULONG BufferLen,
     _In_ ULONG ulFlags)
-{
-    TRACE("CM_Get_Device_IDA(%lx %p %lu %lx)\n",
+#if !NT_API
+{    TRACE("CM_Get_Device_IDA(%lx %p %lu %lx)\n",
           dnDevInst, Buffer, BufferLen, ulFlags);
 
     return CM_Get_Device_ID_ExA(dnDevInst, Buffer, BufferLen, ulFlags, NULL);
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Get_Device_IDW [SETUPAPI.@]
@@ -3591,12 +4149,19 @@ CM_Get_Device_IDW(
     _Out_writes_(BufferLen) PWCHAR Buffer,
     _In_ ULONG BufferLen,
     _In_ ULONG ulFlags)
-{
-    TRACE("CM_Get_Device_IDW(%lx %p %lu %lx)\n",
+#if !NT_API
+{    TRACE("CM_Get_Device_IDW(%lx %p %lu %lx)\n",
           dnDevInst, Buffer, BufferLen, ulFlags);
 
     return CM_Get_Device_ID_ExW(dnDevInst, Buffer, BufferLen, ulFlags, NULL);
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Get_Device_ID_ExA [SETUPAPI.@]
@@ -3609,8 +4174,8 @@ CM_Get_Device_ID_ExA(
     _In_ ULONG BufferLen,
     _In_ ULONG ulFlags,
     _In_opt_ HMACHINE hMachine)
-{
-    WCHAR szBufferW[MAX_DEVICE_ID_LEN];
+#if !NT_API
+{    WCHAR szBufferW[MAX_DEVICE_ID_LEN];
     CONFIGRET ret = CR_SUCCESS;
 
     TRACE("CM_Get_Device_ID_ExA(%lx %p %lu %lx %p)\n",
@@ -3639,6 +4204,13 @@ CM_Get_Device_ID_ExA(
 
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Get_Device_ID_ExW [SETUPAPI.@]
@@ -3651,8 +4223,8 @@ CM_Get_Device_ID_ExW(
     _In_ ULONG BufferLen,
     _In_ ULONG ulFlags,
     _In_opt_ HMACHINE hMachine)
-{
-    HSTRING_TABLE StringTable = NULL;
+#if !NT_API
+{    HSTRING_TABLE StringTable = NULL;
 
     TRACE("CM_Get_Device_ID_ExW(%lx %p %lu %lx %p)\n",
           dnDevInst, Buffer, BufferLen, ulFlags, hMachine);
@@ -3686,6 +4258,13 @@ CM_Get_Device_ID_ExW(
 
     return CR_SUCCESS;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Get_Device_ID_ListA [SETUPAPI.@]
@@ -3697,13 +4276,20 @@ CM_Get_Device_ID_ListA(
     _Out_writes_(BufferLen) PCHAR Buffer,
     _In_ ULONG BufferLen,
     _In_ ULONG ulFlags)
-{
-    TRACE("CM_Get_Device_ID_ListA(%p %p %lu %lx)\n",
+#if !NT_API
+{    TRACE("CM_Get_Device_ID_ListA(%p %p %lu %lx)\n",
           pszFilter, Buffer, BufferLen, ulFlags);
 
     return CM_Get_Device_ID_List_ExA(pszFilter, Buffer, BufferLen,
                                      ulFlags, NULL);
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Get_Device_ID_ListW [SETUPAPI.@]
@@ -3715,13 +4301,20 @@ CM_Get_Device_ID_ListW(
     _Out_writes_(BufferLen) PWCHAR Buffer,
     _In_ ULONG BufferLen,
     _In_ ULONG ulFlags)
-{
-    TRACE("CM_Get_Device_ID_ListW(%p %p %lu %lx)\n",
+#if !NT_API
+{    TRACE("CM_Get_Device_ID_ListW(%p %p %lu %lx)\n",
           pszFilter, Buffer, BufferLen, ulFlags);
 
     return CM_Get_Device_ID_List_ExW(pszFilter, Buffer, BufferLen,
                                      ulFlags, NULL);
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Get_Device_ID_List_ExA [SETUPAPI.@]
@@ -3734,8 +4327,8 @@ CM_Get_Device_ID_List_ExA(
     _In_ ULONG BufferLen,
     _In_ ULONG ulFlags,
     _In_opt_ HMACHINE hMachine)
-{
-    LPWSTR BufferW = NULL;
+#if !NT_API
+{    LPWSTR BufferW = NULL;
     LPWSTR pszFilterW = NULL;
     CONFIGRET ret = CR_SUCCESS;
 
@@ -3786,6 +4379,13 @@ Done:
 
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Get_Device_ID_List_ExW [SETUPAPI.@]
@@ -3798,8 +4398,8 @@ CM_Get_Device_ID_List_ExW(
     _In_ ULONG BufferLen,
     _In_ ULONG ulFlags,
     _In_opt_ HMACHINE hMachine)
-{
-    RPC_BINDING_HANDLE BindingHandle = NULL;
+#if !NT_API
+{    RPC_BINDING_HANDLE BindingHandle = NULL;
     CONFIGRET ret;
 
     TRACE("CM_Get_Device_ID_List_ExW(%p %p %lu %lx %p)\n",
@@ -3841,6 +4441,13 @@ CM_Get_Device_ID_List_ExW(
 
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Get_Device_ID_List_SizeA [SETUPAPI.@]
@@ -3851,12 +4458,19 @@ CM_Get_Device_ID_List_SizeA(
     _Out_ PULONG pulLen,
     _In_opt_ PCSTR pszFilter,
     _In_ ULONG ulFlags)
-{
-    TRACE("CM_Get_Device_ID_List_SizeA(%p %s %lx)\n",
+#if !NT_API
+{    TRACE("CM_Get_Device_ID_List_SizeA(%p %s %lx)\n",
           pulLen, debugstr_a(pszFilter), ulFlags);
 
     return CM_Get_Device_ID_List_Size_ExA(pulLen, pszFilter, ulFlags, NULL);
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Get_Device_ID_List_SizeW [SETUPAPI.@]
@@ -3867,12 +4481,19 @@ CM_Get_Device_ID_List_SizeW(
     _Out_ PULONG pulLen,
     _In_opt_ PCWSTR pszFilter,
     _In_ ULONG ulFlags)
-{
-    TRACE("CM_Get_Device_ID_List_SizeW(%p %s %lx)\n",
+#if !NT_API
+{    TRACE("CM_Get_Device_ID_List_SizeW(%p %s %lx)\n",
           pulLen, debugstr_w(pszFilter), ulFlags);
 
     return CM_Get_Device_ID_List_Size_ExW(pulLen, pszFilter, ulFlags, NULL);
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Get_Device_ID_List_Size_ExA [SETUPAPI.@]
@@ -3884,8 +4505,8 @@ CM_Get_Device_ID_List_Size_ExA(
     _In_opt_ PCSTR pszFilter,
     _In_ ULONG ulFlags,
     _In_opt_ HMACHINE hMachine)
-{
-    LPWSTR pszFilterW = NULL;
+#if !NT_API
+{    LPWSTR pszFilterW = NULL;
     CONFIGRET ret = CR_SUCCESS;
 
     FIXME("CM_Get_Device_ID_List_Size_ExA(%p %s %lx %p)\n",
@@ -3913,6 +4534,13 @@ CM_Get_Device_ID_List_Size_ExA(
 
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Get_Device_ID_List_Size_ExW [SETUPAPI.@]
@@ -3924,8 +4552,8 @@ CM_Get_Device_ID_List_Size_ExW(
     _In_opt_ PCWSTR pszFilter,
     _In_ ULONG ulFlags,
     _In_opt_ HMACHINE hMachine)
-{
-    RPC_BINDING_HANDLE BindingHandle = NULL;
+#if !NT_API
+{    RPC_BINDING_HANDLE BindingHandle = NULL;
     CONFIGRET ret;
 
     FIXME("CM_Get_Device_ID_List_Size_ExW(%p %s %lx %p)\n",
@@ -3966,6 +4594,13 @@ CM_Get_Device_ID_List_Size_ExW(
 
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Get_Device_ID_Size [SETUPAPI.@]
@@ -3976,12 +4611,19 @@ CM_Get_Device_ID_Size(
     _Out_ PULONG pulLen,
     _In_ DEVINST dnDevInst,
     _In_ ULONG ulFlags)
-{
-    TRACE("CM_Get_Device_ID_Size(%p %lx %lx)\n",
+#if !NT_API
+{    TRACE("CM_Get_Device_ID_Size(%p %lx %lx)\n",
           pulLen, dnDevInst, ulFlags);
 
     return CM_Get_Device_ID_Size_Ex(pulLen, dnDevInst, ulFlags, NULL);
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Get_Device_ID_Size_Ex [SETUPAPI.@]
@@ -3993,8 +4635,8 @@ CM_Get_Device_ID_Size_Ex(
     _In_ DEVINST dnDevInst,
     _In_ ULONG ulFlags,
     _In_opt_ HMACHINE hMachine)
-{
-    HSTRING_TABLE StringTable = NULL;
+#if !NT_API
+{    HSTRING_TABLE StringTable = NULL;
     LPWSTR DeviceId;
 
     TRACE("CM_Get_Device_ID_Size_Ex(%p %lx %lx %p)\n",
@@ -4032,6 +4674,13 @@ CM_Get_Device_ID_Size_Ex(
 
     return CR_SUCCESS;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Get_Device_Interface_AliasA [SETUPAPI.@]
@@ -4044,8 +4693,8 @@ CM_Get_Device_Interface_AliasA(
     _Out_writes_(*pulLength) LPSTR pszAliasDeviceInterface,
     _Inout_ PULONG pulLength,
     _In_ ULONG ulFlags)
-{
-    TRACE("CM_Get_Device_Interface_AliasA(%p %p %p %p %lx)\n",
+#if !NT_API
+{    TRACE("CM_Get_Device_Interface_AliasA(%p %p %p %p %lx)\n",
           pszDeviceInterface, AliasInterfaceGuid,
           pszAliasDeviceInterface, pulLength, ulFlags);
 
@@ -4053,6 +4702,13 @@ CM_Get_Device_Interface_AliasA(
         AliasInterfaceGuid, pszAliasDeviceInterface, pulLength,
         ulFlags, NULL);
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Get_Device_Interface_AliasW [SETUPAPI.@]
@@ -4065,8 +4721,8 @@ CM_Get_Device_Interface_AliasW(
     _Out_writes_(*pulLength) LPWSTR pszAliasDeviceInterface,
     _Inout_ PULONG pulLength,
     _In_ ULONG ulFlags)
-{
-    TRACE("CM_Get_Device_Interface_AliasW(%p %p %p %p %lx)\n",
+#if !NT_API
+{    TRACE("CM_Get_Device_Interface_AliasW(%p %p %p %p %lx)\n",
           pszDeviceInterface, AliasInterfaceGuid,
           pszAliasDeviceInterface, pulLength, ulFlags);
 
@@ -4074,6 +4730,13 @@ CM_Get_Device_Interface_AliasW(
         AliasInterfaceGuid, pszAliasDeviceInterface, pulLength,
         ulFlags, NULL);
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Get_Device_Interface_Alias_ExA [SETUPAPI.@]
@@ -4087,13 +4750,20 @@ CM_Get_Device_Interface_Alias_ExA(
     _Inout_ PULONG pulLength,
     _In_ ULONG ulFlags,
     _In_opt_ HMACHINE hMachine)
-{
-    FIXME("CM_Get_Device_Interface_Alias_ExA(%p %p %p %p %lx %p)\n",
+#if !NT_API
+{    FIXME("CM_Get_Device_Interface_Alias_ExA(%p %p %p %p %lx %p)\n",
           pszDeviceInterface, AliasInterfaceGuid,
           pszAliasDeviceInterface, pulLength, ulFlags, hMachine);
 
     return CR_CALL_NOT_IMPLEMENTED;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Get_Device_Interface_Alias_ExW [SETUPAPI.@]
@@ -4107,8 +4777,8 @@ CM_Get_Device_Interface_Alias_ExW(
     _Inout_ PULONG pulLength,
     _In_ ULONG ulFlags,
     _In_opt_ HMACHINE hMachine)
-{
-    RPC_BINDING_HANDLE BindingHandle = NULL;
+#if !NT_API
+{    RPC_BINDING_HANDLE BindingHandle = NULL;
     ULONG ulTransferLength;
     CONFIGRET ret = CR_SUCCESS;
 
@@ -4157,6 +4827,13 @@ CM_Get_Device_Interface_Alias_ExW(
 
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *      CM_Get_Device_Interface_ListA (SETUPAPI.@)
@@ -4169,14 +4846,21 @@ CM_Get_Device_Interface_ListA(
     _Out_writes_(BufferLen) PCHAR Buffer,
     _In_ ULONG BufferLen,
     _In_ ULONG ulFlags)
-{
-    TRACE("CM_Get_Device_Interface_ListA(%s %s %p %lu 0x%08lx)\n",
+#if !NT_API
+{    TRACE("CM_Get_Device_Interface_ListA(%s %s %p %lu 0x%08lx)\n",
           debugstr_guid(InterfaceClassGuid), debugstr_a(pDeviceID),
           Buffer, BufferLen, ulFlags);
 
     return CM_Get_Device_Interface_List_ExA(InterfaceClassGuid, pDeviceID,
                                             Buffer, BufferLen, ulFlags, NULL);
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *      CM_Get_Device_Interface_ListW (SETUPAPI.@)
@@ -4189,14 +4873,21 @@ CM_Get_Device_Interface_ListW(
     _Out_writes_(BufferLen) PWCHAR Buffer,
     _In_ ULONG BufferLen,
     _In_ ULONG ulFlags)
-{
-    TRACE("CM_Get_Device_Interface_ListW(%s %s %p %lu 0x%08lx)\n",
+#if !NT_API
+{    TRACE("CM_Get_Device_Interface_ListW(%s %s %p %lu 0x%08lx)\n",
           debugstr_guid(InterfaceClassGuid), debugstr_w(pDeviceID),
           Buffer, BufferLen, ulFlags);
 
     return CM_Get_Device_Interface_List_ExW(InterfaceClassGuid, pDeviceID,
                                             Buffer, BufferLen, ulFlags, NULL);
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *      CM_Get_Device_Interface_List_ExA (SETUPAPI.@)
@@ -4210,8 +4901,8 @@ CM_Get_Device_Interface_List_ExA(
     _In_ ULONG BufferLen,
     _In_ ULONG ulFlags,
     _In_opt_ HMACHINE hMachine)
-{
-    DEVINSTID_W pDeviceIdW = NULL;
+#if !NT_API
+{    DEVINSTID_W pDeviceIdW = NULL;
     PWCHAR BufferW = NULL;
     CONFIGRET ret = CR_SUCCESS;
 
@@ -4261,6 +4952,13 @@ Done:
 
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *      CM_Get_Device_Interface_List_ExW (SETUPAPI.@)
@@ -4274,8 +4972,8 @@ CM_Get_Device_Interface_List_ExW(
     _In_ ULONG BufferLen,
     _In_ ULONG ulFlags,
     _In_opt_ HMACHINE hMachine)
-{
-    RPC_BINDING_HANDLE BindingHandle = NULL;
+#if !NT_API
+{    RPC_BINDING_HANDLE BindingHandle = NULL;
     PNP_RPC_BUFFER_SIZE BufferSize = 0;
     CONFIGRET ret = CR_SUCCESS;
 
@@ -4322,6 +5020,13 @@ CM_Get_Device_Interface_List_ExW(
 
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *      CM_Get_Device_Interface_List_SizeA (SETUPAPI.@)
@@ -4333,13 +5038,20 @@ CM_Get_Device_Interface_List_SizeA(
     _In_ LPGUID InterfaceClassGuid,
     _In_opt_ DEVINSTID_A pDeviceID,
     _In_ ULONG ulFlags)
-{
-    TRACE("CM_Get_Device_Interface_List_SizeA(%p %p %s 0x%08lx)\n",
+#if !NT_API
+{    TRACE("CM_Get_Device_Interface_List_SizeA(%p %p %s 0x%08lx)\n",
           pulLen, InterfaceClassGuid, debugstr_a(pDeviceID), ulFlags);
 
     return CM_Get_Device_Interface_List_Size_ExA(pulLen, InterfaceClassGuid,
                                                  pDeviceID, ulFlags, NULL);
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *      CM_Get_Device_Interface_List_SizeW (SETUPAPI.@)
@@ -4351,13 +5063,20 @@ CM_Get_Device_Interface_List_SizeW(
     _In_ LPGUID InterfaceClassGuid,
     _In_opt_ DEVINSTID_W pDeviceID,
     _In_ ULONG ulFlags)
-{
-    TRACE("CM_Get_Device_Interface_List_SizeW(%p %p %s 0x%08lx)\n",
+#if !NT_API
+{    TRACE("CM_Get_Device_Interface_List_SizeW(%p %p %s 0x%08lx)\n",
           pulLen, InterfaceClassGuid, debugstr_w(pDeviceID), ulFlags);
 
     return CM_Get_Device_Interface_List_Size_ExW(pulLen, InterfaceClassGuid,
                                                  pDeviceID, ulFlags, NULL);
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *      CM_Get_Device_Interface_List_Size_ExA (SETUPAPI.@)
@@ -4370,8 +5089,8 @@ CM_Get_Device_Interface_List_Size_ExA(
     _In_opt_ DEVINSTID_A pDeviceID,
     _In_ ULONG ulFlags,
     _In_opt_ HMACHINE hMachine)
-{
-    DEVINSTID_W pDeviceIdW = NULL;
+#if !NT_API
+{    DEVINSTID_W pDeviceIdW = NULL;
     CONFIGRET ret = CR_SUCCESS;
 
     TRACE("CM_Get_Device_Interface_List_Size_ExA(%p %p %s 0x%08lx %p)\n",
@@ -4396,6 +5115,13 @@ CM_Get_Device_Interface_List_Size_ExA(
 
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *      CM_Get_Device_Interface_List_Size_ExW (SETUPAPI.@)
@@ -4408,8 +5134,8 @@ CM_Get_Device_Interface_List_Size_ExW(
     _In_opt_ DEVINSTID_W pDeviceID,
     _In_ ULONG ulFlags,
     _In_opt_ HMACHINE hMachine)
-{
-    RPC_BINDING_HANDLE BindingHandle = NULL;
+#if !NT_API
+{    RPC_BINDING_HANDLE BindingHandle = NULL;
     CONFIGRET ret = CR_SUCCESS;
 
     TRACE("CM_Get_Device_Interface_List_Size_ExW(%p %p %s 0x%08lx %p)\n",
@@ -4451,6 +5177,13 @@ CM_Get_Device_Interface_List_Size_ExW(
 
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Get_First_Log_Conf [SETUPAPI.@]
@@ -4461,12 +5194,19 @@ CM_Get_First_Log_Conf(
     _Out_opt_ PLOG_CONF plcLogConf,
     _In_ DEVINST dnDevInst,
     _In_ ULONG ulFlags)
-{
-    TRACE("CM_Get_First_Log_Conf(%p %lx %lx)\n",
+#if !NT_API
+{    TRACE("CM_Get_First_Log_Conf(%p %lx %lx)\n",
           plcLogConf, dnDevInst, ulFlags);
 
     return CM_Get_First_Log_Conf_Ex(plcLogConf, dnDevInst, ulFlags, NULL);
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Get_First_Log_Conf_Ex [SETUPAPI.@]
@@ -4478,8 +5218,8 @@ CM_Get_First_Log_Conf_Ex(
     _In_ DEVINST dnDevInst,
     _In_ ULONG ulFlags,
     _In_opt_ HMACHINE hMachine)
-{
-    RPC_BINDING_HANDLE BindingHandle = NULL;
+#if !NT_API
+{    RPC_BINDING_HANDLE BindingHandle = NULL;
     HSTRING_TABLE StringTable = NULL;
     LPWSTR lpDevInst = NULL;
     CONFIGRET ret = CR_SUCCESS;
@@ -4551,6 +5291,13 @@ CM_Get_First_Log_Conf_Ex(
 
     return CR_SUCCESS;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Get_Global_State [SETUPAPI.@]
@@ -4560,12 +5307,19 @@ WINAPI
 CM_Get_Global_State(
     _Out_ PULONG pulState,
     _In_ ULONG ulFlags)
-{
-    TRACE("CM_Get_Global_State(%p %lx)\n",
+#if !NT_API
+{    TRACE("CM_Get_Global_State(%p %lx)\n",
           pulState, ulFlags);
 
     return CM_Get_Global_State_Ex(pulState, ulFlags, NULL);
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Get_Global_State_Ex [SETUPAPI.@]
@@ -4576,8 +5330,8 @@ CM_Get_Global_State_Ex(
     _Out_ PULONG pulState,
     _In_ ULONG ulFlags,
     _In_opt_ HMACHINE hMachine)
-{
-    RPC_BINDING_HANDLE BindingHandle = NULL;
+#if !NT_API
+{    RPC_BINDING_HANDLE BindingHandle = NULL;
     CONFIGRET ret;
 
     TRACE("CM_Get_Global_State_Ex(%p %lx %p)\n",
@@ -4613,6 +5367,13 @@ CM_Get_Global_State_Ex(
 
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Get_HW_Prof_FlagsA [SETUPAPI.@]
@@ -4624,13 +5385,20 @@ CM_Get_HW_Prof_FlagsA(
     _In_ ULONG ulHardwareProfile,
     _Out_ PULONG pulValue,
     _In_ ULONG ulFlags)
-{
-    TRACE("CM_Get_HW_Prof_FlagsA(%s %lu %p %lx)\n",
+#if !NT_API
+{    TRACE("CM_Get_HW_Prof_FlagsA(%s %lu %p %lx)\n",
           debugstr_a(szDevInstName), ulHardwareProfile, pulValue, ulFlags);
 
     return CM_Get_HW_Prof_Flags_ExA(szDevInstName, ulHardwareProfile,
                                     pulValue, ulFlags, NULL);
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Get_HW_Prof_FlagsW [SETUPAPI.@]
@@ -4642,13 +5410,20 @@ CM_Get_HW_Prof_FlagsW(
     _In_ ULONG ulHardwareProfile,
     _Out_ PULONG pulValue,
     _In_ ULONG ulFlags)
-{
-    TRACE("CM_Get_HW_Prof_FlagsW(%s %lu %p %lx)\n",
+#if !NT_API
+{    TRACE("CM_Get_HW_Prof_FlagsW(%s %lu %p %lx)\n",
           debugstr_w(szDevInstName), ulHardwareProfile, pulValue, ulFlags);
 
     return CM_Get_HW_Prof_Flags_ExW(szDevInstName, ulHardwareProfile,
                                     pulValue, ulFlags, NULL);
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Get_HW_Prof_Flags_ExA [SETUPAPI.@]
@@ -4661,8 +5436,8 @@ CM_Get_HW_Prof_Flags_ExA(
     _Out_ PULONG pulValue,
     _In_ ULONG ulFlags,
     _In_opt_ HMACHINE hMachine)
-{
-    DEVINSTID_W pszDevIdW = NULL;
+#if !NT_API
+{    DEVINSTID_W pszDevIdW = NULL;
     CONFIGRET ret = CR_SUCCESS;
 
     TRACE("CM_Get_HW_Prof_Flags_ExA(%s %lu %p %lx %p)\n",
@@ -4682,6 +5457,13 @@ CM_Get_HW_Prof_Flags_ExA(
 
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Get_HW_Prof_Flags_ExW [SETUPAPI.@]
@@ -4694,8 +5476,8 @@ CM_Get_HW_Prof_Flags_ExW(
     _Out_ PULONG pulValue,
     _In_ ULONG ulFlags,
     _In_opt_ HMACHINE hMachine)
-{
-    RPC_BINDING_HANDLE BindingHandle = NULL;
+#if !NT_API
+{    RPC_BINDING_HANDLE BindingHandle = NULL;
     CONFIGRET ret;
 
     FIXME("CM_Get_HW_Prof_Flags_ExW(%s %lu %p %lx %p)\n",
@@ -4734,6 +5516,13 @@ CM_Get_HW_Prof_Flags_ExW(
 
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Get_Hardware_Profile_InfoA [SETUPAPI.@]
@@ -4744,13 +5533,20 @@ CM_Get_Hardware_Profile_InfoA(
     _In_ ULONG ulIndex,
     _Out_ PHWPROFILEINFO_A pHWProfileInfo,
     _In_ ULONG ulFlags)
-{
-    TRACE("CM_Get_Hardware_Profile_InfoA(%lu %p %lx)\n",
+#if !NT_API
+{    TRACE("CM_Get_Hardware_Profile_InfoA(%lu %p %lx)\n",
           ulIndex, pHWProfileInfo, ulFlags);
 
     return CM_Get_Hardware_Profile_Info_ExA(ulIndex, pHWProfileInfo,
                                             ulFlags, NULL);
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Get_Hardware_Profile_InfoW [SETUPAPI.@]
@@ -4761,13 +5557,20 @@ CM_Get_Hardware_Profile_InfoW(
     _In_ ULONG ulIndex,
     _Out_ PHWPROFILEINFO_W pHWProfileInfo,
     _In_ ULONG ulFlags)
-{
-    TRACE("CM_Get_Hardware_Profile_InfoW(%lu %p %lx)\n",
+#if !NT_API
+{    TRACE("CM_Get_Hardware_Profile_InfoW(%lu %p %lx)\n",
           ulIndex, pHWProfileInfo, ulFlags);
 
     return CM_Get_Hardware_Profile_Info_ExW(ulIndex, pHWProfileInfo,
                                             ulFlags, NULL);
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Get_Hardware_Profile_Info_ExA [SETUPAPI.@]
@@ -4779,8 +5582,8 @@ CM_Get_Hardware_Profile_Info_ExA(
     _Out_ PHWPROFILEINFO_A pHWProfileInfo,
     _In_ ULONG ulFlags,
     _In_opt_ HMACHINE hMachine)
-{
-    HWPROFILEINFO_W LocalProfileInfo;
+#if !NT_API
+{    HWPROFILEINFO_W LocalProfileInfo;
     CONFIGRET ret;
 
     TRACE("CM_Get_Hardware_Profile_Info_ExA(%lu %p %lx %p)\n",
@@ -4809,6 +5612,13 @@ CM_Get_Hardware_Profile_Info_ExA(
 
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Get_Hardware_Profile_Info_ExW [SETUPAPI.@]
@@ -4820,8 +5630,8 @@ CM_Get_Hardware_Profile_Info_ExW(
     _Out_ PHWPROFILEINFO_W pHWProfileInfo,
     _In_ ULONG ulFlags,
     _In_opt_ HMACHINE hMachine)
-{
-    RPC_BINDING_HANDLE BindingHandle = NULL;
+#if !NT_API
+{    RPC_BINDING_HANDLE BindingHandle = NULL;
     CONFIGRET ret;
 
     TRACE("CM_Get_Hardware_Profile_Info_ExW(%lu %p %lx %p)\n",
@@ -4858,6 +5668,13 @@ CM_Get_Hardware_Profile_Info_ExW(
 
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Get_Log_Conf_Priority [SETUPAPI.@]
@@ -4868,12 +5685,19 @@ CM_Get_Log_Conf_Priority(
     _In_ LOG_CONF lcLogConf,
     _Out_ PPRIORITY pPriority,
     _In_ ULONG ulFlags)
-{
-    TRACE("CM_Get_Log_Conf_Priority(%p %p %lx)\n",
+#if !NT_API
+{    TRACE("CM_Get_Log_Conf_Priority(%p %p %lx)\n",
           lcLogConf, pPriority, ulFlags);
 
     return CM_Get_Log_Conf_Priority_Ex(lcLogConf, pPriority, ulFlags, NULL);
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Get_Log_Conf_Priority_Ex [SETUPAPI.@]
@@ -4885,8 +5709,8 @@ CM_Get_Log_Conf_Priority_Ex(
     _Out_ PPRIORITY pPriority,
     _In_ ULONG ulFlags,
     _In_opt_ HMACHINE hMachine)
-{
-    RPC_BINDING_HANDLE BindingHandle = NULL;
+#if !NT_API
+{    RPC_BINDING_HANDLE BindingHandle = NULL;
     HSTRING_TABLE StringTable = NULL;
     PLOG_CONF_INFO pLogConfInfo;
     LPWSTR lpDevInst;
@@ -4942,6 +5766,13 @@ CM_Get_Log_Conf_Priority_Ex(
 
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Get_Next_Log_Conf [SETUPAPI.@]
@@ -4952,12 +5783,19 @@ CM_Get_Next_Log_Conf(
     _Out_opt_ PLOG_CONF plcLogConf,
     _In_ LOG_CONF lcLogConf,
     _In_ ULONG ulFlags)
-{
-    TRACE("CM_Get_Next_Log_Conf(%p %p %lx)\n",
+#if !NT_API
+{    TRACE("CM_Get_Next_Log_Conf(%p %p %lx)\n",
           plcLogConf, lcLogConf, ulFlags);
 
     return CM_Get_Next_Log_Conf_Ex(plcLogConf, lcLogConf, ulFlags, NULL);
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Get_Next_Log_Conf_Ex [SETUPAPI.@]
@@ -4969,8 +5807,8 @@ CM_Get_Next_Log_Conf_Ex(
     _In_ LOG_CONF lcLogConf,
     _In_ ULONG ulFlags,
     _In_opt_ HMACHINE hMachine)
-{
-    RPC_BINDING_HANDLE BindingHandle = NULL;
+#if !NT_API
+{    RPC_BINDING_HANDLE BindingHandle = NULL;
     HSTRING_TABLE StringTable = NULL;
     PLOG_CONF_INFO pLogConfInfo;
     PLOG_CONF_INFO pNewLogConfInfo;
@@ -5045,6 +5883,13 @@ CM_Get_Next_Log_Conf_Ex(
 
     return CR_SUCCESS;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Get_Next_Re_Des [SETUPAPI.@]
@@ -5057,13 +5902,20 @@ CM_Get_Next_Res_Des(
     _In_ RESOURCEID ForResource,
     _Out_opt_ PRESOURCEID pResourceID,
     _In_ ULONG ulFlags)
-{
-    TRACE("CM_Get_Next_Res_Des(%p %p %lu %p %lx)\n",
+#if !NT_API
+{    TRACE("CM_Get_Next_Res_Des(%p %p %lu %p %lx)\n",
           prdResDes, rdResDes, ForResource, pResourceID, ulFlags);
 
     return CM_Get_Next_Res_Des_Ex(prdResDes, rdResDes, ForResource,
                                   pResourceID, ulFlags, NULL);
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Get_Next_Re_Des_Ex [SETUPAPI.@]
@@ -5077,8 +5929,8 @@ CM_Get_Next_Res_Des_Ex(
     _Out_opt_ PRESOURCEID pResourceID,
     _In_ ULONG ulFlags,
     _In_opt_ HMACHINE hMachine)
-{
-    RPC_BINDING_HANDLE BindingHandle = NULL;
+#if !NT_API
+{    RPC_BINDING_HANDLE BindingHandle = NULL;
     HSTRING_TABLE StringTable = NULL;
     ULONG ulInTag, ulOutTag = 0;
     ULONG ulInType, ulOutType = 0;
@@ -5158,6 +6010,13 @@ CM_Get_Next_Res_Des_Ex(
 
     return CR_SUCCESS;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Get_Parent [SETUPAPI.@]
@@ -5168,12 +6027,19 @@ CM_Get_Parent(
     _Out_ PDEVINST pdnDevInst,
     _In_ DEVINST dnDevInst,
     _In_ ULONG ulFlags)
-{
-    TRACE("CM_Get_Parent(%p %p %lx)\n",
+#if !NT_API
+{    TRACE("CM_Get_Parent(%p %p %lx)\n",
           pdnDevInst, dnDevInst, ulFlags);
 
     return CM_Get_Parent_Ex(pdnDevInst, dnDevInst, ulFlags, NULL);
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Get_Parent_Ex [SETUPAPI.@]
@@ -5185,8 +6051,8 @@ CM_Get_Parent_Ex(
     _In_ DEVINST dnDevInst,
     _In_ ULONG ulFlags,
     _In_opt_ HMACHINE hMachine)
-{
-    WCHAR szRelatedDevInst[MAX_DEVICE_ID_LEN];
+#if !NT_API
+{    WCHAR szRelatedDevInst[MAX_DEVICE_ID_LEN];
     RPC_BINDING_HANDLE BindingHandle = NULL;
     HSTRING_TABLE StringTable = NULL;
     LPWSTR lpDevInst;
@@ -5255,6 +6121,13 @@ CM_Get_Parent_Ex(
 
     return CR_SUCCESS;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Get_Res_Des_Data [SETUPAPI.@]
@@ -5266,12 +6139,19 @@ CM_Get_Res_Des_Data(
     _Out_writes_bytes_(BufferLen) PVOID Buffer,
     _In_ ULONG BufferLen,
     _In_ ULONG ulFlags)
-{
-    TRACE("CM_Get_Res_Des_Data(%p %p %lu %lx)\n",
+#if !NT_API
+{    TRACE("CM_Get_Res_Des_Data(%p %p %lu %lx)\n",
           rdResDes, Buffer, BufferLen, ulFlags);
 
     return CM_Get_Res_Des_Data_Ex(rdResDes, Buffer, BufferLen, ulFlags, NULL);
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Get_Res_Des_Data_Ex [SETUPAPI.@]
@@ -5284,12 +6164,19 @@ CM_Get_Res_Des_Data_Ex(
     _In_ ULONG BufferLen,
     _In_ ULONG ulFlags,
     _In_opt_ HMACHINE hMachine)
-{
-    FIXME("CM_Get_Res_Des_Data_Ex(%p %p %lu %lx %p)\n",
+#if !NT_API
+{    FIXME("CM_Get_Res_Des_Data_Ex(%p %p %lu %lx %p)\n",
           rdResDes, Buffer, BufferLen, ulFlags, hMachine);
 
     return CR_CALL_NOT_IMPLEMENTED;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Get_Res_Des_Size [SETUPAPI.@]
@@ -5300,12 +6187,19 @@ CM_Get_Res_Des_Data_Size(
     _Out_ PULONG pulSize,
     _In_ RES_DES rdResDes,
     _In_ ULONG ulFlags)
-{
-    TRACE("CM_Get_Res_Des_Data_Size(%p %p %lx)\n",
+#if !NT_API
+{    TRACE("CM_Get_Res_Des_Data_Size(%p %p %lx)\n",
           pulSize, rdResDes, ulFlags);
 
     return CM_Get_Res_Des_Data_Size_Ex(pulSize, rdResDes, ulFlags, NULL);
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Get_Res_Des_Size_Ex [SETUPAPI.@]
@@ -5317,12 +6211,19 @@ CM_Get_Res_Des_Data_Size_Ex(
     _In_ RES_DES rdResDes,
     _In_ ULONG ulFlags,
     _In_opt_ HMACHINE hMachine)
-{
-    TRACE("CM_Get_Res_Des_Data_Size_Ex(%p %p %lx %p)\n",
+#if !NT_API
+{    TRACE("CM_Get_Res_Des_Data_Size_Ex(%p %p %lx %p)\n",
           pulSize, rdResDes, ulFlags, hMachine);
 
     return CR_CALL_NOT_IMPLEMENTED;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Get_Resource_Conflict_Count [SETUPAPI.@]
@@ -5332,8 +6233,8 @@ WINAPI
 CM_Get_Resource_Conflict_Count(
     _In_ CONFLICT_LIST clConflictList,
     _Out_ PULONG pulCount)
-{
-    PCONFLICT_DATA pConflictData;
+#if !NT_API
+{    PCONFLICT_DATA pConflictData;
 
     FIXME("CM_Get_Resource_Conflict_Count(%p %p)\n",
           clConflictList, pulCount);
@@ -5349,6 +6250,13 @@ CM_Get_Resource_Conflict_Count(
 
     return CR_SUCCESS;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Get_Resource_Conflict_DetailsA [SETUPAPI.@]
@@ -5359,12 +6267,19 @@ CM_Get_Resource_Conflict_DetailsA(
     _In_ CONFLICT_LIST clConflictList,
     _In_ ULONG ulIndex,
     _Inout_ PCONFLICT_DETAILS_A pConflictDetails)
-{
-    FIXME("CM_Get_Resource_Conflict_CountA(%p %lu %p)\n",
+#if !NT_API
+{    FIXME("CM_Get_Resource_Conflict_CountA(%p %lu %p)\n",
           clConflictList, ulIndex, pConflictDetails);
 
     return CR_CALL_NOT_IMPLEMENTED;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Get_Resource_Conflict_DetailsW [SETUPAPI.@]
@@ -5375,12 +6290,19 @@ CM_Get_Resource_Conflict_DetailsW(
     _In_ CONFLICT_LIST clConflictList,
     _In_ ULONG ulIndex,
     _Inout_ PCONFLICT_DETAILS_W pConflictDetails)
-{
-    FIXME("CM_Get_Resource_Conflict_CountW(%p %lu %p)\n",
+#if !NT_API
+{    FIXME("CM_Get_Resource_Conflict_CountW(%p %lu %p)\n",
           clConflictList, ulIndex, pConflictDetails);
 
     return CR_CALL_NOT_IMPLEMENTED;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Get_Sibling [SETUPAPI.@]
@@ -5391,12 +6313,19 @@ CM_Get_Sibling(
     _Out_ PDEVINST pdnDevInst,
     _In_ DEVINST dnDevInst,
     _In_ ULONG ulFlags)
-{
-    TRACE("CM_Get_Sibling(%p %p %lx)\n",
+#if !NT_API
+{    TRACE("CM_Get_Sibling(%p %p %lx)\n",
           pdnDevInst, dnDevInst, ulFlags);
 
     return CM_Get_Sibling_Ex(pdnDevInst, dnDevInst, ulFlags, NULL);
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Get_Sibling_Ex [SETUPAPI.@]
@@ -5408,8 +6337,8 @@ CM_Get_Sibling_Ex(
     _In_ DEVINST dnDevInst,
     _In_ ULONG ulFlags,
     _In_opt_ HMACHINE hMachine)
-{
-    WCHAR szRelatedDevInst[MAX_DEVICE_ID_LEN];
+#if !NT_API
+{    WCHAR szRelatedDevInst[MAX_DEVICE_ID_LEN];
     RPC_BINDING_HANDLE BindingHandle = NULL;
     HSTRING_TABLE StringTable = NULL;
     LPWSTR lpDevInst;
@@ -5478,6 +6407,13 @@ CM_Get_Sibling_Ex(
 
     return CR_SUCCESS;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Get_Version [SETUPAPI.@]
@@ -5485,11 +6421,18 @@ CM_Get_Sibling_Ex(
 WORD
 WINAPI
 CM_Get_Version(VOID)
-{
-    TRACE("CM_Get_Version()\n");
+#if !NT_API
+{    TRACE("CM_Get_Version()\n");
 
     return CM_Get_Version_Ex(NULL);
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Get_Version_Ex [SETUPAPI.@]
@@ -5498,8 +6441,8 @@ WORD
 WINAPI
 CM_Get_Version_Ex(
     _In_opt_ HMACHINE hMachine)
-{
-    RPC_BINDING_HANDLE BindingHandle = NULL;
+#if !NT_API
+{    RPC_BINDING_HANDLE BindingHandle = NULL;
     WORD Version = 0;
     CONFIGRET ret;
 
@@ -5532,6 +6475,13 @@ CM_Get_Version_Ex(
 
     return Version;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Intersect_Range_List [SETUPAPI.@]
@@ -5543,12 +6493,19 @@ CM_Intersect_Range_List(
     _In_ RANGE_LIST rlhOld2,
     _In_ RANGE_LIST rlhNew,
     _In_ ULONG ulFlags)
-{
-    FIXME("CM_Intersect_Range_List(%p %p %p %lx)\n",
+#if !NT_API
+{    FIXME("CM_Intersect_Range_List(%p %p %p %lx)\n",
           rlhOld1, rlhOld2, rlhNew, ulFlags);
 
     return CR_CALL_NOT_IMPLEMENTED;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Invert_Range_List [SETUPAPI.@]
@@ -5560,12 +6517,19 @@ CM_Invert_Range_List(
     _In_ RANGE_LIST rlhNew,
     _In_ DWORDLONG ullMaxValue,
     _In_ ULONG ulFlags)
-{
-    FIXME("CM_Invert_Range_List(%p %p %I64u %lx)\n",
+#if !NT_API
+{    FIXME("CM_Invert_Range_List(%p %p %I64u %lx)\n",
           rlhOld, rlhNew, ullMaxValue, ulFlags);
 
     return CR_CALL_NOT_IMPLEMENTED;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Is_Dock_Station_Present [SETUPAPI.@]
@@ -5574,12 +6538,19 @@ CONFIGRET
 WINAPI
 CM_Is_Dock_Station_Present(
     _Out_ PBOOL pbPresent)
-{
-    TRACE("CM_Is_Dock_Station_Present(%p)\n",
+#if !NT_API
+{    TRACE("CM_Is_Dock_Station_Present(%p)\n",
           pbPresent);
 
     return CM_Is_Dock_Station_Present_Ex(pbPresent, NULL);
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Is_Dock_Station_Present_Ex [SETUPAPI.@]
@@ -5589,8 +6560,8 @@ WINAPI
 CM_Is_Dock_Station_Present_Ex(
     _Out_ PBOOL pbPresent,
     _In_opt_ HMACHINE hMachine)
-{
-    RPC_BINDING_HANDLE BindingHandle = NULL;
+#if !NT_API
+{    RPC_BINDING_HANDLE BindingHandle = NULL;
     CONFIGRET ret;
 
     TRACE("CM_Is_Dock_Station_Present_Ex(%p %p)\n",
@@ -5626,6 +6597,13 @@ CM_Is_Dock_Station_Present_Ex(
 
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Is_Version_Available_Ex [SETUPAPI.@]
@@ -5634,12 +6612,19 @@ BOOL
 WINAPI
 CM_Is_Version_Available(
      _In_ WORD wVersion)
-{
-    TRACE("CM_Is_Version_Available(%hu)\n",
+#if !NT_API
+{    TRACE("CM_Is_Version_Available(%hu)\n",
           wVersion);
 
     return CM_Is_Version_Available_Ex(wVersion, NULL);
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Is_Version_Available_Ex [SETUPAPI.@]
@@ -5649,8 +6634,8 @@ WINAPI
 CM_Is_Version_Available_Ex(
     _In_ WORD wVersion,
     _In_opt_ HMACHINE hMachine)
-{
-    RPC_BINDING_HANDLE BindingHandle = NULL;
+#if !NT_API
+{    RPC_BINDING_HANDLE BindingHandle = NULL;
     WORD wServerVersion;
     CONFIGRET ret;
 
@@ -5687,6 +6672,13 @@ CM_Is_Version_Available_Ex(
 
     return (wServerVersion >= wVersion);
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Locate_DevNodeA [SETUPAPI.@]
@@ -5697,12 +6689,19 @@ CM_Locate_DevNodeA(
     _Out_ PDEVINST pdnDevInst,
     _In_opt_ DEVINSTID_A pDeviceID,
     _In_ ULONG ulFlags)
-{
-    TRACE("CM_Locate_DevNodeA(%p %s %lx)\n",
+#if !NT_API
+{    TRACE("CM_Locate_DevNodeA(%p %s %lx)\n",
           pdnDevInst, debugstr_a(pDeviceID), ulFlags);
 
     return CM_Locate_DevNode_ExA(pdnDevInst, pDeviceID, ulFlags, NULL);
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Locate_DevNodeW [SETUPAPI.@]
@@ -5713,12 +6712,19 @@ CM_Locate_DevNodeW(
     _Out_ PDEVINST pdnDevInst,
     _In_opt_ DEVINSTID_W pDeviceID,
     _In_ ULONG ulFlags)
-{
-    TRACE("CM_Locate_DevNodeW(%p %s %lx)\n",
+#if !NT_API
+{    TRACE("CM_Locate_DevNodeW(%p %s %lx)\n",
           pdnDevInst, debugstr_w(pDeviceID), ulFlags);
 
     return CM_Locate_DevNode_ExW(pdnDevInst, pDeviceID, ulFlags, NULL);
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Locate_DevNode_ExA [SETUPAPI.@]
@@ -5730,8 +6736,8 @@ CM_Locate_DevNode_ExA(
     _In_opt_ DEVINSTID_A pDeviceID,
     _In_ ULONG ulFlags,
     _In_opt_ HMACHINE hMachine)
-{
-    DEVINSTID_W pDevIdW = NULL;
+#if !NT_API
+{    DEVINSTID_W pDevIdW = NULL;
     CONFIGRET ret = CR_SUCCESS;
 
     TRACE("CM_Locate_DevNode_ExA(%p %s %lx %p)\n",
@@ -5750,6 +6756,13 @@ CM_Locate_DevNode_ExA(
 
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Locate_DevNode_ExW [SETUPAPI.@]
@@ -5761,8 +6774,8 @@ CM_Locate_DevNode_ExW(
     _In_opt_ DEVINSTID_W pDeviceID,
     _In_ ULONG ulFlags,
     _In_opt_ HMACHINE hMachine)
-{
-    WCHAR DeviceIdBuffer[MAX_DEVICE_ID_LEN];
+#if !NT_API
+{    WCHAR DeviceIdBuffer[MAX_DEVICE_ID_LEN];
     RPC_BINDING_HANDLE BindingHandle = NULL;
     HSTRING_TABLE StringTable = NULL;
     CONFIGRET ret = CR_SUCCESS;
@@ -5838,6 +6851,13 @@ CM_Locate_DevNode_ExW(
 
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Merge_Range_List [SETUPAPI.@]
@@ -5849,12 +6869,19 @@ CM_Merge_Range_List(
     _In_ RANGE_LIST rlhOld2,
     _In_ RANGE_LIST rlhNew,
     _In_ ULONG ulFlags)
-{
-    FIXME("CM_Merge_Range_List(%p %p %p %lx)\n",
+#if !NT_API
+{    FIXME("CM_Merge_Range_List(%p %p %p %lx)\n",
           rlhOld1, rlhOld2, rlhNew, ulFlags);
 
     return CR_CALL_NOT_IMPLEMENTED;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Modify_Res_Des [SETUPAPI.@]
@@ -5868,14 +6895,21 @@ CM_Modify_Res_Des(
     _In_reads_bytes_(ResourceLen) PCVOID ResourceData,
     _In_ ULONG ResourceLen,
     _In_ ULONG ulFlags)
-{
-    TRACE("CM_Modify_Res_Des(%p %p %lx %p %lu %lx)\n",
+#if !NT_API
+{    TRACE("CM_Modify_Res_Des(%p %p %lx %p %lu %lx)\n",
           prdResDes, rdResDes, ResourceID, ResourceData,
           ResourceLen, ulFlags);
 
     return CM_Modify_Res_Des_Ex(prdResDes, rdResDes, ResourceID, ResourceData,
                                 ResourceLen, ulFlags, NULL);
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Modify_Res_Des_Ex [SETUPAPI.@]
@@ -5890,13 +6924,20 @@ CM_Modify_Res_Des_Ex(
     _In_ ULONG ResourceLen,
     _In_ ULONG ulFlags,
     _In_opt_ HMACHINE hMachine)
-{
-    FIXME("CM_Modify_Res_Des_Ex(%p %p %lx %p %lu %lx %p)\n",
+#if !NT_API
+{    FIXME("CM_Modify_Res_Des_Ex(%p %p %lx %p %lu %lx %p)\n",
           prdResDes, rdResDes, ResourceID, ResourceData,
           ResourceLen, ulFlags, hMachine);
 
     return CR_CALL_NOT_IMPLEMENTED;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Move_DevNode [SETUPAPI.@]
@@ -5907,12 +6948,19 @@ CM_Move_DevNode(
     _In_ DEVINST dnFromDevInst,
     _In_ DEVINST dnToDevInst,
     _In_ ULONG ulFlags)
-{
-    TRACE("CM_Move_DevNode(%lx %lx %lx)\n",
+#if !NT_API
+{    TRACE("CM_Move_DevNode(%lx %lx %lx)\n",
           dnFromDevInst, dnToDevInst, ulFlags);
 
     return CM_Move_DevNode_Ex(dnFromDevInst, dnToDevInst, ulFlags, NULL);
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Move_DevNode_Ex [SETUPAPI.@]
@@ -5924,8 +6972,8 @@ CM_Move_DevNode_Ex(
     _In_ DEVINST dnToDevInst,
     _In_ ULONG ulFlags,
     _In_opt_ HMACHINE hMachine)
-{
-    RPC_BINDING_HANDLE BindingHandle = NULL;
+#if !NT_API
+{    RPC_BINDING_HANDLE BindingHandle = NULL;
     HSTRING_TABLE StringTable = NULL;
     LPWSTR lpFromDevInst;
     LPWSTR lpToDevInst;
@@ -5983,6 +7031,13 @@ CM_Move_DevNode_Ex(
 
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Next_Range [SETUPAPI.@]
@@ -5994,8 +7049,8 @@ CM_Next_Range(
     _Out_ PDWORDLONG pullStart,
     _Out_ PDWORDLONG pullEnd,
     _In_ ULONG ulFlags)
-{
-    PINTERNAL_RANGE_LIST pRangeList;
+#if !NT_API
+{    PINTERNAL_RANGE_LIST pRangeList;
     PINTERNAL_RANGE pRange;
     PLIST_ENTRY ListEntry;
     CONFIGRET ret = CR_SUCCESS;
@@ -6041,6 +7096,13 @@ done:
 
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Open_Class_KeyA [SETUPAPI.@]
@@ -6054,14 +7116,21 @@ CM_Open_Class_KeyA(
     _In_ REGDISPOSITION Disposition,
     _Out_ PHKEY phkClass,
     _In_ ULONG ulFlags)
-{
-    TRACE("CM_Open_Class_KeyA(%p %s %lx %lx %p %lx)\n",
+#if !NT_API
+{    TRACE("CM_Open_Class_KeyA(%p %s %lx %lx %p %lx)\n",
           debugstr_guid(pClassGuid), debugstr_a(pszClassName),
           samDesired, Disposition, phkClass, ulFlags);
 
     return CM_Open_Class_Key_ExA(pClassGuid, pszClassName, samDesired,
                                  Disposition, phkClass, ulFlags, NULL);
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Open_Class_KeyW [SETUPAPI.@]
@@ -6075,14 +7144,21 @@ CM_Open_Class_KeyW(
     _In_ REGDISPOSITION Disposition,
     _Out_ PHKEY phkClass,
     _In_ ULONG ulFlags)
-{
-    TRACE("CM_Open_Class_KeyW%p %s %lx %lx %p %lx)\n",
+#if !NT_API
+{    TRACE("CM_Open_Class_KeyW%p %s %lx %lx %p %lx)\n",
           debugstr_guid(pClassGuid), debugstr_w(pszClassName),
           samDesired, Disposition, phkClass, ulFlags);
 
     return CM_Open_Class_Key_ExW(pClassGuid, pszClassName, samDesired,
                                  Disposition, phkClass, ulFlags, NULL);
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Open_Class_Key_ExA [SETUPAPI.@]
@@ -6097,8 +7173,8 @@ CM_Open_Class_Key_ExA(
     _Out_ PHKEY phkClass,
     _In_ ULONG ulFlags,
     _In_opt_ HMACHINE hMachine)
-{
-    LPWSTR pszClassNameW = NULL;
+#if !NT_API
+{    LPWSTR pszClassNameW = NULL;
     CONFIGRET ret;
 
     TRACE("CM_Open_Class_Key_ExA(%p %s %lx %lx %p %lx %p)\n",
@@ -6119,6 +7195,13 @@ CM_Open_Class_Key_ExA(
 
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Open_Class_Key_ExW [SETUPAPI.@]
@@ -6133,8 +7216,8 @@ CM_Open_Class_Key_ExW(
     _Out_ PHKEY phkClass,
     _In_ ULONG ulFlags,
     _In_opt_ HMACHINE hMachine)
-{
-    WCHAR szKeyName[MAX_PATH];
+#if !NT_API
+{    WCHAR szKeyName[MAX_PATH];
     LPWSTR lpGuidString;
     DWORD dwDisposition;
     DWORD dwError;
@@ -6222,6 +7305,13 @@ CM_Open_Class_Key_ExW(
 
     return CR_SUCCESS;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Open_DevNode_Key [SETUPAPI.@]
@@ -6235,13 +7325,20 @@ CM_Open_DevNode_Key(
     _In_ REGDISPOSITION Disposition,
     _Out_ PHKEY phkDevice,
     _In_ ULONG ulFlags)
-{
-    TRACE("CM_Open_DevNode_Key(%lx %lx %lu %lx %p %lx)\n",
+#if !NT_API
+{    TRACE("CM_Open_DevNode_Key(%lx %lx %lu %lx %p %lx)\n",
           dnDevNode, samDesired, ulHardwareProfile, Disposition, phkDevice, ulFlags);
 
     return CM_Open_DevNode_Key_Ex(dnDevNode, samDesired, ulHardwareProfile,
                                   Disposition, phkDevice, ulFlags, NULL);
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Open_DevNode_Key_Ex [SETUPAPI.@]
@@ -6256,8 +7353,8 @@ CM_Open_DevNode_Key_Ex(
     _Out_ PHKEY phkDevice,
     _In_ ULONG ulFlags,
     _In_opt_ HMACHINE hMachine)
-{
-    RPC_BINDING_HANDLE BindingHandle = NULL;
+#if !NT_API
+{    RPC_BINDING_HANDLE BindingHandle = NULL;
     HSTRING_TABLE StringTable = NULL;
     LPWSTR pszDevInst, pszKeyPath = NULL, pszInstancePath = NULL;
     LONG lError;
@@ -6389,6 +7486,13 @@ done:
 
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Query_And_Remove_SubTreeA [SETUPAPI.@]
@@ -6401,13 +7505,20 @@ CM_Query_And_Remove_SubTreeA(
     _Out_writes_opt_(ulNameLength) LPSTR pszVetoName,
     _In_ ULONG ulNameLength,
     _In_ ULONG ulFlags)
-{
-    TRACE("CM_Query_And_Remove_SubTreeA(%lx %p %s %lu %lx)\n",
+#if !NT_API
+{    TRACE("CM_Query_And_Remove_SubTreeA(%lx %p %s %lu %lx)\n",
           dnAncestor, pVetoType, pszVetoName, ulNameLength, ulFlags);
 
     return CM_Query_And_Remove_SubTree_ExA(dnAncestor, pVetoType, pszVetoName,
                                            ulNameLength, ulFlags, NULL);
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Query_And_Remove_SubTreeW [SETUPAPI.@]
@@ -6420,13 +7531,20 @@ CM_Query_And_Remove_SubTreeW(
     _Out_writes_opt_(ulNameLength) LPWSTR pszVetoName,
     _In_ ULONG ulNameLength,
     _In_ ULONG ulFlags)
-{
-    TRACE("CM_Query_And_Remove_SubTreeW(%lx %p %s %lu %lx)\n",
+#if !NT_API
+{    TRACE("CM_Query_And_Remove_SubTreeW(%lx %p %s %lu %lx)\n",
           dnAncestor, pVetoType, debugstr_w(pszVetoName), ulNameLength, ulFlags);
 
     return CM_Query_And_Remove_SubTree_ExW(dnAncestor, pVetoType, pszVetoName,
                                            ulNameLength, ulFlags, NULL);
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Query_And_Remove_SubTree_ExA [SETUPAPI.@]
@@ -6440,8 +7558,8 @@ CM_Query_And_Remove_SubTree_ExA(
     _In_ ULONG ulNameLength,
     _In_ ULONG ulFlags,
     _In_opt_ HMACHINE hMachine)
-{
-    LPWSTR lpLocalVetoName;
+#if !NT_API
+{    LPWSTR lpLocalVetoName;
     CONFIGRET ret;
 
     TRACE("CM_Query_And_Remove_SubTree_ExA(%lx %p %s %lu %lx %p)\n",
@@ -6474,6 +7592,13 @@ CM_Query_And_Remove_SubTree_ExA(
 
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Query_And_Remove_SubTree_ExW [SETUPAPI.@]
@@ -6487,8 +7612,8 @@ CM_Query_And_Remove_SubTree_ExW(
     _In_ ULONG ulNameLength,
     _In_ ULONG ulFlags,
     _In_opt_ HMACHINE hMachine)
-{
-    RPC_BINDING_HANDLE BindingHandle = NULL;
+#if !NT_API
+{    RPC_BINDING_HANDLE BindingHandle = NULL;
     HSTRING_TABLE StringTable = NULL;
     LPWSTR lpDevInst;
     CONFIGRET ret;
@@ -6543,6 +7668,13 @@ CM_Query_And_Remove_SubTree_ExW(
 
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Query_Arbitrator_Free_Data [SETUPAPI.@]
@@ -6555,13 +7687,20 @@ CM_Query_Arbitrator_Free_Data(
     _In_ DEVINST dnDevInst,
     _In_ RESOURCEID ResourceID,
     _In_ ULONG ulFlags)
-{
-    TRACE("CM_Query_Arbitrator_Free_Data(%p %lu %lx %lu 0x%08lx)\n",
+#if !NT_API
+{    TRACE("CM_Query_Arbitrator_Free_Data(%p %lu %lx %lu 0x%08lx)\n",
           pData, DataLen, dnDevInst, ResourceID, ulFlags);
 
     return CM_Query_Arbitrator_Free_Data_Ex(pData, DataLen, dnDevInst,
                                             ResourceID, ulFlags, NULL);
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Query_Arbitrator_Free_Data_Ex [SETUPAPI.@]
@@ -6575,8 +7714,8 @@ CM_Query_Arbitrator_Free_Data_Ex(
     _In_ RESOURCEID ResourceID,
     _In_ ULONG ulFlags,
     _In_opt_ HMACHINE hMachine)
-{
-    RPC_BINDING_HANDLE BindingHandle = NULL;
+#if !NT_API
+{    RPC_BINDING_HANDLE BindingHandle = NULL;
     HSTRING_TABLE StringTable = NULL;
     LPWSTR lpDevInst;
     CONFIGRET ret;
@@ -6630,6 +7769,13 @@ CM_Query_Arbitrator_Free_Data_Ex(
 
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Query_Arbitrator_Free_Size [SETUPAPI.@]
@@ -6641,13 +7787,20 @@ CM_Query_Arbitrator_Free_Size(
     _In_ DEVINST dnDevInst,
     _In_ RESOURCEID ResourceID,
     _In_ ULONG ulFlags)
-{
-    TRACE("CM_Query_Arbitrator_Free_Size(%p %lu %lx 0x%08lx)\n",
+#if !NT_API
+{    TRACE("CM_Query_Arbitrator_Free_Size(%p %lu %lx 0x%08lx)\n",
           pulSize, dnDevInst,ResourceID, ulFlags);
 
     return CM_Query_Arbitrator_Free_Size_Ex(pulSize, dnDevInst, ResourceID,
                                             ulFlags, NULL);
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Query_Arbitrator_Free_Size_Ex [SETUPAPI.@]
@@ -6660,8 +7813,8 @@ CM_Query_Arbitrator_Free_Size_Ex(
     _In_ RESOURCEID ResourceID,
     _In_ ULONG ulFlags,
     _In_opt_ HMACHINE hMachine)
-{
-    RPC_BINDING_HANDLE BindingHandle = NULL;
+#if !NT_API
+{    RPC_BINDING_HANDLE BindingHandle = NULL;
     HSTRING_TABLE StringTable = NULL;
     LPWSTR lpDevInst;
     CONFIGRET ret;
@@ -6714,6 +7867,13 @@ CM_Query_Arbitrator_Free_Size_Ex(
 
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Query_Remove_SubTree [SETUPAPI.@]
@@ -6725,12 +7885,19 @@ WINAPI
 CM_Query_Remove_SubTree(
     _In_ DEVINST dnAncestor,
     _In_ ULONG ulFlags)
-{
-    TRACE("CM_Query_Remove_SubTree(%lx %lx)\n",
+#if !NT_API
+{    TRACE("CM_Query_Remove_SubTree(%lx %lx)\n",
           dnAncestor, ulFlags);
 
     return CR_CALL_NOT_IMPLEMENTED;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Query_Remove_SubTree_Ex [SETUPAPI.@]
@@ -6743,12 +7910,19 @@ CM_Query_Remove_SubTree_Ex(
     _In_ DEVINST dnAncestor,
     _In_ ULONG ulFlags,
     _In_opt_ HMACHINE hMachine)
-{
-    TRACE("CM_Query_Remove_SubTree_Ex(%lx %lx %p)\n",
+#if !NT_API
+{    TRACE("CM_Query_Remove_SubTree_Ex(%lx %lx %p)\n",
           dnAncestor, ulFlags, hMachine);
 
     return CR_CALL_NOT_IMPLEMENTED;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Query_Resource_Conflict_List [SETUPAPI.@]
@@ -6763,8 +7937,8 @@ CM_Query_Resource_Conflict_List(
     _In_ ULONG ResourceLen,
     _In_ ULONG ulFlags,
     _In_opt_ HMACHINE hMachine)
-{
-    RPC_BINDING_HANDLE BindingHandle = NULL;
+#if !NT_API
+{    RPC_BINDING_HANDLE BindingHandle = NULL;
     HSTRING_TABLE StringTable = NULL;
     PPNP_CONFLICT_LIST pConflictBuffer = NULL;
     PCONFLICT_DATA pConflictData = NULL;
@@ -6866,6 +8040,13 @@ done:
 
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Reenumerate_DevNode [SETUPAPI.@]
@@ -6875,12 +8056,19 @@ WINAPI
 CM_Reenumerate_DevNode(
     _In_ DEVINST dnDevInst,
     _In_ ULONG ulFlags)
-{
-    TRACE("CM_Reenumerate_DevNode(%lx %lx)\n",
+#if !NT_API
+{    TRACE("CM_Reenumerate_DevNode(%lx %lx)\n",
           dnDevInst, ulFlags);
 
     return CM_Reenumerate_DevNode_Ex(dnDevInst, ulFlags, NULL);
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Reenumerate_DevNode_Ex [SETUPAPI.@]
@@ -6890,8 +8078,8 @@ CM_Reenumerate_DevNode_Ex(
     _In_ DEVINST dnDevInst,
     _In_ ULONG ulFlags,
     _In_opt_ HMACHINE hMachine)
-{
-    RPC_BINDING_HANDLE BindingHandle = NULL;
+#if !NT_API
+{    RPC_BINDING_HANDLE BindingHandle = NULL;
     HSTRING_TABLE StringTable = NULL;
     LPWSTR lpDevInst;
     CONFIGRET ret;
@@ -6941,6 +8129,13 @@ CM_Reenumerate_DevNode_Ex(
 
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Register_Device_Driver [SETUPAPI.@]
@@ -6950,12 +8145,19 @@ WINAPI
 CM_Register_Device_Driver(
     _In_ DEVINST dnDevInst,
     _In_ ULONG ulFlags)
-{
-    TRACE("CM_Register_Device_Driver(%lx 0x%08lx)\n",
+#if !NT_API
+{    TRACE("CM_Register_Device_Driver(%lx 0x%08lx)\n",
           dnDevInst, ulFlags);
 
     return CM_Register_Device_Driver_Ex(dnDevInst, ulFlags, NULL);
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Register_Device_Driver_Ex [SETUPAPI.@]
@@ -6966,8 +8168,8 @@ CM_Register_Device_Driver_Ex(
     _In_ DEVINST dnDevInst,
     _In_ ULONG ulFlags,
     _In_opt_ HMACHINE hMachine)
-{
-    RPC_BINDING_HANDLE BindingHandle = NULL;
+#if !NT_API
+{    RPC_BINDING_HANDLE BindingHandle = NULL;
     HSTRING_TABLE StringTable = NULL;
     LPWSTR lpDevInst;
     CONFIGRET ret;
@@ -7015,6 +8217,13 @@ CM_Register_Device_Driver_Ex(
 
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Register_Device_InterfaceA [SETUPAPI.@]
@@ -7028,8 +8237,8 @@ CM_Register_Device_InterfaceA(
     _Out_writes_(*pulLength) LPSTR pszDeviceInterface,
     _Inout_ PULONG pulLength,
     _In_ ULONG ulFlags)
-{
-    TRACE("CM_Register_Device_InterfaceA(%lx %s %s %p %p %lx)\n",
+#if !NT_API
+{    TRACE("CM_Register_Device_InterfaceA(%lx %s %s %p %p %lx)\n",
           dnDevInst, debugstr_guid(InterfaceClassGuid),
           pszReference, pszDeviceInterface, pulLength, ulFlags);
 
@@ -7037,6 +8246,13 @@ CM_Register_Device_InterfaceA(
                                             pszReference, pszDeviceInterface,
                                             pulLength, ulFlags, NULL);
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Register_Device_InterfaceW [SETUPAPI.@]
@@ -7050,8 +8266,8 @@ CM_Register_Device_InterfaceW(
     _Out_writes_(*pulLength) LPWSTR pszDeviceInterface,
     _Inout_ PULONG pulLength,
     _In_ ULONG ulFlags)
-{
-    TRACE("CM_Register_Device_InterfaceW(%lx %s %s %p %p %lx)\n",
+#if !NT_API
+{    TRACE("CM_Register_Device_InterfaceW(%lx %s %s %p %p %lx)\n",
           dnDevInst, debugstr_guid(InterfaceClassGuid),
           debugstr_w(pszReference), pszDeviceInterface, pulLength, ulFlags);
 
@@ -7059,6 +8275,13 @@ CM_Register_Device_InterfaceW(
                                             pszReference, pszDeviceInterface,
                                             pulLength, ulFlags, NULL);
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Register_Device_Interface_ExA [SETUPAPI.@]
@@ -7073,8 +8296,8 @@ CM_Register_Device_Interface_ExA(
     _Inout_ PULONG pulLength,
     _In_ ULONG ulFlags,
     _In_opt_ HMACHINE hMachine)
-{
-    LPWSTR pszReferenceW = NULL;
+#if !NT_API
+{    LPWSTR pszReferenceW = NULL;
     LPWSTR pszDeviceInterfaceW = NULL;
     ULONG ulLength;
     CONFIGRET ret;
@@ -7132,6 +8355,13 @@ Done:
 
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Register_Device_Interface_ExW [SETUPAPI.@]
@@ -7146,8 +8376,8 @@ CM_Register_Device_Interface_ExW(
     _Inout_ PULONG pulLength,
     _In_ ULONG ulFlags,
     _In_opt_ HMACHINE hMachine)
-{
-    RPC_BINDING_HANDLE BindingHandle = NULL;
+#if !NT_API
+{    RPC_BINDING_HANDLE BindingHandle = NULL;
     HSTRING_TABLE StringTable = NULL;
     LPWSTR lpDevInst;
     ULONG ulTransferLength;
@@ -7209,6 +8439,13 @@ CM_Register_Device_Interface_ExW(
 
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Remove_SubTree [SETUPAPI.@]
@@ -7220,12 +8457,19 @@ WINAPI
 CM_Remove_SubTree(
     _In_ DEVINST dnAncestor,
     _In_ ULONG ulFlags)
-{
-    TRACE("CM_Remove_SubTree(%lx %lx)\n",
+#if !NT_API
+{    TRACE("CM_Remove_SubTree(%lx %lx)\n",
           dnAncestor, ulFlags);
 
     return CR_CALL_NOT_IMPLEMENTED;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Remove_SubTree_Ex [SETUPAPI.@]
@@ -7238,12 +8482,19 @@ CM_Remove_SubTree_Ex(
     _In_ DEVINST dnAncestor,
     _In_ ULONG ulFlags,
     _In_opt_ HMACHINE hMachine)
-{
-    TRACE("CM_Remove_SubTree_Ex(%lx %lx %p)\n",
+#if !NT_API
+{    TRACE("CM_Remove_SubTree_Ex(%lx %lx %p)\n",
           dnAncestor, ulFlags, hMachine);
 
     return CR_CALL_NOT_IMPLEMENTED;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Request_Device_EjectA [SETUPAPI.@]
@@ -7256,13 +8507,20 @@ CM_Request_Device_EjectA(
     _Out_writes_opt_(ulNameLength) LPSTR pszVetoName,
     _In_ ULONG ulNameLength,
     _In_ ULONG ulFlags)
-{
-    TRACE("CM_Request_Device_EjectA(%lx %p %s %lu %lx)\n",
+#if !NT_API
+{    TRACE("CM_Request_Device_EjectA(%lx %p %s %lu %lx)\n",
           dnDevInst, pVetoType, debugstr_a(pszVetoName), ulNameLength, ulFlags);
 
     return CM_Request_Device_Eject_ExA(dnDevInst, pVetoType, pszVetoName,
                                        ulNameLength, ulFlags, NULL);
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Request_Device_EjectW [SETUPAPI.@]
@@ -7275,13 +8533,20 @@ CM_Request_Device_EjectW(
     _Out_writes_opt_(ulNameLength) LPWSTR pszVetoName,
     _In_ ULONG ulNameLength,
     _In_ ULONG ulFlags)
-{
-    TRACE("CM_Request_Device_EjectW(%lx %p %s %lu %lx)\n",
+#if !NT_API
+{    TRACE("CM_Request_Device_EjectW(%lx %p %s %lu %lx)\n",
           dnDevInst, pVetoType, debugstr_w(pszVetoName), ulNameLength, ulFlags);
 
     return CM_Request_Device_Eject_ExW(dnDevInst, pVetoType, pszVetoName,
                                        ulNameLength, ulFlags, NULL);
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Request_Device_Eject_ExA [SETUPAPI.@]
@@ -7295,8 +8560,8 @@ CM_Request_Device_Eject_ExA(
     _In_ ULONG ulNameLength,
     _In_ ULONG ulFlags,
     _In_opt_ HMACHINE hMachine)
-{
-    LPWSTR lpLocalVetoName;
+#if !NT_API
+{    LPWSTR lpLocalVetoName;
     CONFIGRET ret;
 
     TRACE("CM_Request_Device_Eject_ExA(%lx %p %s %lu %lx %p)\n",
@@ -7328,6 +8593,13 @@ CM_Request_Device_Eject_ExA(
 
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Request_Device_Eject_ExW [SETUPAPI.@]
@@ -7341,8 +8613,8 @@ CM_Request_Device_Eject_ExW(
     _In_ ULONG ulNameLength,
     _In_ ULONG ulFlags,
     _In_opt_ HMACHINE hMachine)
-{
-    RPC_BINDING_HANDLE BindingHandle = NULL;
+#if !NT_API
+{    RPC_BINDING_HANDLE BindingHandle = NULL;
     HSTRING_TABLE StringTable = NULL;
     LPWSTR lpDevInst;
     CONFIGRET ret;
@@ -7396,6 +8668,13 @@ CM_Request_Device_Eject_ExW(
 
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Request_Eject_PC [SETUPAPI.@]
@@ -7403,11 +8682,18 @@ CM_Request_Device_Eject_ExW(
 CONFIGRET
 WINAPI
 CM_Request_Eject_PC(VOID)
-{
-    TRACE("CM_Request_Eject_PC()\n");
+#if !NT_API
+{    TRACE("CM_Request_Eject_PC()\n");
 
     return CM_Request_Eject_PC_Ex(NULL);
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Request_Eject_PC_Ex [SETUPAPI.@]
@@ -7416,8 +8702,8 @@ CONFIGRET
 WINAPI
 CM_Request_Eject_PC_Ex(
     _In_opt_ HMACHINE hMachine)
-{
-    RPC_BINDING_HANDLE BindingHandle = NULL;
+#if !NT_API
+{    RPC_BINDING_HANDLE BindingHandle = NULL;
     CONFIGRET ret;
 
     TRACE("CM_Request_Eject_PC_Ex(%p)\n", hMachine);
@@ -7446,6 +8732,13 @@ CM_Request_Eject_PC_Ex(
 
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Run_Detection [SETUPAPI.@]
@@ -7454,11 +8747,18 @@ CONFIGRET
 WINAPI
 CM_Run_Detection(
     _In_ ULONG ulFlags)
-{
-    TRACE("CM_Run_Detection(%lx)\n", ulFlags);
+#if !NT_API
+{    TRACE("CM_Run_Detection(%lx)\n", ulFlags);
 
     return CM_Run_Detection_Ex(ulFlags, NULL);
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Run_Detection_Ex [SETUPAPI.@]
@@ -7468,8 +8768,8 @@ WINAPI
 CM_Run_Detection_Ex(
     _In_ ULONG ulFlags,
     _In_opt_ HMACHINE hMachine)
-{
-    RPC_BINDING_HANDLE BindingHandle = NULL;
+#if !NT_API
+{    RPC_BINDING_HANDLE BindingHandle = NULL;
     CONFIGRET ret;
 
     TRACE("CM_Run_Detection_Ex(%lx %p)\n",
@@ -7506,6 +8806,13 @@ CM_Run_Detection_Ex(
 
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Set_Class_Registry_PropertyA [SETUPAPI.@]
@@ -7519,12 +8826,19 @@ CM_Set_Class_Registry_PropertyA(
     _In_ ULONG ulLength,
     _In_ ULONG ulFlags,
     _In_opt_ HMACHINE hMachine)
-{
-    FIXME("CM_Set_Class_Registry_PropertyA(%p %lx %p %lu %lx %p)\n",
+#if !NT_API
+{    FIXME("CM_Set_Class_Registry_PropertyA(%p %lx %p %lu %lx %p)\n",
           ClassGuid, ulProperty, Buffer, ulLength, ulFlags, hMachine);
 
     return CR_CALL_NOT_IMPLEMENTED;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Set_Class_Registry_PropertyW [SETUPAPI.@]
@@ -7538,12 +8852,19 @@ CM_Set_Class_Registry_PropertyW(
     _In_ ULONG ulLength,
     _In_ ULONG ulFlags,
     _In_opt_ HMACHINE hMachine)
-{
-    FIXME("CM_Set_Class_Registry_PropertyW(%p %lx %p %lu %lx %p)\n",
+#if !NT_API
+{    FIXME("CM_Set_Class_Registry_PropertyW(%p %lx %p %lu %lx %p)\n",
           ClassGuid, ulProperty, Buffer, ulLength, ulFlags, hMachine);
 
     return CR_CALL_NOT_IMPLEMENTED;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Set_DevNode_Problem [SETUPAPI.@]
@@ -7554,12 +8875,19 @@ CM_Set_DevNode_Problem(
     _In_ DEVINST dnDevInst,
     _In_ ULONG ulProblem,
     _In_ ULONG ulFlags)
-{
-    TRACE("CM_Set_DevNode_Problem(%lx %lx %lx)\n",
+#if !NT_API
+{    TRACE("CM_Set_DevNode_Problem(%lx %lx %lx)\n",
           dnDevInst, ulProblem, ulFlags);
 
     return CM_Set_DevNode_Problem_Ex(dnDevInst, ulProblem, ulFlags, NULL);
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Set_DevNode_Problem_Ex [SETUPAPI.@]
@@ -7571,8 +8899,8 @@ CM_Set_DevNode_Problem_Ex(
     _In_ ULONG ulProblem,
     _In_ ULONG ulFlags,
     _In_opt_ HMACHINE hMachine)
-{
-    RPC_BINDING_HANDLE BindingHandle = NULL;
+#if !NT_API
+{    RPC_BINDING_HANDLE BindingHandle = NULL;
     HSTRING_TABLE StringTable = NULL;
     LPWSTR lpDevInst;
     CONFIGRET ret;
@@ -7621,6 +8949,13 @@ CM_Set_DevNode_Problem_Ex(
 
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Set_DevNode_Registry_PropertyA [SETUPAPI.@]
@@ -7633,14 +8968,21 @@ CM_Set_DevNode_Registry_PropertyA(
   _In_reads_bytes_opt_(ulLength) PCVOID Buffer,
   _In_ ULONG ulLength,
   _In_ ULONG ulFlags)
-{
-    TRACE("CM_Set_DevNode_Registry_PropertyA(%lx %lu %p %lx %lx)\n",
+#if !NT_API
+{    TRACE("CM_Set_DevNode_Registry_PropertyA(%lx %lu %p %lx %lx)\n",
           dnDevInst, ulProperty, Buffer, ulLength, ulFlags);
 
     return CM_Set_DevNode_Registry_Property_ExA(dnDevInst, ulProperty,
                                                 Buffer, ulLength,
                                                 ulFlags, NULL);
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Set_DevNode_Registry_PropertyW [SETUPAPI.@]
@@ -7653,14 +8995,21 @@ CM_Set_DevNode_Registry_PropertyW(
     _In_reads_bytes_opt_(ulLength) PCVOID Buffer,
     _In_ ULONG ulLength,
     _In_ ULONG ulFlags)
-{
-    TRACE("CM_Set_DevNode_Registry_PropertyW(%lx %lu %p %lx %lx)\n",
+#if !NT_API
+{    TRACE("CM_Set_DevNode_Registry_PropertyW(%lx %lu %p %lx %lx)\n",
           dnDevInst, ulProperty, Buffer, ulLength, ulFlags);
 
     return CM_Set_DevNode_Registry_Property_ExW(dnDevInst, ulProperty,
                                                 Buffer, ulLength,
                                                 ulFlags, NULL);
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Set_DevNode_Registry_Property_ExA [SETUPAPI.@]
@@ -7674,8 +9023,8 @@ CM_Set_DevNode_Registry_Property_ExA(
     _In_ ULONG ulLength,
     _In_ ULONG ulFlags,
     _In_opt_ HMACHINE hMachine)
-{
-    CONFIGRET ret = CR_SUCCESS;
+#if !NT_API
+{    CONFIGRET ret = CR_SUCCESS;
     LPWSTR lpBuffer;
     ULONG ulType;
 
@@ -7746,6 +9095,13 @@ CM_Set_DevNode_Registry_Property_ExA(
 
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Set_DevNode_Registry_Property_ExW [SETUPAPI.@]
@@ -7759,8 +9115,8 @@ CM_Set_DevNode_Registry_Property_ExW(
     _In_ ULONG ulLength,
     _In_ ULONG ulFlags,
     _In_opt_ HMACHINE hMachine)
-{
-    RPC_BINDING_HANDLE BindingHandle = NULL;
+#if !NT_API
+{    RPC_BINDING_HANDLE BindingHandle = NULL;
     HSTRING_TABLE StringTable = NULL;
     LPWSTR lpDevInst;
     ULONG ulType;
@@ -7822,6 +9178,13 @@ CM_Set_DevNode_Registry_Property_ExW(
 
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Set_HW_Prof [SETUPAPI.@]
@@ -7831,12 +9194,19 @@ WINAPI
 CM_Set_HW_Prof(
     _In_ ULONG ulHardwareProfile,
     _In_ ULONG ulFlags)
-{
-    TRACE("CM_Set_HW_Prof(%lu %lx)\n",
+#if !NT_API
+{    TRACE("CM_Set_HW_Prof(%lu %lx)\n",
           ulHardwareProfile, ulFlags);
 
     return CM_Set_HW_Prof_Ex(ulHardwareProfile, ulFlags, NULL);
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Set_HW_Prof_Ex [SETUPAPI.@]
@@ -7847,8 +9217,8 @@ CM_Set_HW_Prof_Ex(
     _In_ ULONG ulHardwareProfile,
     _In_ ULONG ulFlags,
     _In_opt_ HMACHINE hMachine)
-{
-    RPC_BINDING_HANDLE BindingHandle = NULL;
+#if !NT_API
+{    RPC_BINDING_HANDLE BindingHandle = NULL;
     CONFIGRET ret;
 
     TRACE("CM_Set_HW_Prof_Ex(%lu %lx %p)\n",
@@ -7884,6 +9254,13 @@ CM_Set_HW_Prof_Ex(
 
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Set_HW_Prof_FlagsA [SETUPAPI.@]
@@ -7895,13 +9272,20 @@ CM_Set_HW_Prof_FlagsA(
     _In_ ULONG ulConfig,
     _In_ ULONG ulValue,
     _In_ ULONG ulFlags)
-{
-    TRACE("CM_Set_HW_Prof_FlagsA(%s %lu %lu %lx)\n",
+#if !NT_API
+{    TRACE("CM_Set_HW_Prof_FlagsA(%s %lu %lu %lx)\n",
           debugstr_a(szDevInstName), ulConfig, ulValue, ulFlags);
 
     return CM_Set_HW_Prof_Flags_ExA(szDevInstName, ulConfig, ulValue,
                                     ulFlags, NULL);
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Set_HW_Prof_FlagsW [SETUPAPI.@]
@@ -7913,13 +9297,20 @@ CM_Set_HW_Prof_FlagsW(
     _In_ ULONG ulConfig,
     _In_ ULONG ulValue,
     _In_ ULONG ulFlags)
-{
-    TRACE("CM_Set_HW_Prof_FlagsW(%s %lu %lu %lx)\n",
+#if !NT_API
+{    TRACE("CM_Set_HW_Prof_FlagsW(%s %lu %lu %lx)\n",
           debugstr_w(szDevInstName), ulConfig, ulValue, ulFlags);
 
     return CM_Set_HW_Prof_Flags_ExW(szDevInstName, ulConfig, ulValue,
                                     ulFlags, NULL);
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Set_HW_Prof_Flags_ExA [SETUPAPI.@]
@@ -7932,8 +9323,8 @@ CM_Set_HW_Prof_Flags_ExA(
     _In_ ULONG ulValue,
     _In_ ULONG ulFlags,
     _In_opt_ HMACHINE hMachine)
-{
-    DEVINSTID_W pszDevIdW = NULL;
+#if !NT_API
+{    DEVINSTID_W pszDevIdW = NULL;
     CONFIGRET ret = CR_SUCCESS;
 
     TRACE("CM_Set_HW_Prof_Flags_ExA(%s %lu %lu %lx %p)\n",
@@ -7953,6 +9344,13 @@ CM_Set_HW_Prof_Flags_ExA(
 
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Set_HW_Prof_Flags_ExW [SETUPAPI.@]
@@ -7965,8 +9363,8 @@ CM_Set_HW_Prof_Flags_ExW(
     _In_ ULONG ulValue,
     _In_ ULONG ulFlags,
     _In_opt_ HMACHINE hMachine)
-{
-    RPC_BINDING_HANDLE BindingHandle = NULL;
+#if !NT_API
+{    RPC_BINDING_HANDLE BindingHandle = NULL;
     CONFIGRET ret;
 
     FIXME("CM_Set_HW_Prof_Flags_ExW(%s %lu %lu %lx %p)\n",
@@ -8005,6 +9403,13 @@ CM_Set_HW_Prof_Flags_ExW(
 
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Setup_DevNode [SETUPAPI.@]
@@ -8014,12 +9419,19 @@ WINAPI
 CM_Setup_DevNode(
     _In_ DEVINST dnDevInst,
     _In_ ULONG ulFlags)
-{
-    TRACE("CM_Setup_DevNode(%lx %lx)\n",
+#if !NT_API
+{    TRACE("CM_Setup_DevNode(%lx %lx)\n",
           dnDevInst, ulFlags);
 
     return CM_Setup_DevNode_Ex(dnDevInst, ulFlags, NULL);
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Setup_DevNode_Ex [SETUPAPI.@]
@@ -8030,8 +9442,8 @@ CM_Setup_DevNode_Ex(
     _In_ DEVINST dnDevInst,
     _In_ ULONG ulFlags,
     _In_opt_ HMACHINE hMachine)
-{
-    RPC_BINDING_HANDLE BindingHandle = NULL;
+#if !NT_API
+{    RPC_BINDING_HANDLE BindingHandle = NULL;
     HSTRING_TABLE StringTable = NULL;
     LPWSTR lpDevInst;
     CONFIGRET ret;
@@ -8084,6 +9496,13 @@ CM_Setup_DevNode_Ex(
 
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Test_Range_Available [SETUPAPI.@]
@@ -8095,11 +9514,18 @@ CM_Test_Range_Available(
     _In_ DWORDLONG ullEndValue,
     _In_ RANGE_LIST rlh,
     _In_ ULONG ulFlags)
-{
-    FIXME("CM_Test_Range_Available(%I64u %I64u %p %lx)\n",
+#if !NT_API
+{    FIXME("CM_Test_Range_Available(%I64u %I64u %p %lx)\n",
           ullStartValue, ullEndValue, rlh, ulFlags);
     return CR_CALL_NOT_IMPLEMENTED;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Uninstall_DevNode [SETUPAPI.@]
@@ -8109,12 +9535,19 @@ WINAPI
 CM_Uninstall_DevNode(
     _In_ DEVINST dnPhantom,
     _In_ ULONG ulFlags)
-{
-    TRACE("CM_Uninstall_DevNode(%lx %lx)\n",
+#if !NT_API
+{    TRACE("CM_Uninstall_DevNode(%lx %lx)\n",
           dnPhantom, ulFlags);
 
     return CM_Uninstall_DevNode_Ex(dnPhantom, ulFlags, NULL);
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Uninstall_DevNode_Ex [SETUPAPI.@]
@@ -8125,8 +9558,8 @@ CM_Uninstall_DevNode_Ex(
     _In_ DEVINST dnPhantom,
     _In_ ULONG ulFlags,
     _In_opt_ HMACHINE hMachine)
-{
-    RPC_BINDING_HANDLE BindingHandle = NULL;
+#if !NT_API
+{    RPC_BINDING_HANDLE BindingHandle = NULL;
     HSTRING_TABLE StringTable = NULL;
     LPWSTR lpDevInst;
     CONFIGRET ret;
@@ -8174,6 +9607,13 @@ CM_Uninstall_DevNode_Ex(
 
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Unregister_Device_InterfaceA [SETUPAPI.@]
@@ -8183,13 +9623,20 @@ WINAPI
 CM_Unregister_Device_InterfaceA(
     _In_ LPCSTR pszDeviceInterface,
     _In_ ULONG ulFlags)
-{
-    TRACE("CM_Unregister_Device_InterfaceA(%s %lx)\n",
+#if !NT_API
+{    TRACE("CM_Unregister_Device_InterfaceA(%s %lx)\n",
           debugstr_a(pszDeviceInterface), ulFlags);
 
     return CM_Unregister_Device_Interface_ExA(pszDeviceInterface,
                                               ulFlags, NULL);
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Unregister_Device_InterfaceW [SETUPAPI.@]
@@ -8199,13 +9646,20 @@ WINAPI
 CM_Unregister_Device_InterfaceW(
     _In_ LPCWSTR pszDeviceInterface,
     _In_ ULONG ulFlags)
-{
-    TRACE("CM_Unregister_Device_InterfaceW(%s %lx)\n",
+#if !NT_API
+{    TRACE("CM_Unregister_Device_InterfaceW(%s %lx)\n",
           debugstr_w(pszDeviceInterface), ulFlags);
 
     return CM_Unregister_Device_Interface_ExW(pszDeviceInterface,
                                               ulFlags, NULL);
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Unregister_Device_Interface_ExA [SETUPAPI.@]
@@ -8216,8 +9670,8 @@ CM_Unregister_Device_Interface_ExA(
     _In_ LPCSTR pszDeviceInterface,
     _In_ ULONG ulFlags,
     _In_opt_ HMACHINE hMachine)
-{
-    LPWSTR pszDeviceInterfaceW = NULL;
+#if !NT_API
+{    LPWSTR pszDeviceInterfaceW = NULL;
     CONFIGRET ret;
 
     TRACE("CM_Unregister_Device_Interface_ExA(%s %lx %p)\n",
@@ -8237,6 +9691,13 @@ CM_Unregister_Device_Interface_ExA(
 
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * CM_Unregister_Device_Interface_ExW [SETUPAPI.@]
@@ -8247,8 +9708,8 @@ CM_Unregister_Device_Interface_ExW(
     _In_ LPCWSTR pszDeviceInterface,
     _In_ ULONG ulFlags,
     _In_opt_ HMACHINE hMachine)
-{
-    RPC_BINDING_HANDLE BindingHandle = NULL;
+#if !NT_API
+{    RPC_BINDING_HANDLE BindingHandle = NULL;
     CONFIGRET ret;
 
     TRACE("CM_Unregister_Device_Interface_ExW(%s %lx %p)\n",
@@ -8286,5 +9747,12 @@ CM_Unregister_Device_Interface_ExW(
 
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /* EOF */

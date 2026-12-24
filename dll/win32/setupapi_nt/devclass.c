@@ -28,6 +28,8 @@
 
 /* TYPES *********************************************************************/
 
+#if !NT_API
+
 /* Unicode constants */
 static const WCHAR BackSlash[] = {'\\',0};
 static const WCHAR ClassGUID[]  = {'C','l','a','s','s','G','U','I','D',0};
@@ -81,6 +83,9 @@ static const INSTALL_PARAMS_DATA InstallParamsData[] = {
 
 #define UNKNOWN_ICON_INDEX 18
 
+#else
+#endif
+
 /* FUNCTIONS *****************************************************************/
 
 /***********************************************************************
@@ -89,8 +94,8 @@ static const INSTALL_PARAMS_DATA InstallParamsData[] = {
 BOOL WINAPI
 SetupDiDestroyClassImageList(
     IN PSP_CLASSIMAGELIST_DATA ClassImageListData)
-{
-    struct ClassImageList *list;
+#if !NT_API
+{    struct ClassImageList *list;
     BOOL ret = FALSE;
 
     TRACE("%p\n", ClassImageListData);
@@ -121,6 +126,15 @@ SetupDiDestroyClassImageList(
     TRACE("Returning %d\n", ret);
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
+
+#if !NT_API
 
 /***********************************************************************
  *		SETUP_CreateDevicesListFromEnumerator
@@ -261,8 +275,7 @@ SETUP_CreateDevicesList(
     IN PCWSTR MachineName OPTIONAL,
     IN CONST GUID *Class OPTIONAL,
     IN PCWSTR Enumerator OPTIONAL)
-{
-    HKEY HKLM = HKEY_LOCAL_MACHINE;
+{    HKEY HKLM = HKEY_LOCAL_MACHINE;
     HKEY hEnumKey = NULL;
     HKEY hEnumeratorKey = NULL;
     WCHAR KeyBuffer[MAX_PATH];
@@ -353,8 +366,7 @@ static BOOL
 SETUP_GetIconIndex(
     IN HKEY hClassKey,
     OUT PINT ImageIndex)
-{
-    LPWSTR Buffer = NULL;
+{    LPWSTR Buffer = NULL;
     DWORD dwRegType, dwLength;
     LONG rc;
     BOOL ret = FALSE;
@@ -394,6 +406,9 @@ cleanup:
     return ret;
 }
 
+#else
+#endif
+
 /***********************************************************************
  *		SetupDiGetClassImageIndex (SETUPAPI.@)
  */
@@ -402,8 +417,8 @@ SetupDiGetClassImageIndex(
     IN PSP_CLASSIMAGELIST_DATA ClassImageListData,
     IN CONST GUID *ClassGuid,
     OUT PINT ImageIndex)
-{
-    struct ClassImageList *list;
+#if !NT_API
+{    struct ClassImageList *list;
     BOOL ret = FALSE;
 
     TRACE("%p %s %p\n", ClassImageListData, debugstr_guid(ClassGuid), ImageIndex);
@@ -438,6 +453,13 @@ SetupDiGetClassImageIndex(
     TRACE("Returning %d\n", ret);
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *		SetupDiGetClassImageList(SETUPAPI.@)
@@ -445,9 +467,16 @@ SetupDiGetClassImageIndex(
 BOOL WINAPI
 SetupDiGetClassImageList(
     OUT PSP_CLASSIMAGELIST_DATA ClassImageListData)
-{
-    return SetupDiGetClassImageListExW(ClassImageListData, NULL, NULL);
+#if !NT_API
+{    return SetupDiGetClassImageListExW(ClassImageListData, NULL, NULL);
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *		SetupDiGetClassImageListExA(SETUPAPI.@)
@@ -457,8 +486,8 @@ SetupDiGetClassImageListExA(
     OUT PSP_CLASSIMAGELIST_DATA ClassImageListData,
     IN PCSTR MachineName OPTIONAL,
     IN PVOID Reserved)
-{
-    PWSTR MachineNameW = NULL;
+#if !NT_API
+{    PWSTR MachineNameW = NULL;
     BOOL ret;
 
     if (MachineName)
@@ -474,11 +503,19 @@ SetupDiGetClassImageListExA(
 
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
+
+#if !NT_API
 
 static BOOL WINAPI 
 SETUP_GetClassIconInfo(IN CONST GUID *ClassGuid, OUT PINT OutIndex, OUT LPWSTR *OutDllName)
-{
-    LPWSTR Buffer = NULL;
+{    LPWSTR Buffer = NULL;
     INT iconIndex = -UNKNOWN_ICON_INDEX;
     HKEY hKey = INVALID_HANDLE_VALUE;
     BOOL ret = FALSE;
@@ -573,6 +610,9 @@ cleanup:
     return ret;
 }
 
+#else
+#endif
+
 /***********************************************************************
  *		SetupDiGetClassImageListExW(SETUPAPI.@)
  */
@@ -581,8 +621,8 @@ SetupDiGetClassImageListExW(
     OUT PSP_CLASSIMAGELIST_DATA ClassImageListData,
     IN PCWSTR MachineName OPTIONAL,
     IN PVOID Reserved)
-{
-    BOOL ret = FALSE;
+#if !NT_API
+{    BOOL ret = FALSE;
 
     TRACE("%p %p %p\n", ClassImageListData, debugstr_w(MachineName), Reserved);
 
@@ -741,6 +781,13 @@ cleanup:
     TRACE("Returning %d\n", ret);
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *		SetupDiGetClassInstallParamsA(SETUPAPI.@)
@@ -752,11 +799,18 @@ SetupDiGetClassInstallParamsA(
     OUT PSP_CLASSINSTALL_HEADER ClassInstallParams OPTIONAL,
     IN DWORD ClassInstallParamsSize,
     OUT PDWORD RequiredSize OPTIONAL)
-{
-    FIXME("SetupDiGetClassInstallParamsA(%p %p %p %lu %p) Stub\n",
+#if !NT_API
+{    FIXME("SetupDiGetClassInstallParamsA(%p %p %p %lu %p) Stub\n",
         DeviceInfoSet, DeviceInfoData, ClassInstallParams, ClassInstallParamsSize, RequiredSize);
     return FALSE;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *		SetupDiGetClassInstallParamsW(SETUPAPI.@)
@@ -768,11 +822,18 @@ SetupDiGetClassInstallParamsW(
     OUT PSP_CLASSINSTALL_HEADER ClassInstallParams OPTIONAL,
     IN DWORD ClassInstallParamsSize,
     OUT PDWORD RequiredSize OPTIONAL)
-{
-    FIXME("SetupDiGetClassInstallParamsW(%p %p %p %lu %p) Stub\n",
+#if !NT_API
+{    FIXME("SetupDiGetClassInstallParamsW(%p %p %p %lu %p) Stub\n",
         DeviceInfoSet, DeviceInfoData, ClassInstallParams, ClassInstallParamsSize, RequiredSize);
     return FALSE;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *		SetupDiLoadClassIcon(SETUPAPI.@)
@@ -782,8 +843,8 @@ SetupDiLoadClassIcon(
     IN CONST GUID *ClassGuid,
     OUT HICON *LargeIcon OPTIONAL,
     OUT PINT MiniIconIndex OPTIONAL)
-{
-    INT iconIndex = 0;
+#if !NT_API
+{    INT iconIndex = 0;
     LPWSTR DllName = NULL;
     BOOL ret = FALSE;
     HICON hIcon = NULL;
@@ -821,6 +882,13 @@ cleanup:
     TRACE("Returning %d\n", ret);
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *		SetupDiInstallClassExW (SETUPAPI.@)
@@ -836,8 +904,8 @@ SetupDiInstallClassExW(
     IN CONST GUID *InterfaceClassGuid OPTIONAL,
     IN PVOID Reserved1,
     IN PVOID Reserved2)
-{
-    BOOL ret = FALSE;
+#if !NT_API
+{    BOOL ret = FALSE;
 
     TRACE("%p %s 0x%lx %p %s %p %p\n", hwndParent, debugstr_w(InfFileName), Flags,
         FileQueue, debugstr_guid(InterfaceClassGuid), Reserved1, Reserved2);
@@ -980,6 +1048,15 @@ cleanup:
     TRACE("Returning %d\n", ret);
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
+
+#if !NT_API
 
 /***********************************************************************
  *		Helper functions for SetupDiSetClassInstallParamsW
@@ -990,8 +1067,7 @@ SETUP_PropertyChangeHandler(
     IN PSP_DEVINFO_DATA DeviceInfoData,
     IN PSP_CLASSINSTALL_HEADER ClassInstallParams OPTIONAL,
     IN DWORD ClassInstallParamsSize)
-{
-    PSP_PROPCHANGE_PARAMS PropChangeParams = (PSP_PROPCHANGE_PARAMS)ClassInstallParams;
+{    PSP_PROPCHANGE_PARAMS PropChangeParams = (PSP_PROPCHANGE_PARAMS)ClassInstallParams;
     BOOL ret = FALSE;
 
     if (!DeviceInfoData)
@@ -1043,8 +1119,7 @@ SETUP_PropertyAddPropertyAdvancedHandler(
     IN PSP_DEVINFO_DATA DeviceInfoData OPTIONAL,
     IN PSP_CLASSINSTALL_HEADER ClassInstallParams OPTIONAL,
     IN DWORD ClassInstallParamsSize)
-{
-    PSP_ADDPROPERTYPAGE_DATA AddPropertyPageData = (PSP_ADDPROPERTYPAGE_DATA)ClassInstallParams;
+{    PSP_ADDPROPERTYPAGE_DATA AddPropertyPageData = (PSP_ADDPROPERTYPAGE_DATA)ClassInstallParams;
     BOOL ret = FALSE;
 
     if (ClassInstallParamsSize != sizeof(SP_PROPCHANGE_PARAMS))
@@ -1088,6 +1163,9 @@ done:
     return ret;
 }
 
+#else
+#endif
+
 /***********************************************************************
  *		SetupDiSetClassInstallParamsW (SETUPAPI.@)
  */
@@ -1097,8 +1175,8 @@ SetupDiSetClassInstallParamsW(
     IN PSP_DEVINFO_DATA DeviceInfoData OPTIONAL,
     IN PSP_CLASSINSTALL_HEADER ClassInstallParams OPTIONAL,
     IN DWORD ClassInstallParamsSize)
-{
-    struct DeviceInfoSet *list;
+#if !NT_API
+{    struct DeviceInfoSet *list;
     BOOL ret = FALSE;
 
     TRACE("%p %p %p %lu\n", DeviceInfoSet, DeviceInfoData,
@@ -1164,6 +1242,13 @@ done:
     TRACE("Returning %d\n", ret);
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *		SetupDiGetClassDevPropertySheetsA(SETUPAPI.@)
@@ -1176,8 +1261,8 @@ SetupDiGetClassDevPropertySheetsA(
     IN DWORD PropertySheetHeaderPageListSize,
     OUT PDWORD RequiredSize OPTIONAL,
     IN DWORD PropertySheetType)
-{
-    PROPSHEETHEADERW psh;
+#if !NT_API
+{    PROPSHEETHEADERW psh;
     BOOL ret = FALSE;
 
     TRACE("%p %p %p 0%lx %p 0x%lx\n", DeviceInfoSet, DeviceInfoData,
@@ -1202,6 +1287,15 @@ SetupDiGetClassDevPropertySheetsA(
     TRACE("Returning %d\n", ret);
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
+
+#if !NT_API
 
 struct ClassDevPropertySheetsData
 {
@@ -1215,8 +1309,7 @@ static BOOL WINAPI
 SETUP_GetClassDevPropertySheetsCallback(
     IN HPROPSHEETPAGE hPropSheetPage,
     IN OUT LPARAM lParam)
-{
-    struct ClassDevPropertySheetsData *PropPageData;
+{    struct ClassDevPropertySheetsData *PropPageData;
 
     PropPageData = (struct ClassDevPropertySheetsData *)lParam;
 
@@ -1237,8 +1330,7 @@ SETUP_GetValueString(
     IN HKEY hKey,
     IN LPWSTR lpValueName,
     OUT LPWSTR *lpString)
-{
-    LPWSTR lpBuffer;
+{    LPWSTR lpBuffer;
     DWORD dwLength = 0;
     DWORD dwRegType;
     DWORD rc;
@@ -1275,8 +1367,7 @@ SETUP_CallInstaller(
     IN HDEVINFO DeviceInfoSet,
     IN PSP_DEVINFO_DATA DeviceInfoData OPTIONAL,
     IN PSP_ADDPROPERTYPAGE_DATA PageData)
-{
-    PSP_CLASSINSTALL_HEADER pClassInstallParams = NULL;
+{    PSP_CLASSINSTALL_HEADER pClassInstallParams = NULL;
     DWORD dwSize = 0;
     DWORD dwError;
     BOOL ret = TRUE;
@@ -1364,6 +1455,9 @@ done:
     return ret;
 }
 
+#else
+#endif
+
 /***********************************************************************
  *		SetupDiGetClassDevPropertySheetsW(SETUPAPI.@)
  */
@@ -1375,8 +1469,8 @@ SetupDiGetClassDevPropertySheetsW(
     IN DWORD PropertySheetHeaderPageListSize,
     OUT PDWORD RequiredSize OPTIONAL,
     IN DWORD PropertySheetType)
-{
-    struct DeviceInfoSet *devInfoSet = NULL;
+#if !NT_API
+{    struct DeviceInfoSet *devInfoSet = NULL;
     struct DeviceInfo *devInfo = NULL;
     BOOL ret = FALSE;
 
@@ -1542,5 +1636,12 @@ cleanup:
     TRACE("Returning %d\n", ret);
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /* EOF */

@@ -25,6 +25,8 @@
 
 /* TYPES *********************************************************************/
 
+#if !NT_API
+
 /* Unicode constants */
 static const WCHAR DotSecurity[]     = {'.','S','e','c','u','r','i','t','y',0};
 
@@ -65,7 +67,12 @@ struct file_queue
     DWORD                flags;
 };
 
+#else
+#endif
+
 /* FUNCTIONS *****************************************************************/
+
+#if !NT_API
 
 static inline WCHAR *strdupW( const WCHAR *str )
 {
@@ -485,24 +492,34 @@ static BOOL extract_cabinet_file( const WCHAR *cabinet, const WCHAR *root,
 #endif
 }
 
+#else
+#endif
+
 /***********************************************************************
  *            SetupOpenFileQueue   (SETUPAPI.@)
  */
 HSPFILEQ WINAPI SetupOpenFileQueue(void)
-{
-    struct file_queue *queue;
+#if !NT_API
+{    struct file_queue *queue;
 
     if (!(queue = HeapAlloc( GetProcessHeap(), HEAP_ZERO_MEMORY, sizeof(*queue))))
         return INVALID_HANDLE_VALUE;
     return queue;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *            SetupCloseFileQueue   (SETUPAPI.@)
  */
 BOOL WINAPI SetupCloseFileQueue( HSPFILEQ handle )
-{
-    struct file_queue *queue = handle;
+#if !NT_API
+{    struct file_queue *queue = handle;
 
     free_file_op_queue( &queue->copy_queue );
     free_file_op_queue( &queue->rename_queue );
@@ -510,13 +527,20 @@ BOOL WINAPI SetupCloseFileQueue( HSPFILEQ handle )
     HeapFree( GetProcessHeap(), 0, queue );
     return TRUE;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *            SetupQueueCopyIndirectA   (SETUPAPI.@)
  */
 BOOL WINAPI SetupQueueCopyIndirectA( PSP_FILE_COPY_PARAMS_A params )
-{
-    struct file_queue *queue = params->QueueHandle;
+#if !NT_API
+{    struct file_queue *queue = params->QueueHandle;
     struct file_op *op;
 
     if (!(op = HeapAlloc( GetProcessHeap(), 0, sizeof(*op) ))) return FALSE;
@@ -546,13 +570,20 @@ BOOL WINAPI SetupQueueCopyIndirectA( PSP_FILE_COPY_PARAMS_A params )
     queue_file_op( &queue->copy_queue, op );
     return TRUE;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *            SetupQueueCopyIndirectW   (SETUPAPI.@)
  */
 BOOL WINAPI SetupQueueCopyIndirectW( PSP_FILE_COPY_PARAMS_W params )
-{
-    struct file_queue *queue = params->QueueHandle;
+#if !NT_API
+{    struct file_queue *queue = params->QueueHandle;
     struct file_op *op;
 
     if (!(op = HeapAlloc( GetProcessHeap(), 0, sizeof(*op) ))) return FALSE;
@@ -584,6 +615,13 @@ BOOL WINAPI SetupQueueCopyIndirectW( PSP_FILE_COPY_PARAMS_W params )
     queue_file_op( &queue->copy_queue, op );
     return TRUE;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *            SetupQueueCopyA   (SETUPAPI.@)
@@ -591,8 +629,8 @@ BOOL WINAPI SetupQueueCopyIndirectW( PSP_FILE_COPY_PARAMS_W params )
 BOOL WINAPI SetupQueueCopyA( HSPFILEQ queue, PCSTR src_root, PCSTR src_path, PCSTR src_file,
                              PCSTR src_descr, PCSTR src_tag, PCSTR dst_dir, PCSTR dst_file,
                              DWORD style )
-{
-    SP_FILE_COPY_PARAMS_A params;
+#if !NT_API
+{    SP_FILE_COPY_PARAMS_A params;
 
     params.cbSize             = sizeof(params);
     params.QueueHandle        = queue;
@@ -608,6 +646,13 @@ BOOL WINAPI SetupQueueCopyA( HSPFILEQ queue, PCSTR src_root, PCSTR src_path, PCS
     params.SecurityDescriptor = NULL;
     return SetupQueueCopyIndirectA( &params );
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *            SetupQueueCopyW   (SETUPAPI.@)
@@ -615,8 +660,8 @@ BOOL WINAPI SetupQueueCopyA( HSPFILEQ queue, PCSTR src_root, PCSTR src_path, PCS
 BOOL WINAPI SetupQueueCopyW( HSPFILEQ queue, PCWSTR src_root, PCWSTR src_path, PCWSTR src_file,
                              PCWSTR src_descr, PCWSTR src_tag, PCWSTR dst_dir, PCWSTR dst_file,
                              DWORD style )
-{
-    SP_FILE_COPY_PARAMS_W params;
+#if !NT_API
+{    SP_FILE_COPY_PARAMS_W params;
 
     params.cbSize             = sizeof(params);
     params.QueueHandle        = queue;
@@ -632,14 +677,21 @@ BOOL WINAPI SetupQueueCopyW( HSPFILEQ queue, PCWSTR src_root, PCWSTR src_path, P
     params.SecurityDescriptor = NULL;
     return SetupQueueCopyIndirectW( &params );
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *            SetupQueueDefaultCopyA   (SETUPAPI.@)
  */
 BOOL WINAPI SetupQueueDefaultCopyA( HSPFILEQ queue, HINF hinf, PCSTR src_root, PCSTR src_file,
                                     PCSTR dst_file, DWORD style )
-{
-    SP_FILE_COPY_PARAMS_A params;
+#if !NT_API
+{    SP_FILE_COPY_PARAMS_A params;
 
     params.cbSize             = sizeof(params);
     params.QueueHandle        = queue;
@@ -655,14 +707,21 @@ BOOL WINAPI SetupQueueDefaultCopyA( HSPFILEQ queue, HINF hinf, PCSTR src_root, P
     params.SecurityDescriptor = NULL;
     return SetupQueueCopyIndirectA( &params );
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *            SetupQueueDefaultCopyW   (SETUPAPI.@)
  */
 BOOL WINAPI SetupQueueDefaultCopyW( HSPFILEQ queue, HINF hinf, PCWSTR src_root, PCWSTR src_file,
                                     PCWSTR dst_file, DWORD style )
-{
-    SP_FILE_COPY_PARAMS_W params;
+#if !NT_API
+{    SP_FILE_COPY_PARAMS_W params;
 
     params.cbSize             = sizeof(params);
     params.QueueHandle        = queue;
@@ -678,13 +737,20 @@ BOOL WINAPI SetupQueueDefaultCopyW( HSPFILEQ queue, HINF hinf, PCWSTR src_root, 
     params.SecurityDescriptor = NULL;
     return SetupQueueCopyIndirectW( &params );
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *            SetupQueueDeleteA   (SETUPAPI.@)
  */
 BOOL WINAPI SetupQueueDeleteA( HSPFILEQ handle, PCSTR part1, PCSTR part2 )
-{
-    struct file_queue *queue = handle;
+#if !NT_API
+{    struct file_queue *queue = handle;
     struct file_op *op;
 
     if (!(op = HeapAlloc( GetProcessHeap(), 0, sizeof(*op) ))) return FALSE;
@@ -700,13 +766,20 @@ BOOL WINAPI SetupQueueDeleteA( HSPFILEQ handle, PCSTR part1, PCSTR part2 )
     queue_file_op( &queue->delete_queue, op );
     return TRUE;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *            SetupQueueDeleteW   (SETUPAPI.@)
  */
 BOOL WINAPI SetupQueueDeleteW( HSPFILEQ handle, PCWSTR part1, PCWSTR part2 )
-{
-    struct file_queue *queue = handle;
+#if !NT_API
+{    struct file_queue *queue = handle;
     struct file_op *op;
 
     if (!(op = HeapAlloc( GetProcessHeap(), 0, sizeof(*op) ))) return FALSE;
@@ -722,14 +795,21 @@ BOOL WINAPI SetupQueueDeleteW( HSPFILEQ handle, PCWSTR part1, PCWSTR part2 )
     queue_file_op( &queue->delete_queue, op );
     return TRUE;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *            SetupQueueRenameA   (SETUPAPI.@)
  */
 BOOL WINAPI SetupQueueRenameA( HSPFILEQ handle, PCSTR SourcePath, PCSTR SourceFilename,
                                PCSTR TargetPath, PCSTR TargetFilename )
-{
-    struct file_queue *queue = handle;
+#if !NT_API
+{    struct file_queue *queue = handle;
     struct file_op *op;
 
     if (!(op = HeapAlloc( GetProcessHeap(), 0, sizeof(*op) ))) return FALSE;
@@ -745,14 +825,21 @@ BOOL WINAPI SetupQueueRenameA( HSPFILEQ handle, PCSTR SourcePath, PCSTR SourceFi
     queue_file_op( &queue->rename_queue, op );
     return TRUE;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *            SetupQueueRenameW   (SETUPAPI.@)
  */
 BOOL WINAPI SetupQueueRenameW( HSPFILEQ handle, PCWSTR SourcePath, PCWSTR SourceFilename,
                                PCWSTR TargetPath, PCWSTR TargetFilename )
-{
-    struct file_queue *queue = handle;
+#if !NT_API
+{    struct file_queue *queue = handle;
     struct file_op *op;
 
     if (!(op = HeapAlloc( GetProcessHeap(), 0, sizeof(*op) ))) return FALSE;
@@ -768,14 +855,21 @@ BOOL WINAPI SetupQueueRenameW( HSPFILEQ handle, PCWSTR SourcePath, PCWSTR Source
     queue_file_op( &queue->rename_queue, op );
     return TRUE;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *            SetupQueueCopySectionA   (SETUPAPI.@)
  */
 BOOL WINAPI SetupQueueCopySectionA( HSPFILEQ queue, PCSTR src_root, HINF hinf, HINF hlist,
                                     PCSTR section, DWORD style )
-{
-    UNICODE_STRING sectionW;
+#if !NT_API
+{    UNICODE_STRING sectionW;
     BOOL ret = FALSE;
 
     if (!RtlCreateUnicodeStringFromAsciiz( &sectionW, section ))
@@ -798,14 +892,21 @@ BOOL WINAPI SetupQueueCopySectionA( HSPFILEQ queue, PCSTR src_root, HINF hinf, H
     RtlFreeUnicodeString( &sectionW );
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *            SetupQueueCopySectionW   (SETUPAPI.@)
  */
 BOOL WINAPI SetupQueueCopySectionW( HSPFILEQ queue, PCWSTR src_root, HINF hinf, HINF hlist,
                                     PCWSTR section, DWORD style )
-{
-    SP_FILE_COPY_PARAMS_W params;
+#if !NT_API
+{    SP_FILE_COPY_PARAMS_W params;
     LPWSTR security_key, security_descriptor = NULL;
     INFCONTEXT context, security_context;
     WCHAR dest[MAX_PATH], src[MAX_PATH];
@@ -877,13 +978,20 @@ done:
         MyFree( security_descriptor );
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *            SetupQueueDeleteSectionA   (SETUPAPI.@)
  */
 BOOL WINAPI SetupQueueDeleteSectionA( HSPFILEQ queue, HINF hinf, HINF hlist, PCSTR section )
-{
-    UNICODE_STRING sectionW;
+#if !NT_API
+{    UNICODE_STRING sectionW;
     BOOL ret = FALSE;
 
     if (RtlCreateUnicodeStringFromAsciiz( &sectionW, section ))
@@ -894,13 +1002,20 @@ BOOL WINAPI SetupQueueDeleteSectionA( HSPFILEQ queue, HINF hinf, HINF hlist, PCS
     else SetLastError( ERROR_NOT_ENOUGH_MEMORY );
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *            SetupQueueDeleteSectionW   (SETUPAPI.@)
  */
 BOOL WINAPI SetupQueueDeleteSectionW( HSPFILEQ queue, HINF hinf, HINF hlist, PCWSTR section )
-{
-    INFCONTEXT context;
+#if !NT_API
+{    INFCONTEXT context;
     WCHAR *dest_dir;
     WCHAR buffer[MAX_PATH];
     BOOL ret = FALSE;
@@ -924,13 +1039,20 @@ BOOL WINAPI SetupQueueDeleteSectionW( HSPFILEQ queue, HINF hinf, HINF hlist, PCW
     HeapFree( GetProcessHeap(), 0, dest_dir );
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *            SetupQueueRenameSectionA   (SETUPAPI.@)
  */
 BOOL WINAPI SetupQueueRenameSectionA( HSPFILEQ queue, HINF hinf, HINF hlist, PCSTR section )
-{
-    UNICODE_STRING sectionW;
+#if !NT_API
+{    UNICODE_STRING sectionW;
     BOOL ret = FALSE;
 
     if (RtlCreateUnicodeStringFromAsciiz( &sectionW, section ))
@@ -941,13 +1063,20 @@ BOOL WINAPI SetupQueueRenameSectionA( HSPFILEQ queue, HINF hinf, HINF hlist, PCS
     else SetLastError( ERROR_NOT_ENOUGH_MEMORY );
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *            SetupQueueRenameSectionW   (SETUPAPI.@)
  */
 BOOL WINAPI SetupQueueRenameSectionW( HSPFILEQ queue, HINF hinf, HINF hlist, PCWSTR section )
-{
-    INFCONTEXT context;
+#if !NT_API
+{    INFCONTEXT context;
     WCHAR *dest_dir;
     WCHAR src[MAX_PATH], dst[MAX_PATH];
     BOOL ret = FALSE;
@@ -971,19 +1100,35 @@ BOOL WINAPI SetupQueueRenameSectionW( HSPFILEQ queue, HINF hinf, HINF hlist, PCW
     HeapFree( GetProcessHeap(), 0, dest_dir );
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *            SetupCommitFileQueueA   (SETUPAPI.@)
  */
 BOOL WINAPI SetupCommitFileQueueA( HWND owner, HSPFILEQ queue, PSP_FILE_CALLBACK_A handler,
                                    PVOID context )
-{
-    struct callback_WtoA_context ctx;
+#if !NT_API
+{    struct callback_WtoA_context ctx;
 
     ctx.orig_context = context;
     ctx.orig_handler = handler;
     return SetupCommitFileQueueW( owner, queue, QUEUE_callback_WtoA, &ctx );
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
+
+#if !NT_API
 
 /***********************************************************************
  *            create_full_pathW
@@ -991,8 +1136,7 @@ BOOL WINAPI SetupCommitFileQueueA( HWND owner, HSPFILEQ queue, PSP_FILE_CALLBACK
  * Recursively create all directories in the path.
  */
 static BOOL create_full_pathW(const WCHAR *path)
-{
-    BOOL ret = TRUE;
+{    BOOL ret = TRUE;
     int len;
     WCHAR *new_path;
 
@@ -1038,8 +1182,7 @@ static BOOL create_full_pathW(const WCHAR *path)
 
 static BOOL do_file_copyW( LPCWSTR source, LPCWSTR target, DWORD style,
                            PSP_FILE_CALLBACK_W handler, PVOID context )
-{
-    BOOL rc = FALSE;
+{    BOOL rc = FALSE;
     BOOL docopy = TRUE;
 #ifdef __REACTOS__
     INT hSource, hTemp;
@@ -1257,14 +1400,17 @@ static BOOL do_file_copyW( LPCWSTR source, LPCWSTR target, DWORD style,
 
     return rc;
 }
+ 
+#else
+#endif
 
 /***********************************************************************
  *            SetupInstallFileA   (SETUPAPI.@)
  */
 BOOL WINAPI SetupInstallFileA( HINF hinf, PINFCONTEXT inf_context, PCSTR source, PCSTR root,
                                PCSTR dest, DWORD style, PSP_FILE_CALLBACK_A handler, PVOID context )
-{
-    BOOL ret = FALSE;
+#if !NT_API
+{    BOOL ret = FALSE;
     struct callback_WtoA_context ctx;
     UNICODE_STRING sourceW, rootW, destW;
 
@@ -1299,14 +1445,21 @@ exit:
     RtlFreeUnicodeString( &destW );
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *            SetupInstallFileW   (SETUPAPI.@)
  */
 BOOL WINAPI SetupInstallFileW( HINF hinf, PINFCONTEXT inf_context, PCWSTR source, PCWSTR root,
                                PCWSTR dest, DWORD style, PSP_FILE_CALLBACK_W handler, PVOID context )
-{
-    static const WCHAR CopyFiles[] = {'C','o','p','y','F','i','l','e','s',0};
+#if !NT_API
+{    static const WCHAR CopyFiles[] = {'C','o','p','y','F','i','l','e','s',0};
 
     BOOL ret, absolute = (root && *root && !(style & SP_COPY_SOURCE_ABSOLUTE));
     WCHAR *buffer, *p, *inf_source = NULL;
@@ -1368,14 +1521,21 @@ BOOL WINAPI SetupInstallFileW( HINF hinf, PINFCONTEXT inf_context, PCWSTR source
     HeapFree( GetProcessHeap(), 0, buffer );
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *            SetupCommitFileQueueW   (SETUPAPI.@)
  */
 BOOL WINAPI SetupCommitFileQueueW( HWND owner, HSPFILEQ handle, PSP_FILE_CALLBACK_W handler,
                                    PVOID context )
-{
-    struct file_queue *queue = handle;
+#if !NT_API
+{    struct file_queue *queue = handle;
     struct file_op *op;
     BOOL result = FALSE;
     FILEPATHS_W paths;
@@ -1511,14 +1671,21 @@ BOOL WINAPI SetupCommitFileQueueW( HWND owner, HSPFILEQ handle, PSP_FILE_CALLBAC
     HeapFree( GetProcessHeap(), 0, (void *)paths.Target );
     return result;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *            SetupScanFileQueueA   (SETUPAPI.@)
  */
 BOOL WINAPI SetupScanFileQueueA( HSPFILEQ handle, DWORD flags, HWND window,
                                  PSP_FILE_CALLBACK_A handler, PVOID context, PDWORD result )
-{
-    struct callback_WtoA_context ctx;
+#if !NT_API
+{    struct callback_WtoA_context ctx;
 
     TRACE("%p %x %p %p %p %p\n", handle, flags, window, handler, context, result);
 
@@ -1527,14 +1694,21 @@ BOOL WINAPI SetupScanFileQueueA( HSPFILEQ handle, DWORD flags, HWND window,
 
     return SetupScanFileQueueW( handle, flags, window, QUEUE_callback_WtoA, &ctx, result );
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *            SetupScanFileQueueW   (SETUPAPI.@)
  */
 BOOL WINAPI SetupScanFileQueueW( HSPFILEQ handle, DWORD flags, HWND window,
                                  PSP_FILE_CALLBACK_W handler, PVOID context, PDWORD result )
-{
-    struct file_queue *queue = handle;
+#if !NT_API
+{    struct file_queue *queue = handle;
     struct file_op *op;
     FILEPATHS_W paths;
     UINT notification = 0;
@@ -1580,13 +1754,20 @@ BOOL WINAPI SetupScanFileQueueW( HSPFILEQ handle, DWORD flags, HWND window,
     HeapFree( GetProcessHeap(), 0, (void *)paths.Target );
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *            SetupGetFileQueueCount   (SETUPAPI.@)
  */
 BOOL WINAPI SetupGetFileQueueCount( HSPFILEQ handle, UINT op, PUINT result )
-{
-    struct file_queue *queue = handle;
+#if !NT_API
+{    struct file_queue *queue = handle;
 
     switch(op)
     {
@@ -1602,60 +1783,102 @@ BOOL WINAPI SetupGetFileQueueCount( HSPFILEQ handle, UINT op, PUINT result )
     }
     return FALSE;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *            SetupGetFileQueueFlags   (SETUPAPI.@)
  */
 BOOL WINAPI SetupGetFileQueueFlags( HSPFILEQ handle, PDWORD flags )
-{
-    struct file_queue *queue = handle;
+#if !NT_API
+{    struct file_queue *queue = handle;
     *flags = queue->flags;
     return TRUE;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *            SetupSetFileQueueFlags   (SETUPAPI.@)
  */
 BOOL WINAPI SetupSetFileQueueFlags( HSPFILEQ handle, DWORD mask, DWORD flags )
-{
-    struct file_queue *queue = handle;
+#if !NT_API
+{    struct file_queue *queue = handle;
     queue->flags = (queue->flags & ~mask) | flags;
     return TRUE;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *   SetupSetFileQueueAlternatePlatformA  (SETUPAPI.@)
  */
 BOOL WINAPI SetupSetFileQueueAlternatePlatformA(HSPFILEQ handle, PSP_ALTPLATFORM_INFO platform, PCSTR catalogfile)
-{
-    FIXME("(%p, %p, %s) stub!\n", handle, platform, debugstr_a(catalogfile));
+#if !NT_API
+{    FIXME("(%p, %p, %s) stub!\n", handle, platform, debugstr_a(catalogfile));
     return FALSE;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *   SetupSetFileQueueAlternatePlatformW  (SETUPAPI.@)
  */
 BOOL WINAPI SetupSetFileQueueAlternatePlatformW(HSPFILEQ handle, PSP_ALTPLATFORM_INFO platform, PCWSTR catalogfile)
-{
-    FIXME("(%p, %p, %s) stub!\n", handle, platform, debugstr_w(catalogfile));
+#if !NT_API
+{    FIXME("(%p, %p, %s) stub!\n", handle, platform, debugstr_w(catalogfile));
     return FALSE;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *            SetupInitDefaultQueueCallback   (SETUPAPI.@)
  */
 PVOID WINAPI SetupInitDefaultQueueCallback( HWND owner )
-{
-    return SetupInitDefaultQueueCallbackEx( owner, 0, 0, 0, NULL );
+#if !NT_API
+{    return SetupInitDefaultQueueCallbackEx( owner, 0, 0, 0, NULL );
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *            SetupInitDefaultQueueCallbackEx   (SETUPAPI.@)
  */
 PVOID WINAPI SetupInitDefaultQueueCallbackEx( HWND owner, HWND progress, UINT msg,
                                               DWORD reserved1, PVOID reserved2 )
-{
-    struct default_callback_context *context;
+#if !NT_API
+{    struct default_callback_context *context;
 
     if ((context = HeapAlloc( GetProcessHeap(), 0, sizeof(*context) )))
     {
@@ -1665,22 +1888,35 @@ PVOID WINAPI SetupInitDefaultQueueCallbackEx( HWND owner, HWND progress, UINT ms
     }
     return context;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *            SetupTermDefaultQueueCallback   (SETUPAPI.@)
  */
 void WINAPI SetupTermDefaultQueueCallback( PVOID context )
-{
-    HeapFree( GetProcessHeap(), 0, context );
+#if !NT_API
+{    HeapFree( GetProcessHeap(), 0, context );
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+}
+#endif
 
 /***********************************************************************
  *            SetupDefaultQueueCallbackA   (SETUPAPI.@)
  */
 UINT WINAPI SetupDefaultQueueCallbackA( PVOID context, UINT notification,
                                         UINT_PTR param1, UINT_PTR param2 )
-{
-    FILEPATHS_A *paths = (FILEPATHS_A *)param1;
+#if !NT_API
+{    FILEPATHS_A *paths = (FILEPATHS_A *)param1;
     struct default_callback_context *ctx = (struct default_callback_context *)context;
 
     switch(notification)
@@ -1736,14 +1972,21 @@ UINT WINAPI SetupDefaultQueueCallbackA( PVOID context, UINT notification,
     }
     return 0;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *            SetupDefaultQueueCallbackW   (SETUPAPI.@)
  */
 UINT WINAPI SetupDefaultQueueCallbackW( PVOID context, UINT notification,
                                         UINT_PTR param1, UINT_PTR param2 )
-{
-    FILEPATHS_W *paths = (FILEPATHS_W *)param1;
+#if !NT_API
+{    FILEPATHS_W *paths = (FILEPATHS_W *)param1;
     struct default_callback_context *ctx = (struct default_callback_context *)context;
 
     switch(notification)
@@ -1800,6 +2043,13 @@ UINT WINAPI SetupDefaultQueueCallbackW( PVOID context, UINT notification,
     }
     return 0;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *            SetupDeleteErrorA   (SETUPAPI.@)
@@ -1807,11 +2057,18 @@ UINT WINAPI SetupDefaultQueueCallbackW( PVOID context, UINT notification,
 
 UINT WINAPI SetupDeleteErrorA( HWND parent, PCSTR dialogTitle, PCSTR file,
                                UINT w32error, DWORD style)
-{
-    FIXME( "stub: (Error Number %d when attempting to delete %s)\n",
+#if !NT_API
+{    FIXME( "stub: (Error Number %d when attempting to delete %s)\n",
            w32error, debugstr_a(file) );
     return DPROMPT_SKIPFILE;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *            SetupDeleteErrorW   (SETUPAPI.@)
@@ -1819,11 +2076,18 @@ UINT WINAPI SetupDeleteErrorA( HWND parent, PCSTR dialogTitle, PCSTR file,
 
 UINT WINAPI SetupDeleteErrorW( HWND parent, PCWSTR dialogTitle, PCWSTR file,
                                UINT w32error, DWORD style)
-{
-    FIXME( "stub: (Error Number %d when attempting to delete %s)\n",
+#if !NT_API
+{    FIXME( "stub: (Error Number %d when attempting to delete %s)\n",
            w32error, debugstr_w(file) );
     return DPROMPT_SKIPFILE;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *            SetupRenameErrorA   (SETUPAPI.@)
@@ -1831,11 +2095,18 @@ UINT WINAPI SetupDeleteErrorW( HWND parent, PCWSTR dialogTitle, PCWSTR file,
 
 UINT WINAPI SetupRenameErrorA( HWND parent, PCSTR dialogTitle, PCSTR source,
                                PCSTR target, UINT w32error, DWORD style)
-{
-    FIXME( "stub: (Error Number %d when attempting to rename %s to %s)\n",
+#if !NT_API
+{    FIXME( "stub: (Error Number %d when attempting to rename %s to %s)\n",
            w32error, debugstr_a(source), debugstr_a(target));
     return DPROMPT_SKIPFILE;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *            SetupRenameErrorW   (SETUPAPI.@)
@@ -1843,11 +2114,18 @@ UINT WINAPI SetupRenameErrorA( HWND parent, PCSTR dialogTitle, PCSTR source,
 
 UINT WINAPI SetupRenameErrorW( HWND parent, PCWSTR dialogTitle, PCWSTR source,
                                PCWSTR target, UINT w32error, DWORD style)
-{
-    FIXME( "stub: (Error Number %d when attempting to rename %s to %s)\n",
+#if !NT_API
+{    FIXME( "stub: (Error Number %d when attempting to rename %s to %s)\n",
            w32error, debugstr_w(source), debugstr_w(target));
     return DPROMPT_SKIPFILE;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *            SetupCopyErrorA   (SETUPAPI.@)
@@ -1857,11 +2135,18 @@ UINT WINAPI SetupCopyErrorA( HWND parent, PCSTR dialogTitle, PCSTR diskname,
                              PCSTR sourcepath, PCSTR sourcefile, PCSTR targetpath,
                              UINT w32error, DWORD style, PSTR pathbuffer,
                              DWORD buffersize, PDWORD requiredsize)
-{
-    FIXME( "stub: (Error Number %d when attempting to copy file %s from %s to %s)\n",
+#if !NT_API
+{    FIXME( "stub: (Error Number %d when attempting to copy file %s from %s to %s)\n",
            w32error, debugstr_a(sourcefile), debugstr_a(sourcepath) ,debugstr_a(targetpath));
     return DPROMPT_SKIPFILE;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *            SetupCopyErrorW   (SETUPAPI.@)
@@ -1871,29 +2156,50 @@ UINT WINAPI SetupCopyErrorW( HWND parent, PCWSTR dialogTitle, PCWSTR diskname,
                              PCWSTR sourcepath, PCWSTR sourcefile, PCWSTR targetpath,
                              UINT w32error, DWORD style, PWSTR pathbuffer,
                              DWORD buffersize, PDWORD requiredsize)
-{
-    FIXME( "stub: (Error Number %d when attempting to copy file %s from %s to %s)\n",
+#if !NT_API
+{    FIXME( "stub: (Error Number %d when attempting to copy file %s from %s to %s)\n",
            w32error, debugstr_w(sourcefile), debugstr_w(sourcepath) ,debugstr_w(targetpath));
     return DPROMPT_SKIPFILE;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *            pSetupGetQueueFlags   (SETUPAPI.@)
  */
 DWORD WINAPI pSetupGetQueueFlags( HSPFILEQ handle )
-{
-    struct file_queue *queue = handle;
+#if !NT_API
+{    struct file_queue *queue = handle;
     return queue->flags;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *            pSetupSetQueueFlags   (SETUPAPI.@)
  */
 BOOL WINAPI pSetupSetQueueFlags( HSPFILEQ handle, DWORD flags )
-{
-    struct file_queue *queue = handle;
+#if !NT_API
+{    struct file_queue *queue = handle;
     queue->flags = flags;
     return TRUE;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /* EOF */

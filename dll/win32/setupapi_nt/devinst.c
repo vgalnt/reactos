@@ -25,6 +25,8 @@
 
 /* TYPES *********************************************************************/
 
+#if !NT_API
+
 /* Unicode constants */
 static const WCHAR BackSlash[] = {'\\',0};
 static const WCHAR DateFormat[]  = {'%','u','-','%','u','-','%','u',0};
@@ -62,7 +64,12 @@ struct GetSectionCallbackInfo
     DWORD BestScore1, BestScore2, BestScore3, BestScore4, BestScore5;
 };
 
+#else
+#endif
+
 /* FUNCTIONS *****************************************************************/
+
+#if !NT_API
 
 static void SETUPDI_GuidToString(const GUID *guid, LPWSTR guidStr)
 {
@@ -394,6 +401,9 @@ done:
     return TRUE;
 }
 
+#else
+#endif
+
 /***********************************************************************
  *		SetupDiGetActualSectionToInstallExW (SETUPAPI.@)
  */
@@ -407,8 +417,8 @@ SetupDiGetActualSectionToInstallExW(
     OUT PDWORD RequiredSize OPTIONAL,
     OUT PWSTR* Extension OPTIONAL,
     IN PVOID Reserved)
-{
-    BOOL ret = FALSE;
+#if !NT_API
+{    BOOL ret = FALSE;
 
     TRACE("%s(%p %s %p %p %lu %p %p %p)\n", __FUNCTION__, InfHandle, debugstr_w(InfSectionName),
         AlternatePlatformInfo, InfSectionWithExt, InfSectionWithExtSize,
@@ -508,6 +518,15 @@ done:
     TRACE("Returning %d\n", ret);
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
+
+#if !NT_API
 
 BOOL
 CreateDeviceInfo(
@@ -515,8 +534,7 @@ CreateDeviceInfo(
     IN LPCWSTR InstancePath,
     IN LPCGUID pClassGuid,
     OUT struct DeviceInfo **pDeviceInfo)
-{
-    DWORD size;
+{    DWORD size;
     CONFIGRET cr;
     struct DeviceInfo *deviceInfo;
 
@@ -558,16 +576,14 @@ CreateDeviceInfo(
 
 static BOOL
 DestroyClassInstallParams(struct ClassInstallParams* installParams)
-{
-    HeapFree(GetProcessHeap(), 0, installParams->PropChangeParams);
+{    HeapFree(GetProcessHeap(), 0, installParams->PropChangeParams);
     HeapFree(GetProcessHeap(), 0, installParams->AddPropertyPageData);
     return TRUE;
 }
 
 static BOOL
 DestroyDeviceInfo(struct DeviceInfo *deviceInfo)
-{
-    PLIST_ENTRY ListEntry;
+{    PLIST_ENTRY ListEntry;
     struct DriverInfoElement *driverInfo;
     struct DeviceInterface *deviceInterface;
 
@@ -593,8 +609,7 @@ DestroyDeviceInfo(struct DeviceInfo *deviceInfo)
 
 static BOOL
 DestroyDeviceInfoSet(struct DeviceInfoSet* list)
-{
-    PLIST_ENTRY ListEntry;
+{    PLIST_ENTRY ListEntry;
     struct DeviceInfo *deviceInfo;
 
     while (!IsListEmpty(&list->ListHead))
@@ -612,6 +627,9 @@ DestroyDeviceInfoSet(struct DeviceInfoSet* list)
         FreeLibrary(list->hmodClassPropPageProvider);
     return HeapFree(GetProcessHeap(), 0, list);
 }
+
+#else
+#endif
 
 /***********************************************************************
  *              SetupDiBuildClassInfoList  (SETUPAPI.@)
@@ -634,12 +652,19 @@ BOOL WINAPI SetupDiBuildClassInfoList(
         LPGUID ClassGuidList,
         DWORD ClassGuidListSize,
         PDWORD RequiredSize)
-{
-    TRACE("\n");
+#if !NT_API
+{    TRACE("\n");
     return SetupDiBuildClassInfoListExW(Flags, ClassGuidList,
                                         ClassGuidListSize, RequiredSize,
                                         NULL, NULL);
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *              SetupDiBuildClassInfoListExA  (SETUPAPI.@)
@@ -666,8 +691,8 @@ BOOL WINAPI SetupDiBuildClassInfoListExA(
         PDWORD RequiredSize,
         LPCSTR MachineName,
         PVOID Reserved)
-{
-    LPWSTR MachineNameW = NULL;
+#if !NT_API
+{    LPWSTR MachineNameW = NULL;
     BOOL bResult;
 
     TRACE("%s(0x%lx %p %lu %p %s %p)\n", __FUNCTION__, Flags, ClassGuidList,
@@ -687,6 +712,13 @@ BOOL WINAPI SetupDiBuildClassInfoListExA(
 
     return bResult;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *              SetupDiBuildClassInfoListExW  (SETUPAPI.@)
@@ -713,8 +745,8 @@ BOOL WINAPI SetupDiBuildClassInfoListExW(
         PDWORD RequiredSize,
         LPCWSTR MachineName,
         PVOID Reserved)
-{
-    WCHAR szKeyName[40];
+#if !NT_API
+{    WCHAR szKeyName[40];
     HKEY hClassesKey = INVALID_HANDLE_VALUE;
     HKEY hClassKey;
     DWORD dwLength;
@@ -845,6 +877,13 @@ BOOL WINAPI SetupDiBuildClassInfoListExW(
 
     return TRUE;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *		SetupDiClassGuidsFromNameA  (SETUPAPI.@)
@@ -854,11 +893,18 @@ BOOL WINAPI SetupDiClassGuidsFromNameA(
         LPGUID ClassGuidList,
         DWORD ClassGuidListSize,
         PDWORD RequiredSize)
-{
-    return SetupDiClassGuidsFromNameExA(ClassName, ClassGuidList,
+#if !NT_API
+{    return SetupDiClassGuidsFromNameExA(ClassName, ClassGuidList,
                                         ClassGuidListSize, RequiredSize,
                                         NULL, NULL);
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *		SetupDiClassGuidsFromNameW  (SETUPAPI.@)
@@ -868,11 +914,18 @@ BOOL WINAPI SetupDiClassGuidsFromNameW(
         LPGUID ClassGuidList,
         DWORD ClassGuidListSize,
         PDWORD RequiredSize)
-{
-    return SetupDiClassGuidsFromNameExW(ClassName, ClassGuidList,
+#if !NT_API
+{    return SetupDiClassGuidsFromNameExW(ClassName, ClassGuidList,
                                         ClassGuidListSize, RequiredSize,
                                         NULL, NULL);
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *		SetupDiClassGuidsFromNameExA  (SETUPAPI.@)
@@ -884,8 +937,8 @@ BOOL WINAPI SetupDiClassGuidsFromNameExA(
         PDWORD RequiredSize,
         LPCSTR MachineName,
         PVOID Reserved)
-{
-    LPWSTR ClassNameW = NULL;
+#if !NT_API
+{    LPWSTR ClassNameW = NULL;
     LPWSTR MachineNameW = NULL;
     BOOL bResult;
 
@@ -921,6 +974,13 @@ BOOL WINAPI SetupDiClassGuidsFromNameExA(
 
     return bResult;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *		SetupDiClassGuidsFromNameExW  (SETUPAPI.@)
@@ -932,8 +992,8 @@ BOOL WINAPI SetupDiClassGuidsFromNameExW(
         PDWORD RequiredSize,
         LPCWSTR MachineName,
         PVOID Reserved)
-{
-    WCHAR szKeyName[40];
+#if !NT_API
+{    WCHAR szKeyName[40];
     WCHAR szClassName[MAX_CLASS_NAME_LEN];
     HKEY hClassesKey;
     HKEY hClassKey;
@@ -1044,6 +1104,13 @@ BOOL WINAPI SetupDiClassGuidsFromNameExW(
 
     return TRUE;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *              SetupDiClassNameFromGuidA  (SETUPAPI.@)
@@ -1053,11 +1120,18 @@ BOOL WINAPI SetupDiClassNameFromGuidA(
         PSTR ClassName,
         DWORD ClassNameSize,
         PDWORD RequiredSize)
-{
-    return SetupDiClassNameFromGuidExA(ClassGuid, ClassName,
+#if !NT_API
+{    return SetupDiClassNameFromGuidExA(ClassGuid, ClassName,
                                        ClassNameSize, RequiredSize,
                                        NULL, NULL);
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *              SetupDiClassNameFromGuidW  (SETUPAPI.@)
@@ -1067,11 +1141,18 @@ BOOL WINAPI SetupDiClassNameFromGuidW(
         PWSTR ClassName,
         DWORD ClassNameSize,
         PDWORD RequiredSize)
-{
-    return SetupDiClassNameFromGuidExW(ClassGuid, ClassName,
+#if !NT_API
+{    return SetupDiClassNameFromGuidExW(ClassGuid, ClassName,
                                        ClassNameSize, RequiredSize,
                                        NULL, NULL);
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *              SetupDiClassNameFromGuidExA  (SETUPAPI.@)
@@ -1083,8 +1164,8 @@ BOOL WINAPI SetupDiClassNameFromGuidExA(
         PDWORD RequiredSize,
         PCSTR MachineName,
         PVOID Reserved)
-{
-    WCHAR ClassNameW[MAX_CLASS_NAME_LEN];
+#if !NT_API
+{    WCHAR ClassNameW[MAX_CLASS_NAME_LEN];
     LPWSTR MachineNameW = NULL;
     BOOL ret;
 
@@ -1105,6 +1186,13 @@ BOOL WINAPI SetupDiClassNameFromGuidExA(
     MyFree(MachineNameW);
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *		SetupDiClassNameFromGuidExW  (SETUPAPI.@)
@@ -1116,8 +1204,8 @@ BOOL WINAPI SetupDiClassNameFromGuidExW(
         PDWORD RequiredSize,
         PCWSTR MachineName,
         PVOID Reserved)
-{
-    HKEY hKey;
+#if !NT_API
+{    HKEY hKey;
     DWORD dwLength;
     DWORD dwRegType;
     LONG rc;
@@ -1195,6 +1283,13 @@ BOOL WINAPI SetupDiClassNameFromGuidExW(
 
     return TRUE;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *		SetupDiCreateDeviceInfoList (SETUPAPI.@)
@@ -1202,9 +1297,16 @@ BOOL WINAPI SetupDiClassNameFromGuidExW(
 HDEVINFO WINAPI
 SetupDiCreateDeviceInfoList(const GUID *ClassGuid,
         HWND hwndParent)
-{
-    return SetupDiCreateDeviceInfoListExW(ClassGuid, hwndParent, NULL, NULL);
+#if !NT_API
+{    return SetupDiCreateDeviceInfoListExW(ClassGuid, hwndParent, NULL, NULL);
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *		SetupDiCreateDeviceInfoListExA (SETUPAPI.@)
@@ -1214,8 +1316,8 @@ SetupDiCreateDeviceInfoListExA(const GUID *ClassGuid,
         HWND hwndParent,
         PCSTR MachineName,
         PVOID Reserved)
-{
-    LPWSTR MachineNameW = NULL;
+#if !NT_API
+{    LPWSTR MachineNameW = NULL;
     HDEVINFO hDevInfo;
 
     TRACE("%s(%s %p %s %p)\n", __FUNCTION__, debugstr_guid(ClassGuid), hwndParent,
@@ -1235,6 +1337,13 @@ SetupDiCreateDeviceInfoListExA(const GUID *ClassGuid,
 
     return hDevInfo;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *		SetupDiCreateDeviceInfoListExW (SETUPAPI.@)
@@ -1258,8 +1367,8 @@ SetupDiCreateDeviceInfoListExW(const GUID *ClassGuid,
         HWND hwndParent,
         PCWSTR MachineName,
         PVOID Reserved)
-{
-    struct DeviceInfoSet *list = NULL;
+#if !NT_API
+{    struct DeviceInfoSet *list = NULL;
     DWORD size = FIELD_OFFSET(struct DeviceInfoSet, szData);
     DWORD rc;
     CONFIGRET cr;
@@ -1347,6 +1456,13 @@ cleanup:
     }
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *              SetupDiCreateDevRegKeyA (SETUPAPI.@)
@@ -1359,8 +1475,8 @@ HKEY WINAPI SetupDiCreateDevRegKeyA(
         DWORD KeyType,
         HINF InfHandle,
         PCSTR InfSectionName)
-{
-    PWSTR InfSectionNameW = NULL;
+#if !NT_API
+{    PWSTR InfSectionNameW = NULL;
     HKEY key;
 
     TRACE("%s(%p %p %d %d %d %p %s)\n", __FUNCTION__, DeviceInfoSet, DeviceInfoData, Scope,
@@ -1384,12 +1500,22 @@ HKEY WINAPI SetupDiCreateDevRegKeyA(
     MyFree(InfSectionNameW);
     return key;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
+#if !NT_API
 static HKEY
 OpenHardwareProfileKey(
     IN HKEY HKLM,
     IN DWORD HwProfile,
     IN DWORD samDesired);
+#else
+#endif
 
 /***********************************************************************
  *              SetupDiCreateDevRegKeyW (SETUPAPI.@)
@@ -1402,8 +1528,8 @@ HKEY WINAPI SetupDiCreateDevRegKeyW(
         DWORD KeyType,
         HINF InfHandle,
         PCWSTR InfSectionName)
-{
-    struct DeviceInfoSet *set = (struct DeviceInfoSet *)DeviceInfoSet;
+#if !NT_API
+{    struct DeviceInfoSet *set = (struct DeviceInfoSet *)DeviceInfoSet;
     struct DeviceInfo *deviceInfo;
     HKEY key = INVALID_HANDLE_VALUE;
     DWORD rc;
@@ -1522,6 +1648,13 @@ cleanup:
     TRACE("Returning 0x%p\n", key);
     return key;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *              SetupDiCreateDeviceInfoA (SETUPAPI.@)
@@ -1534,8 +1667,8 @@ BOOL WINAPI SetupDiCreateDeviceInfoA(
         HWND hwndParent,
         DWORD CreationFlags,
         PSP_DEVINFO_DATA DeviceInfoData)
-{
-    BOOL ret;
+#if !NT_API
+{    BOOL ret;
     LPWSTR DeviceNameW = NULL;
     LPWSTR DeviceDescriptionW = NULL;
 
@@ -1564,6 +1697,13 @@ BOOL WINAPI SetupDiCreateDeviceInfoA(
 
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *              SetupDiCreateDeviceInfoW (SETUPAPI.@)
@@ -1576,8 +1716,8 @@ BOOL WINAPI SetupDiCreateDeviceInfoW(
         HWND hwndParent,
         DWORD CreationFlags,
         PSP_DEVINFO_DATA DeviceInfoData)
-{
-    struct DeviceInfoSet *set = (struct DeviceInfoSet *)DeviceInfoSet;
+#if !NT_API
+{    struct DeviceInfoSet *set = (struct DeviceInfoSet *)DeviceInfoSet;
     struct DeviceInfo *deviceInfo = NULL;
     BOOL ret = FALSE;
     CONFIGRET cr;
@@ -1701,6 +1841,13 @@ BOOL WINAPI SetupDiCreateDeviceInfoW(
     TRACE("Returning %d\n", ret);
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *		SetupDiRegisterDeviceInfo (SETUPAPI.@)
@@ -1712,8 +1859,8 @@ BOOL WINAPI SetupDiRegisterDeviceInfo(
         PSP_DETSIG_CMPPROC CompareProc,
         PVOID CompareContext,
         PSP_DEVINFO_DATA DupDeviceInfoData)
-{
-    struct DeviceInfoSet *set = (struct DeviceInfoSet *)DeviceInfoSet;
+#if !NT_API
+{    struct DeviceInfoSet *set = (struct DeviceInfoSet *)DeviceInfoSet;
     WCHAR DevInstId[MAX_DEVICE_ID_LEN];
     DEVINST ParentDevInst;
     CONFIGRET cr;
@@ -1777,6 +1924,13 @@ BOOL WINAPI SetupDiRegisterDeviceInfo(
 
     return (dwError == ERROR_SUCCESS);
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *		SetupDiEnumDeviceInfo (SETUPAPI.@)
@@ -1785,8 +1939,8 @@ BOOL WINAPI SetupDiEnumDeviceInfo(
         HDEVINFO  devinfo,
         DWORD  index,
         PSP_DEVINFO_DATA info)
-{
-    BOOL ret = FALSE;
+#if !NT_API
+{    BOOL ret = FALSE;
 
     TRACE("%s(%p %d %p)\n", __FUNCTION__, devinfo, index, info);
 
@@ -1828,6 +1982,13 @@ BOOL WINAPI SetupDiEnumDeviceInfo(
         SetLastError(ERROR_INVALID_HANDLE);
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *		SetupDiGetDeviceInstanceIdA (SETUPAPI.@)
@@ -1838,8 +1999,8 @@ BOOL WINAPI SetupDiGetDeviceInstanceIdA(
         PSTR DeviceInstanceId,
         DWORD DeviceInstanceIdSize,
         PDWORD RequiredSize)
-{
-    BOOL ret = FALSE;
+#if !NT_API
+{    BOOL ret = FALSE;
     DWORD size;
     PWSTR instanceId;
 
@@ -1897,6 +2058,13 @@ BOOL WINAPI SetupDiGetDeviceInstanceIdA(
     }
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *		SetupDiGetDeviceInstanceIdW (SETUPAPI.@)
@@ -1907,8 +2075,8 @@ BOOL WINAPI SetupDiGetDeviceInstanceIdW(
         PWSTR DeviceInstanceId,
         DWORD DeviceInstanceIdSize,
         PDWORD RequiredSize)
-{
-    struct DeviceInfoSet *set = (struct DeviceInfoSet *)DeviceInfoSet;
+#if !NT_API
+{    struct DeviceInfoSet *set = (struct DeviceInfoSet *)DeviceInfoSet;
     struct DeviceInfo *devInfo;
 
     TRACE("%s(%p %p %p %d %p)\n", __FUNCTION__, DeviceInfoSet, DeviceInfoData, DeviceInstanceId,
@@ -1954,6 +2122,13 @@ BOOL WINAPI SetupDiGetDeviceInstanceIdW(
         *RequiredSize = lstrlenW(devInfo->instanceId) + 1;
     return TRUE;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *		SetupDiGetActualSectionToInstallA (SETUPAPI.@)
@@ -1965,11 +2140,18 @@ BOOL WINAPI SetupDiGetActualSectionToInstallA(
         DWORD InfSectionWithExtSize,
         PDWORD RequiredSize,
         PSTR *Extension)
-{
-    return SetupDiGetActualSectionToInstallExA(InfHandle, InfSectionName,
+#if !NT_API
+{    return SetupDiGetActualSectionToInstallExA(InfHandle, InfSectionName,
         NULL, InfSectionWithExt, InfSectionWithExtSize, RequiredSize,
         Extension, NULL);
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *		SetupDiGetActualSectionToInstallW (SETUPAPI.@)
@@ -1981,11 +2163,18 @@ BOOL WINAPI SetupDiGetActualSectionToInstallW(
         DWORD InfSectionWithExtSize,
         PDWORD RequiredSize,
         PWSTR *Extension)
-{
-    return SetupDiGetActualSectionToInstallExW(InfHandle, InfSectionName,
+#if !NT_API
+{    return SetupDiGetActualSectionToInstallExW(InfHandle, InfSectionName,
         NULL, InfSectionWithExt, InfSectionWithExtSize, RequiredSize,
         Extension, NULL);
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *		SetupDiGetActualSectionToInstallExA  (SETUPAPI.@)
@@ -2000,8 +2189,8 @@ SetupDiGetActualSectionToInstallExA(
         OUT PDWORD RequiredSize OPTIONAL,
         OUT PSTR* Extension OPTIONAL,
         IN PVOID Reserved)
-{
-    LPWSTR InfSectionNameW = NULL;
+#if !NT_API
+{    LPWSTR InfSectionNameW = NULL;
     LPWSTR InfSectionWithExtW = NULL;
     PWSTR ExtensionW;
     BOOL bResult = FALSE;
@@ -2048,6 +2237,13 @@ cleanup:
 
     return bResult;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *		SetupDiGetClassDescriptionA  (SETUPAPI.@)
@@ -2057,11 +2253,18 @@ BOOL WINAPI SetupDiGetClassDescriptionA(
         PSTR ClassDescription,
         DWORD ClassDescriptionSize,
         PDWORD RequiredSize)
-{
-    return SetupDiGetClassDescriptionExA(ClassGuid, ClassDescription,
+#if !NT_API
+{    return SetupDiGetClassDescriptionExA(ClassGuid, ClassDescription,
                                          ClassDescriptionSize,
                                          RequiredSize, NULL, NULL);
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *		SetupDiGetClassDescriptionW  (SETUPAPI.@)
@@ -2071,11 +2274,18 @@ BOOL WINAPI SetupDiGetClassDescriptionW(
         PWSTR ClassDescription,
         DWORD ClassDescriptionSize,
         PDWORD RequiredSize)
-{
-    return SetupDiGetClassDescriptionExW(ClassGuid, ClassDescription,
+#if !NT_API
+{    return SetupDiGetClassDescriptionExW(ClassGuid, ClassDescription,
                                          ClassDescriptionSize,
                                          RequiredSize, NULL, NULL);
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *		SetupDiGetClassDescriptionExA  (SETUPAPI.@)
@@ -2087,8 +2297,8 @@ BOOL WINAPI SetupDiGetClassDescriptionExA(
         PDWORD RequiredSize,
         PCSTR MachineName,
         PVOID Reserved)
-{
-    PWCHAR ClassDescriptionW = NULL;
+#if !NT_API
+{    PWCHAR ClassDescriptionW = NULL;
     LPWSTR MachineNameW = NULL;
     BOOL ret = FALSE;
 
@@ -2133,6 +2343,13 @@ cleanup:
     MyFree(MachineNameW);
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *		SetupDiGetClassDescriptionExW  (SETUPAPI.@)
@@ -2144,8 +2361,8 @@ BOOL WINAPI SetupDiGetClassDescriptionExW(
         PDWORD RequiredSize,
         PCWSTR MachineName,
         PVOID Reserved)
-{
-    HKEY hKey;
+#if !NT_API
+{    HKEY hKey;
     DWORD dwLength;
     DWORD dwRegType;
     LONG rc;
@@ -2226,6 +2443,13 @@ BOOL WINAPI SetupDiGetClassDescriptionExW(
 
     return TRUE;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *		SetupDiGetClassDevsA (SETUPAPI.@)
@@ -2235,10 +2459,17 @@ HDEVINFO WINAPI SetupDiGetClassDevsA(
         LPCSTR enumstr,
         HWND parent,
         DWORD flags)
-{
-    return SetupDiGetClassDevsExA(class, enumstr, parent,
+#if !NT_API
+{    return SetupDiGetClassDevsExA(class, enumstr, parent,
                                   flags, NULL, NULL, NULL);
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *		  SetupDiGetClassDevsExA (SETUPAPI.@)
@@ -2251,8 +2482,8 @@ HDEVINFO WINAPI SetupDiGetClassDevsExA(
         HDEVINFO deviceset,
         PCSTR machine,
         PVOID reserved)
-{
-    HDEVINFO ret;
+#if !NT_API
+{    HDEVINFO ret;
     LPWSTR enumstrW = NULL, machineW = NULL;
 
     if (enumstr)
@@ -2282,6 +2513,13 @@ HDEVINFO WINAPI SetupDiGetClassDevsExA(
 end:
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *		SetupDiGetClassDevsW (SETUPAPI.@)
@@ -2291,10 +2529,17 @@ HDEVINFO WINAPI SetupDiGetClassDevsW(
         LPCWSTR enumstr,
         HWND parent,
         DWORD flags)
-{
-    return SetupDiGetClassDevsExW(class, enumstr, parent, flags, NULL, NULL,
+#if !NT_API
+{    return SetupDiGetClassDevsExW(class, enumstr, parent, flags, NULL, NULL,
             NULL);
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *              SetupDiGetClassDevsExW (SETUPAPI.@)
@@ -2307,8 +2552,8 @@ HDEVINFO WINAPI SetupDiGetClassDevsExW(
         HDEVINFO deviceset,
         PCWSTR machine,
         PVOID reserved)
-{
-    HDEVINFO hDeviceInfo = INVALID_HANDLE_VALUE;
+#if !NT_API
+{    HDEVINFO hDeviceInfo = INVALID_HANDLE_VALUE;
     struct DeviceInfoSet *list;
     CONST GUID *pClassGuid;
     LONG rc;
@@ -2413,6 +2658,13 @@ cleanup:
         SetupDiDestroyDeviceInfoList(hDeviceInfo);
     return set;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *		SetupDiGetDeviceInfoListDetailA  (SETUPAPI.@)
@@ -2420,8 +2672,8 @@ cleanup:
 BOOL WINAPI SetupDiGetDeviceInfoListDetailA(
         HDEVINFO DeviceInfoSet,
         PSP_DEVINFO_LIST_DETAIL_DATA_A DevInfoData )
-{
-    struct DeviceInfoSet *set = (struct DeviceInfoSet *)DeviceInfoSet;
+#if !NT_API
+{    struct DeviceInfoSet *set = (struct DeviceInfoSet *)DeviceInfoSet;
 
     TRACE("%s(%p %p)\n", __FUNCTION__, DeviceInfoSet, DevInfoData);
 
@@ -2454,6 +2706,13 @@ BOOL WINAPI SetupDiGetDeviceInfoListDetailA(
 
     return TRUE;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *		SetupDiGetDeviceInfoListDetailW  (SETUPAPI.@)
@@ -2461,8 +2720,8 @@ BOOL WINAPI SetupDiGetDeviceInfoListDetailA(
 BOOL WINAPI SetupDiGetDeviceInfoListDetailW(
         HDEVINFO DeviceInfoSet,
         PSP_DEVINFO_LIST_DETAIL_DATA_W DevInfoData )
-{
-    struct DeviceInfoSet *set = (struct DeviceInfoSet *)DeviceInfoSet;
+#if !NT_API
+{    struct DeviceInfoSet *set = (struct DeviceInfoSet *)DeviceInfoSet;
 
     TRACE("%s(%p %p)\n", __FUNCTION__, DeviceInfoSet, DevInfoData);
 
@@ -2491,6 +2750,13 @@ BOOL WINAPI SetupDiGetDeviceInfoListDetailW(
 
     return TRUE;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *		SetupDiCreateDeviceInterfaceA (SETUPAPI.@)
@@ -2502,8 +2768,8 @@ BOOL WINAPI SetupDiCreateDeviceInterfaceA(
         PCSTR ReferenceString,
         DWORD CreationFlags,
         PSP_DEVICE_INTERFACE_DATA DeviceInterfaceData)
-{
-    BOOL ret;
+#if !NT_API
+{    BOOL ret;
     LPWSTR ReferenceStringW = NULL;
 
     TRACE("%s(%p %p %s %s %08x %p)\n", __FUNCTION__, DeviceInfoSet, DeviceInfoData,
@@ -2524,6 +2790,13 @@ BOOL WINAPI SetupDiCreateDeviceInterfaceA(
 
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *		SetupDiCreateDeviceInterfaceW (SETUPAPI.@)
@@ -2535,8 +2808,8 @@ BOOL WINAPI SetupDiCreateDeviceInterfaceW(
         PCWSTR ReferenceString,
         DWORD CreationFlags,
         PSP_DEVICE_INTERFACE_DATA DeviceInterfaceData)
-{
-    struct DeviceInfoSet *set = (struct DeviceInfoSet *)DeviceInfoSet;
+#if !NT_API
+{    struct DeviceInfoSet *set = (struct DeviceInfoSet *)DeviceInfoSet;
     TRACE("%s(%p %p %s %s %08x %p)\n", __FUNCTION__, DeviceInfoSet, DeviceInfoData,
             debugstr_guid(InterfaceClassGuid), debugstr_w(ReferenceString),
             CreationFlags, DeviceInterfaceData);
@@ -2569,6 +2842,13 @@ BOOL WINAPI SetupDiCreateDeviceInterfaceW(
     SetLastError(ERROR_CALL_NOT_IMPLEMENTED);
     return FALSE;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *		SetupDiCreateDeviceInterfaceRegKeyA (SETUPAPI.@)
@@ -2580,8 +2860,8 @@ HKEY WINAPI SetupDiCreateDeviceInterfaceRegKeyA(
         REGSAM samDesired,
         HINF InfHandle,
         PCSTR InfSectionName)
-{
-    HKEY key;
+#if !NT_API
+{    HKEY key;
     PWSTR InfSectionNameW = NULL;
 
     TRACE("%s(%p %p %d %08x %p %p)\n", __FUNCTION__, DeviceInfoSet, DeviceInterfaceData, Reserved,
@@ -2603,6 +2883,13 @@ HKEY WINAPI SetupDiCreateDeviceInterfaceRegKeyA(
     MyFree(InfSectionNameW);
     return key;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *		SetupDiCreateDeviceInterfaceRegKeyW (SETUPAPI.@)
@@ -2614,8 +2901,8 @@ HKEY WINAPI SetupDiCreateDeviceInterfaceRegKeyW(
         REGSAM samDesired,
         HINF InfHandle,
         PCWSTR InfSectionName)
-{
-    HKEY hKey, hDevKey;
+#if !NT_API
+{    HKEY hKey, hDevKey;
     LPWSTR SymbolicLink;
     DWORD Length, Index;
     LONG rc;
@@ -2718,6 +3005,13 @@ HKEY WINAPI SetupDiCreateDeviceInterfaceRegKeyW(
     SetLastError(rc);
     return hDevKey;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *		SetupDiDeleteDeviceInterfaceRegKey (SETUPAPI.@)
@@ -2726,8 +3020,8 @@ BOOL WINAPI SetupDiDeleteDeviceInterfaceRegKey(
         HDEVINFO DeviceInfoSet,
         PSP_DEVICE_INTERFACE_DATA DeviceInterfaceData,
         DWORD Reserved)
-{
-    struct DeviceInfoSet *set = (struct DeviceInfoSet *)DeviceInfoSet;
+#if !NT_API
+{    struct DeviceInfoSet *set = (struct DeviceInfoSet *)DeviceInfoSet;
     BOOL ret = FALSE;
 
     TRACE("%s(%p %p %d)\n", __FUNCTION__, DeviceInfoSet, DeviceInterfaceData, Reserved);
@@ -2750,6 +3044,13 @@ BOOL WINAPI SetupDiDeleteDeviceInterfaceRegKey(
     SetLastError(ERROR_CALL_NOT_IMPLEMENTED);
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *		SetupDiEnumDeviceInterfaces (SETUPAPI.@)
@@ -2780,8 +3081,8 @@ BOOL WINAPI SetupDiEnumDeviceInterfaces(
         CONST GUID * InterfaceClassGuid,
         DWORD MemberIndex,
         PSP_DEVICE_INTERFACE_DATA DeviceInterfaceData)
-{
-    struct DeviceInfoSet *set = (struct DeviceInfoSet *)DeviceInfoSet;
+#if !NT_API
+{    struct DeviceInfoSet *set = (struct DeviceInfoSet *)DeviceInfoSet;
     BOOL ret = FALSE;
 
     TRACE("%s(%p, %p, %s, %d, %p)\n", __FUNCTION__, DeviceInfoSet, DeviceInfoData,
@@ -2874,6 +3175,13 @@ BOOL WINAPI SetupDiEnumDeviceInterfaces(
     }
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *		SetupDiDestroyDeviceInfoList (SETUPAPI.@)
@@ -2888,8 +3196,8 @@ BOOL WINAPI SetupDiEnumDeviceInterfaces(
  *   Failure: zero value.
  */
 BOOL WINAPI SetupDiDestroyDeviceInfoList(HDEVINFO devinfo)
-{
-    BOOL ret = FALSE;
+#if !NT_API
+{    BOOL ret = FALSE;
 
     TRACE("%s(%p)\n", __FUNCTION__, devinfo);
     if (devinfo && devinfo != INVALID_HANDLE_VALUE)
@@ -2907,6 +3215,13 @@ BOOL WINAPI SetupDiDestroyDeviceInfoList(HDEVINFO devinfo)
 
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *		SetupDiGetDeviceInterfaceDetailA (SETUPAPI.@)
@@ -2918,8 +3233,8 @@ BOOL WINAPI SetupDiGetDeviceInterfaceDetailA(
         DWORD DeviceInterfaceDetailDataSize,
         PDWORD RequiredSize,
         PSP_DEVINFO_DATA DeviceInfoData)
-{
-    struct DeviceInfoSet *set = (struct DeviceInfoSet *)DeviceInfoSet;
+#if !NT_API
+{    struct DeviceInfoSet *set = (struct DeviceInfoSet *)DeviceInfoSet;
     PSP_DEVICE_INTERFACE_DETAIL_DATA_W DeviceInterfaceDetailDataW = NULL;
     DWORD sizeW = 0, bytesNeeded;
     BOOL ret = FALSE;
@@ -3000,6 +3315,13 @@ BOOL WINAPI SetupDiGetDeviceInterfaceDetailA(
 
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *		SetupDiGetDeviceInterfaceDetailW (SETUPAPI.@)
@@ -3011,8 +3333,8 @@ BOOL WINAPI SetupDiGetDeviceInterfaceDetailW(
         DWORD DeviceInterfaceDetailDataSize,
         PDWORD RequiredSize,
         PSP_DEVINFO_DATA DeviceInfoData)
-{
-    struct DeviceInfoSet *set = (struct DeviceInfoSet *)DeviceInfoSet;
+#if !NT_API
+{    struct DeviceInfoSet *set = (struct DeviceInfoSet *)DeviceInfoSet;
     BOOL ret = FALSE;
 
     TRACE("%s(%p, %p, %p, %d, %p, %p)\n", __FUNCTION__, DeviceInfoSet,
@@ -3083,7 +3405,15 @@ BOOL WINAPI SetupDiGetDeviceInterfaceDetailW(
     }
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
+#if !NT_API
 struct PropertyMapEntry
 {
     DWORD   regType;
@@ -3128,6 +3458,8 @@ static struct PropertyMapEntry PropertyMap[] = {
     { 0, NULL, NULL }, /* SPDRP_REMOVAL_POLICY_OVERRIDE */
     { 0, NULL, NULL }, /* SPDRP_INSTALL_STATE */
 };
+#else
+#endif
 
 /***********************************************************************
  *		SetupDiGetDeviceRegistryPropertyA (SETUPAPI.@)
@@ -3140,8 +3472,8 @@ BOOL WINAPI SetupDiGetDeviceRegistryPropertyA(
         PBYTE   PropertyBuffer,
         DWORD   PropertyBufferSize,
         PDWORD  RequiredSize)
-{
-    BOOL ret;
+#if !NT_API
+{    BOOL ret;
     BOOL bIsStringProperty;
     DWORD RegType;
     DWORD RequiredSizeA, RequiredSizeW;
@@ -3213,6 +3545,13 @@ BOOL WINAPI SetupDiGetDeviceRegistryPropertyA(
     HeapFree(GetProcessHeap(), 0, PropertyBufferW);
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *		SetupDiGetDeviceRegistryPropertyW (SETUPAPI.@)
@@ -3225,8 +3564,8 @@ BOOL WINAPI SetupDiGetDeviceRegistryPropertyW(
         PBYTE   PropertyBuffer,
         DWORD   PropertyBufferSize,
         PDWORD  RequiredSize)
-{
-    struct DeviceInfoSet *set = (struct DeviceInfoSet *)DeviceInfoSet;
+#if !NT_API
+{    struct DeviceInfoSet *set = (struct DeviceInfoSet *)DeviceInfoSet;
     struct DeviceInfo *devInfo;
     CONFIGRET cr;
     LONG lError = ERROR_SUCCESS;
@@ -3347,6 +3686,15 @@ BOOL WINAPI SetupDiGetDeviceRegistryPropertyW(
     SetLastError(lError);
     return (lError == ERROR_SUCCESS);
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
+
+#if !NT_API
 
 DWORD WINAPI
 pSetupDeleteDevRegKeys(
@@ -3355,8 +3703,7 @@ pSetupDeleteDevRegKeys(
     DWORD HwProfile,
     DWORD KeyType,
     BOOL Type)
-{
-    CONFIGRET Cr = CR_SUCCESS;
+{    CONFIGRET Cr = CR_SUCCESS;
     CONFIGRET CfgRet;
 
     ERR("pSetupDeleteDevRegKeys: %X %X %X %d %d\n", DevNode, ScopeFlags, HwProfile, KeyType, Type);
@@ -3455,6 +3802,9 @@ pSetupDeleteDevRegKeys(
     return ERROR_INVALID_DATA;
 }
 
+#else
+#endif
+
 /***********************************************************************
  *		Internal for SetupDiSetDeviceRegistryPropertyA/W
  */
@@ -3465,8 +3815,8 @@ BOOL WINAPI IntSetupDiSetDeviceRegistryPropertyAW(
         const BYTE* PropertyBuffer,
         DWORD PropertyBufferSize,
         BOOL isAnsi)
-{
-    struct DeviceInfoSet* set = (struct DeviceInfoSet*)DeviceInfoSet;
+#if !NT_API
+{    struct DeviceInfoSet* set = (struct DeviceInfoSet*)DeviceInfoSet;
     struct DeviceInfo* deviceInfo;
     WCHAR ClassName[32];
     PWSTR pGuidString;
@@ -3683,6 +4033,13 @@ Exit:
 
     return (ErrorCode == ERROR_SUCCESS);
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *		SetupDiSetDeviceRegistryPropertyA (SETUPAPI.@)
@@ -3693,14 +4050,21 @@ BOOL WINAPI SetupDiSetDeviceRegistryPropertyA(
         DWORD Property,
         const BYTE *PropertyBuffer,
         DWORD PropertyBufferSize)
-{
-    return IntSetupDiSetDeviceRegistryPropertyAW(DeviceInfoSet,
+#if !NT_API
+{    return IntSetupDiSetDeviceRegistryPropertyAW(DeviceInfoSet,
                                                  DeviceInfoData,
                                                  Property,
                                                  PropertyBuffer,
                                                  PropertyBufferSize,
                                                  TRUE);
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *		SetupDiSetDeviceRegistryPropertyW (SETUPAPI.@)
@@ -3711,14 +4075,21 @@ BOOL WINAPI SetupDiSetDeviceRegistryPropertyW(
         DWORD Property,
         const BYTE *PropertyBuffer,
         DWORD PropertyBufferSize)
-{
-    return IntSetupDiSetDeviceRegistryPropertyAW(DeviceInfoSet,
+#if !NT_API
+{    return IntSetupDiSetDeviceRegistryPropertyAW(DeviceInfoSet,
                                                  DeviceInfoData,
                                                  Property,
                                                  PropertyBuffer,
                                                  PropertyBufferSize,
                                                  FALSE);
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *		SetupDiInstallClassA (SETUPAPI.@)
@@ -3728,9 +4099,16 @@ BOOL WINAPI SetupDiInstallClassA(
         PCSTR InfFileName,
         DWORD Flags,
         HSPFILEQ FileQueue)
-{
-    return SetupDiInstallClassExA(hwndParent, InfFileName, Flags, FileQueue, NULL, NULL, NULL);
+#if !NT_API
+{    return SetupDiInstallClassExA(hwndParent, InfFileName, Flags, FileQueue, NULL, NULL, NULL);
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *		SetupDiInstallClassExA (SETUPAPI.@)
@@ -3744,8 +4122,8 @@ SetupDiInstallClassExA(
     IN CONST GUID *InterfaceClassGuid OPTIONAL,
     IN PVOID Reserved1,
     IN PVOID Reserved2)
-{
-    PWSTR InfFileNameW = NULL;
+#if !NT_API
+{    PWSTR InfFileNameW = NULL;
     BOOL Result;
 
     if (!InfFileName)
@@ -3770,10 +4148,18 @@ SetupDiInstallClassExA(
 
     return Result;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
+
+#if !NT_API
 
 HKEY SETUP_CreateClassKey(HINF hInf)
-{
-    WCHAR FullBuffer[MAX_PATH];
+{    WCHAR FullBuffer[MAX_PATH];
     WCHAR Buffer[MAX_PATH];
     DWORD RequiredSize;
     HKEY hClassKey;
@@ -3855,6 +4241,9 @@ HKEY SETUP_CreateClassKey(HINF hInf)
     return hClassKey;
 }
 
+#else
+#endif
+
 /***********************************************************************
  *		SetupDiInstallClassW (SETUPAPI.@)
  */
@@ -3863,9 +4252,16 @@ BOOL WINAPI SetupDiInstallClassW(
         PCWSTR InfFileName,
         DWORD Flags,
         HSPFILEQ FileQueue)
-{
-    return SetupDiInstallClassExW(hwndParent, InfFileName, Flags, FileQueue, NULL, NULL, NULL);
+#if !NT_API
+{    return SetupDiInstallClassExW(hwndParent, InfFileName, Flags, FileQueue, NULL, NULL, NULL);
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *		SetupDiOpenClassRegKey  (SETUPAPI.@)
@@ -3873,10 +4269,17 @@ BOOL WINAPI SetupDiInstallClassW(
 HKEY WINAPI SetupDiOpenClassRegKey(
         const GUID* ClassGuid,
         REGSAM samDesired)
-{
-    return SetupDiOpenClassRegKeyExW(ClassGuid, samDesired,
+#if !NT_API
+{    return SetupDiOpenClassRegKeyExW(ClassGuid, samDesired,
                                      DIOCR_INSTALLER, NULL, NULL);
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *		SetupDiOpenClassRegKeyExA  (SETUPAPI.@)
@@ -3887,8 +4290,8 @@ HKEY WINAPI SetupDiOpenClassRegKeyExA(
         DWORD Flags,
         PCSTR MachineName,
         PVOID Reserved)
-{
-    PWSTR MachineNameW = NULL;
+#if !NT_API
+{    PWSTR MachineNameW = NULL;
     HKEY hKey;
 
     TRACE("%s(%s 0x%lx 0x%lx %s %p)\n", __FUNCTION__, debugstr_guid(ClassGuid), samDesired,
@@ -3908,6 +4311,13 @@ HKEY WINAPI SetupDiOpenClassRegKeyExA(
 
     return hKey;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *		SetupDiOpenClassRegKeyExW  (SETUPAPI.@)
@@ -3918,8 +4328,8 @@ HKEY WINAPI SetupDiOpenClassRegKeyExW(
         DWORD Flags,
         PCWSTR MachineName,
         PVOID Reserved)
-{
-    HKEY HKLM;
+#if !NT_API
+{    HKEY HKLM;
     HKEY hClassesKey;
     HKEY key;
     LPCWSTR lpKeyName;
@@ -4007,6 +4417,13 @@ HKEY WINAPI SetupDiOpenClassRegKeyExW(
 
     return key;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *		SetupDiOpenDeviceInterfaceW (SETUPAPI.@)
@@ -4016,8 +4433,8 @@ BOOL WINAPI SetupDiOpenDeviceInterfaceW(
         PCWSTR DevicePath,
         DWORD OpenFlags,
         PSP_DEVICE_INTERFACE_DATA DeviceInterfaceData)
-{
-    struct DeviceInfoSet * list;
+#if !NT_API
+{    struct DeviceInfoSet * list;
     PCWSTR pEnd;
     DWORD dwLength, dwError, dwIndex, dwKeyName, dwSubIndex;
     CLSID ClassId;
@@ -4219,6 +4636,13 @@ BOOL WINAPI SetupDiOpenDeviceInterfaceW(
     RegCloseKey(hKey);
     return FALSE;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *		SetupDiOpenDeviceInterfaceA (SETUPAPI.@)
@@ -4228,8 +4652,8 @@ BOOL WINAPI SetupDiOpenDeviceInterfaceA(
         PCSTR DevicePath,
         DWORD OpenFlags,
         PSP_DEVICE_INTERFACE_DATA DeviceInterfaceData)
-{
-    LPWSTR DevicePathW = NULL;
+#if !NT_API
+{    LPWSTR DevicePathW = NULL;
     BOOL bResult;
 
     TRACE("%s(%p %s %08lx %p)\n", __FUNCTION__, DeviceInfoSet, debugstr_a(DevicePath), OpenFlags, DeviceInterfaceData);
@@ -4245,6 +4669,13 @@ BOOL WINAPI SetupDiOpenDeviceInterfaceA(
 
     return bResult;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *		SetupDiSetClassInstallParamsA (SETUPAPI.@)
@@ -4254,8 +4685,8 @@ BOOL WINAPI SetupDiSetClassInstallParamsA(
         PSP_DEVINFO_DATA DeviceInfoData,
         PSP_CLASSINSTALL_HEADER ClassInstallParams,
         DWORD ClassInstallParamsSize)
-{
-    FIXME("%p %p %x %u\n",DeviceInfoSet, DeviceInfoData,
+#if !NT_API
+{    FIXME("%p %p %x %u\n",DeviceInfoSet, DeviceInfoData,
           ClassInstallParams->InstallFunction, ClassInstallParamsSize);
     return FALSE;
 }
@@ -4812,6 +5243,13 @@ Finish:
     ERR("_SetupDiCallClassInstaller: return %u (0x%x)\n", (Err == NO_ERROR), Err);
     return (Err == NO_ERROR);
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *		SetupDiCallClassInstaller (SETUPAPI.@)
@@ -4820,9 +5258,16 @@ BOOL WINAPI SetupDiCallClassInstaller(
     DI_FUNCTION InstallFunction,
     HDEVINFO DeviceInfoSet,
     PSP_DEVINFO_DATA DeviceInfoData)
-{
-    return _SetupDiCallClassInstaller(InstallFunction, DeviceInfoSet, DeviceInfoData, 3);
+#if !NT_API
+{    return _SetupDiCallClassInstaller(InstallFunction, DeviceInfoSet, DeviceInfoData, 3);
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *		SetupDiGetDeviceInstallParamsA (SETUPAPI.@)
@@ -4831,8 +5276,8 @@ BOOL WINAPI SetupDiGetDeviceInstallParamsA(
         HDEVINFO DeviceInfoSet,
         PSP_DEVINFO_DATA DeviceInfoData,
         PSP_DEVINSTALL_PARAMS_A DeviceInstallParams)
-{
-    SP_DEVINSTALL_PARAMS_W deviceInstallParamsW;
+#if !NT_API
+{    SP_DEVINSTALL_PARAMS_W deviceInstallParamsW;
     BOOL ret = FALSE;
 
     TRACE("%s(%p %p %p)\n", __FUNCTION__, DeviceInfoSet, DeviceInfoData, DeviceInstallParams);
@@ -4865,6 +5310,13 @@ BOOL WINAPI SetupDiGetDeviceInstallParamsA(
     TRACE("Returning %d\n", ret);
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *		SetupDiGetDeviceInfoListClass  (SETUPAPI.@)
@@ -4873,8 +5325,8 @@ BOOL WINAPI
 SetupDiGetDeviceInfoListClass(
         IN HDEVINFO DeviceInfoSet,
         OUT LPGUID ClassGuid)
-{
-    struct DeviceInfoSet *list;
+#if !NT_API
+{    struct DeviceInfoSet *list;
     BOOL ret = FALSE;
 
     TRACE("%s(%p %p)\n", __FUNCTION__, DeviceInfoSet, ClassGuid);
@@ -4895,6 +5347,13 @@ SetupDiGetDeviceInfoListClass(
     TRACE("Returning %d\n", ret);
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *		SetupDiGetDeviceInstallParamsW (SETUPAPI.@)
@@ -4904,8 +5363,8 @@ SetupDiGetDeviceInstallParamsW(
         IN HDEVINFO DeviceInfoSet,
         IN PSP_DEVINFO_DATA DeviceInfoData OPTIONAL,
         OUT PSP_DEVINSTALL_PARAMS_W DeviceInstallParams)
-{
-    struct DeviceInfoSet *list;
+#if !NT_API
+{    struct DeviceInfoSet *list;
     BOOL ret = FALSE;
 
     TRACE("%s(%p %p %p)\n", __FUNCTION__, DeviceInfoSet, DeviceInfoData, DeviceInstallParams);
@@ -4946,12 +5405,20 @@ SetupDiGetDeviceInstallParamsW(
     TRACE("Returning %d\n", ret);
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
+
+#if !NT_API
 
 static BOOL
 CheckDeviceInstallParameters(
         IN PSP_DEVINSTALL_PARAMS_W DeviceInstallParams)
-{
-    DWORD SupportedFlags =
+{    DWORD SupportedFlags =
         DI_NOVCP |                            /* 0x00000008 */
         DI_DIDCOMPAT |                        /* 0x00000010 */
         DI_DIDCLASS |                         /* 0x00000020 */
@@ -5011,6 +5478,9 @@ CheckDeviceInstallParameters(
     return ret;
 }
 
+#else
+#endif
+
 /***********************************************************************
  *		SetupDiSetDeviceInstallParamsW (SETUPAPI.@)
  */
@@ -5019,8 +5489,8 @@ SetupDiSetDeviceInstallParamsW(
         IN HDEVINFO DeviceInfoSet,
         IN PSP_DEVINFO_DATA DeviceInfoData OPTIONAL,
         IN PSP_DEVINSTALL_PARAMS_W DeviceInstallParams)
-{
-    struct DeviceInfoSet *list;
+#if !NT_API
+{    struct DeviceInfoSet *list;
     BOOL ret = FALSE;
 
     TRACE("%s(%p %p %p)\n", __FUNCTION__, DeviceInfoSet, DeviceInfoData, DeviceInstallParams);
@@ -5050,6 +5520,13 @@ SetupDiSetDeviceInstallParamsW(
     TRACE("Returning %d\n", ret);
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *		SetupDiSetDeviceInstallParamsW (SETUPAPI.@)
@@ -5059,8 +5536,8 @@ SetupDiSetDeviceInstallParamsA(
         HDEVINFO DeviceInfoSet,
         PSP_DEVINFO_DATA DeviceInfoData,
         PSP_DEVINSTALL_PARAMS_A DeviceInstallParams)
-{
-    SP_DEVINSTALL_PARAMS_W deviceInstallParamsW;
+#if !NT_API
+{    SP_DEVINSTALL_PARAMS_W deviceInstallParamsW;
     int len = 0;
     BOOL ret = FALSE;
 
@@ -5090,14 +5567,22 @@ SetupDiSetDeviceInstallParamsA(
     TRACE("Returning %d\n", ret);
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
+
+#if !NT_API
 
 static HKEY
 OpenHardwareProfileKey(
         IN HKEY HKLM,
         IN DWORD HwProfile,
         IN DWORD samDesired)
-{
-    HKEY hHWProfilesKey = NULL;
+{    HKEY hHWProfilesKey = NULL;
     HKEY hHWProfileKey = NULL;
     HKEY ret = INVALID_HANDLE_VALUE;
     LONG rc;
@@ -5150,8 +5635,7 @@ static BOOL
 IsDeviceInfoInDeviceInfoSet(
         struct DeviceInfoSet *deviceInfoSet,
         struct DeviceInfo *deviceInfo)
-{
-    PLIST_ENTRY ListEntry;
+{    PLIST_ENTRY ListEntry;
 
     ListEntry = deviceInfoSet->ListHead.Flink;
     while (ListEntry != &deviceInfoSet->ListHead)
@@ -5165,6 +5649,9 @@ IsDeviceInfoInDeviceInfoSet(
     return FALSE;
 }
 
+#else
+#endif
+
 /***********************************************************************
  *		SetupDiDeleteDeviceInfo (SETUPAPI.@)
  */
@@ -5172,8 +5659,8 @@ BOOL WINAPI
 SetupDiDeleteDeviceInfo(
         IN HDEVINFO DeviceInfoSet,
         IN PSP_DEVINFO_DATA DeviceInfoData)
-{
-    struct DeviceInfoSet *deviceInfoSet;
+#if !NT_API
+{    struct DeviceInfoSet *deviceInfoSet;
     struct DeviceInfo *deviceInfo = (struct DeviceInfo *)DeviceInfoData;
     BOOL ret = FALSE;
 
@@ -5196,6 +5683,13 @@ SetupDiDeleteDeviceInfo(
 
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *		SetupDiOpenDeviceInfoA (SETUPAPI.@)
@@ -5207,8 +5701,8 @@ SetupDiOpenDeviceInfoA(
         IN HWND hwndParent OPTIONAL,
         IN DWORD OpenFlags,
         OUT PSP_DEVINFO_DATA DeviceInfoData OPTIONAL)
-{
-    LPWSTR DeviceInstanceIdW = NULL;
+#if !NT_API
+{    LPWSTR DeviceInstanceIdW = NULL;
     BOOL bResult;
 
     TRACE("%s(%p %s %p %lx %p)\n", __FUNCTION__, DeviceInfoSet, DeviceInstanceId, hwndParent, OpenFlags, DeviceInfoData);
@@ -5224,6 +5718,13 @@ SetupDiOpenDeviceInfoA(
 
     return bResult;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *		SetupDiOpenDeviceInfoW (SETUPAPI.@)
@@ -5235,8 +5736,8 @@ SetupDiOpenDeviceInfoW(
         IN HWND hwndParent OPTIONAL,
         IN DWORD OpenFlags,
         OUT PSP_DEVINFO_DATA DeviceInfoData OPTIONAL)
-{
-    struct DeviceInfoSet *list;
+#if !NT_API
+{    struct DeviceInfoSet *list;
     HKEY hEnumKey, hKey = NULL;
     DWORD rc, dwSize;
     BOOL ret = FALSE;
@@ -5352,6 +5853,13 @@ cleanup:
         RegCloseKey(hKey);
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *		SetupDiGetSelectedDevice (SETUPAPI.@)
@@ -5360,8 +5868,8 @@ BOOL WINAPI
 SetupDiGetSelectedDevice(
         IN HDEVINFO DeviceInfoSet,
         OUT PSP_DEVINFO_DATA DeviceInfoData)
-{
-    struct DeviceInfoSet *list;
+#if !NT_API
+{    struct DeviceInfoSet *list;
     BOOL ret = FALSE;
 
     TRACE("%s(%p %p)\n", __FUNCTION__, DeviceInfoSet, DeviceInfoData);
@@ -5389,6 +5897,13 @@ SetupDiGetSelectedDevice(
     TRACE("Returning %d\n", ret);
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *		SetupDiSetSelectedDevice (SETUPAPI.@)
@@ -5397,8 +5912,8 @@ BOOL WINAPI
 SetupDiSetSelectedDevice(
         IN HDEVINFO DeviceInfoSet,
         IN PSP_DEVINFO_DATA DeviceInfoData)
-{
-    struct DeviceInfoSet *list;
+#if !NT_API
+{    struct DeviceInfoSet *list;
     BOOL ret = FALSE;
 
     TRACE("%s(%p %p)\n", __FUNCTION__, DeviceInfoSet, DeviceInfoData);
@@ -5422,13 +5937,21 @@ SetupDiSetSelectedDevice(
     TRACE("Returning %d\n", ret);
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
+
+#if !NT_API
 
 /* Return the current hardware profile id, or -1 if error */
 static DWORD
 SETUPAPI_GetCurrentHwProfile(
         IN HDEVINFO DeviceInfoSet)
-{
-    HKEY hKey = NULL;
+{    HKEY hKey = NULL;
     DWORD dwRegType, dwLength;
     DWORD hwProfile;
     LONG rc;
@@ -5539,6 +6062,9 @@ StopDevice(
 #endif
 }
 
+#else
+#endif
+
 /***********************************************************************
  *		SetupDiChangeState (SETUPAPI.@)
  */
@@ -5546,8 +6072,8 @@ BOOL WINAPI
 SetupDiChangeState(
         IN HDEVINFO DeviceInfoSet,
         IN OUT PSP_DEVINFO_DATA DeviceInfoData)
-{
-    struct DeviceInfoSet *set = (struct DeviceInfoSet *)DeviceInfoSet;
+#if !NT_API
+{    struct DeviceInfoSet *set = (struct DeviceInfoSet *)DeviceInfoSet;
     struct DeviceInfo *deviceInfo = (struct DeviceInfo *)DeviceInfoData->Reserved;
     PSP_PROPCHANGE_PARAMS PropChange;
     HKEY hRootKey = INVALID_HANDLE_VALUE, hKey = INVALID_HANDLE_VALUE;
@@ -5664,6 +6190,13 @@ cleanup:
     TRACE("Returning %d\n", ret);
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *		SetupDiSelectDevice (SETUPAPI.@)
@@ -5672,11 +6205,18 @@ BOOL WINAPI
 SetupDiSelectDevice(
         IN HDEVINFO DeviceInfoSet,
         IN OUT PSP_DEVINFO_DATA DeviceInfoData OPTIONAL)
-{
-    FIXME("%p %p\n", DeviceInfoSet, DeviceInfoData);
+#if !NT_API
+{    FIXME("%p %p\n", DeviceInfoSet, DeviceInfoData);
     SetLastError(ERROR_CALL_NOT_IMPLEMENTED);
     return FALSE;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *		SetupDiRegisterCoDeviceInstallers (SETUPAPI.@)
@@ -5685,8 +6225,8 @@ BOOL WINAPI
 SetupDiRegisterCoDeviceInstallers(
         IN HDEVINFO DeviceInfoSet,
         IN PSP_DEVINFO_DATA DeviceInfoData)
-{
-    struct DeviceInfoSet *set = (struct DeviceInfoSet *)DeviceInfoSet;
+#if !NT_API
+{    struct DeviceInfoSet *set = (struct DeviceInfoSet *)DeviceInfoSet;
     struct DeviceInfo *deviceInfo;
     BOOL ret = FALSE; /* Return value */
 
@@ -5780,13 +6320,21 @@ cleanup:
     TRACE("Returning %d\n", ret);
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
+
+#if !NT_API
 
 static BOOL
 InfIsFromOEMLocation(
         IN PCWSTR FullName,
         OUT LPBOOL IsOEMLocation)
-{
-    PWCHAR last;
+{    PWCHAR last;
 
     last = strrchrW(FullName, '\\');
     if (!last)
@@ -5832,6 +6380,9 @@ InfIsFromOEMLocation(
     return TRUE;
 }
 
+#else
+#endif
+
 /***********************************************************************
  *		SetupDiInstallDevice (SETUPAPI.@)
  */
@@ -5839,8 +6390,8 @@ BOOL WINAPI
 SetupDiInstallDevice(
         IN HDEVINFO DeviceInfoSet,
         IN OUT PSP_DEVINFO_DATA DeviceInfoData)
-{
-    struct DeviceInfoSet *set = (struct DeviceInfoSet *)DeviceInfoSet;
+#if !NT_API
+{    struct DeviceInfoSet *set = (struct DeviceInfoSet *)DeviceInfoSet;
     struct DeviceInfo *deviceInfo;
     SP_DEVINSTALL_PARAMS_W InstallParams;
     struct DriverInfoElement *SelectedDriver;
@@ -6138,10 +6689,18 @@ cleanup:
     TRACE("Returning %d\n", ret);
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
+
+#if !NT_API
 
 HKEY SETUPDI_CreateDevKey(HKEY RootKey, struct DeviceInfo *devInfo, REGSAM samDesired)
-{
-    HKEY enumKey, key = INVALID_HANDLE_VALUE;
+{    HKEY enumKey, key = INVALID_HANDLE_VALUE;
     LONG l;
 
     l = RegCreateKeyExW(RootKey, REGSTR_PATH_SYSTEMENUM, 0, NULL, REG_OPTION_NON_VOLATILE, KEY_CREATE_SUB_KEY, NULL, &enumKey, NULL);
@@ -6156,8 +6715,7 @@ HKEY SETUPDI_CreateDevKey(HKEY RootKey, struct DeviceInfo *devInfo, REGSAM samDe
 }
 
 HKEY SETUPDI_CreateDrvKey(HKEY RootKey, struct DeviceInfo *devInfo, UUID *ClassGuid, REGSAM samDesired)
-{
-    HKEY key = INVALID_HANDLE_VALUE;
+{    HKEY key = INVALID_HANDLE_VALUE;
     LPWSTR lpGuidString = NULL;
     LPWSTR DriverKey = NULL; /* {GUID}\Index */
     LPWSTR pDeviceInstance; /* Points into DriverKey, on the Index field */
@@ -6310,8 +6868,7 @@ cleanup:
 }
 
 HKEY SETUPDI_OpenDevKey(HKEY RootKey, struct DeviceInfo *devInfo, REGSAM samDesired)
-{
-    HKEY enumKey, key = INVALID_HANDLE_VALUE;
+{    HKEY enumKey, key = INVALID_HANDLE_VALUE;
     LONG l;
 
     l = RegOpenKeyExW(RootKey, REGSTR_PATH_SYSTEMENUM, 0, READ_CONTROL, &enumKey);
@@ -6326,8 +6883,7 @@ HKEY SETUPDI_OpenDevKey(HKEY RootKey, struct DeviceInfo *devInfo, REGSAM samDesi
 }
 
 HKEY SETUPDI_OpenDrvKey(HKEY RootKey, struct DeviceInfo *devInfo, REGSAM samDesired)
-{
-    LPWSTR DriverKey = NULL;
+{    LPWSTR DriverKey = NULL;
     DWORD dwLength = 0;
     DWORD dwRegType;
     DWORD rc;
@@ -6399,6 +6955,9 @@ cleanup:
     return key;
 }
 
+#else
+#endif
+
 /***********************************************************************
  *		SetupDiOpenDevRegKey (SETUPAPI.@)
  */
@@ -6409,8 +6968,8 @@ HKEY WINAPI SetupDiOpenDevRegKey(
         DWORD HwProfile,
         DWORD KeyType,
         REGSAM samDesired)
-{
-    struct DeviceInfoSet *set = DeviceInfoSet;
+#if !NT_API
+{    struct DeviceInfoSet *set = DeviceInfoSet;
     struct DeviceInfo *devInfo;
     HKEY key = INVALID_HANDLE_VALUE;
     HKEY RootKey;
@@ -6485,18 +7044,28 @@ HKEY WINAPI SetupDiOpenDevRegKey(
         RegCloseKey(RootKey);
     return key;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
+
+#if !NT_API
 
 static BOOL SETUPDI_DeleteDevKey(HKEY RootKey, struct DeviceInfo *devInfo)
-{
-    FIXME("\n");
+{    FIXME("\n");
     return FALSE;
 }
 
 static BOOL SETUPDI_DeleteDrvKey(HKEY RootKey, struct DeviceInfo *devInfo)
-{
-    FIXME("\n");
+{    FIXME("\n");
     return FALSE;
 }
+
+#else
+#endif
 
 /***********************************************************************
  *		SetupDiDeleteDevRegKey (SETUPAPI.@)
@@ -6507,8 +7076,8 @@ BOOL WINAPI SetupDiDeleteDevRegKey(
         DWORD Scope,
         DWORD HwProfile,
         DWORD KeyType)
-{
-    struct DeviceInfoSet *set = (struct DeviceInfoSet *)DeviceInfoSet;
+#if !NT_API
+{    struct DeviceInfoSet *set = (struct DeviceInfoSet *)DeviceInfoSet;
     struct DeviceInfo *devInfo;
     BOOL ret = FALSE;
     HKEY RootKey;
@@ -6576,6 +7145,13 @@ BOOL WINAPI SetupDiDeleteDevRegKey(
         RegCloseKey(RootKey);
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *		SetupDiRestartDevices (SETUPAPI.@)
@@ -6585,8 +7161,8 @@ WINAPI
 SetupDiRestartDevices(
     HDEVINFO DeviceInfoSet,
     PSP_DEVINFO_DATA DeviceInfoData)
-{
-    struct DeviceInfoSet *set = (struct DeviceInfoSet *)DeviceInfoSet;
+#if !NT_API
+{    struct DeviceInfoSet *set = (struct DeviceInfoSet *)DeviceInfoSet;
     struct DeviceInfo *devInfo;
     CONFIGRET cr;
 
@@ -6621,5 +7197,12 @@ SetupDiRestartDevices(
 
     return TRUE;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /* EOF */

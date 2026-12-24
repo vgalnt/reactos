@@ -32,6 +32,8 @@
 
 /* TYPES *********************************************************************/
 
+#if !NT_API
+
 HINSTANCE hInstance = NULL;
 OSVERSIONINFOEXW OsVersionInfo;
 
@@ -65,7 +67,12 @@ typedef struct {
   WCHAR most_recent_target[MAX_PATH];
 } SC_HSC_W, *PSC_HSC_W;
 
+#else
+#endif
+
 /* FUNCTIONS *****************************************************************/
+
+#if !NT_API
 
 static BOOL LoadCABINETDll(void)
 {
@@ -508,13 +515,16 @@ static INT_PTR CDECL sc_FNNOTIFY_W(FDINOTIFICATIONTYPE fdint, PFDINOTIFICATION p
   }
 }
 
+#else
+#endif
+
 /***********************************************************************
  *		SetupIterateCabinetA (SETUPAPI.@)
  */
 BOOL WINAPI SetupIterateCabinetA(PCSTR CabinetFile, DWORD Reserved,
                                  PSP_FILE_CALLBACK_A MsgHandler, PVOID Context)
+#if !NT_API
 {
-
   SC_HSC_A my_hsc;
   ERF erf;
   CHAR pszCabinet[MAX_PATH], pszCabPath[MAX_PATH], *p = NULL;
@@ -571,14 +581,21 @@ BOOL WINAPI SetupIterateCabinetA(PCSTR CabinetFile, DWORD Reserved,
   sc_FDIDestroy(my_hsc.hfdi);
   return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *		SetupIterateCabinetW (SETUPAPI.@)
  */
 BOOL WINAPI SetupIterateCabinetW(PCWSTR CabinetFile, DWORD Reserved,
                                  PSP_FILE_CALLBACK_W MsgHandler, PVOID Context)
-{
-  CHAR pszCabinet[MAX_PATH], pszCabPath[MAX_PATH];
+#if !NT_API
+{  CHAR pszCabinet[MAX_PATH], pszCabPath[MAX_PATH];
   UINT len;
   SC_HSC_W my_hsc;
   ERF erf;
@@ -635,6 +652,13 @@ BOOL WINAPI SetupIterateCabinetW(PCWSTR CabinetFile, DWORD Reserved,
   sc_FDIDestroy(my_hsc.hfdi);
   return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  * DllMain
@@ -650,8 +674,8 @@ BOOL WINAPI SetupIterateCabinetW(PCWSTR CabinetFile, DWORD Reserved,
  */
 
 BOOL WINAPI DllMain(HINSTANCE hinstDLL, DWORD fdwReason, LPVOID lpvReserved)
-{
-    switch (fdwReason) {
+#if !NT_API
+{    switch (fdwReason) {
     case DLL_PROCESS_ATTACH:
         DisableThreadLibraryCalls(hinstDLL);
         OsVersionInfo.dwOSVersionInfoSize = sizeof(OsVersionInfo);
@@ -668,5 +692,12 @@ BOOL WINAPI DllMain(HINSTANCE hinstDLL, DWORD fdwReason, LPVOID lpvReserved)
 
     return TRUE;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /* EOF */

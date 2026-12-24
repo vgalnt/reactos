@@ -24,10 +24,17 @@
 
 /* TYPES *********************************************************************/
 
+#if !NT_API
+
 static RPC_BINDING_HANDLE LocalBindingHandle = NULL;
 static HSTRING_TABLE LocalStringTable = NULL;
 
+#else
+#endif
+
 /* FUNCTIONS *****************************************************************/
+
+#if !NT_API
 
 RPC_STATUS
 PnpBindRpc(LPCWSTR pszMachine,
@@ -108,6 +115,9 @@ PnpUnbindLocalBindingHandle(VOID)
     LocalStringTable = NULL;
     return PnpUnbindRpc(&LocalBindingHandle);
 }
+
+#else
+#endif
 
 void __RPC_FAR * __RPC_USER
 midl_user_allocate(SIZE_T len)

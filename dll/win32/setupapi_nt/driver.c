@@ -24,6 +24,8 @@
 
 /* TYPES *********************************************************************/
 
+#if !NT_API
+
 /* Unicode constants */
 static const WCHAR BackSlash[] = {'\\',0};
 static const WCHAR ClassGUID[]  = {'C','l','a','s','s','G','U','I','D',0};
@@ -35,7 +37,12 @@ static const WCHAR INF_MANUFACTURER[]  = {'M','a','n','u','f','a','c','t','u','r
 static const WCHAR INF_PROVIDER[]  = {'P','r','o','v','i','d','e','r',0};
 static const WCHAR INF_DRIVER_VER[]  = {'D','r','i','v','e','r','V','e','r',0};
 
+#else
+#endif
+
 /* FUNCTIONS *****************************************************************/
+
+#if !NT_API
 
 /***********************************************************************
  *		struct InfFileDetails management
@@ -716,6 +723,9 @@ RegGetValueW( HKEY hKey, LPCWSTR pszSubKey, LPCWSTR pszValue,
 }
 #endif /* End of code copied from advapi32/reg/reg.c */
 
+#else
+#endif
+
 /***********************************************************************
  *		SetupDiBuildDriverInfoList (SETUPAPI.@)
  */
@@ -724,8 +734,8 @@ SetupDiBuildDriverInfoList(
     IN HDEVINFO DeviceInfoSet,
     IN OUT PSP_DEVINFO_DATA DeviceInfoData OPTIONAL,
     IN DWORD DriverType)
-{
-    struct DeviceInfoSet *list;
+#if !NT_API
+{    struct DeviceInfoSet *list;
     SP_DEVINSTALL_PARAMS_W InstallParams;
     PVOID Buffer = NULL;
     struct InfFileDetails *currentInfFileDetails = NULL;
@@ -1205,6 +1215,13 @@ done:
     TRACE("Returning %d\n", ret);
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *		SetupDiDestroyDriverInfoList (SETUPAPI.@)
@@ -1214,8 +1231,8 @@ SetupDiDestroyDriverInfoList(
     IN HDEVINFO DeviceInfoSet,
     IN PSP_DEVINFO_DATA DeviceInfoData OPTIONAL,
     IN DWORD DriverType)
-{
-    struct DeviceInfoSet *list;
+#if !NT_API
+{    struct DeviceInfoSet *list;
     BOOL ret = FALSE;
 
     TRACE("%p %p 0x%lx\n", DeviceInfoSet, DeviceInfoData, DriverType);
@@ -1288,6 +1305,13 @@ done:
     TRACE("Returning %d\n", ret);
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *		SetupDiEnumDriverInfoA (SETUPAPI.@)
@@ -1299,8 +1323,8 @@ SetupDiEnumDriverInfoA(
     IN DWORD DriverType,
     IN DWORD MemberIndex,
     OUT PSP_DRVINFO_DATA_A DriverInfoData)
-{
-    SP_DRVINFO_DATA_V2_W driverInfoData2W;
+#if !NT_API
+{    SP_DRVINFO_DATA_V2_W driverInfoData2W;
     BOOL ret = FALSE;
 
     TRACE("%p %p 0x%lx %ld %p\n", DeviceInfoSet, DeviceInfoData,
@@ -1351,6 +1375,13 @@ SetupDiEnumDriverInfoA(
     TRACE("Returning %d\n", ret);
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *		SetupDiEnumDriverInfoW (SETUPAPI.@)
@@ -1362,8 +1393,8 @@ SetupDiEnumDriverInfoW(
     IN DWORD DriverType,
     IN DWORD MemberIndex,
     OUT PSP_DRVINFO_DATA_W DriverInfoData)
-{
-    PLIST_ENTRY ListHead;
+#if !NT_API
+{    PLIST_ENTRY ListHead;
     BOOL ret = FALSE;
 
     TRACE("%p %p 0x%lx %ld %p\n", DeviceInfoSet, DeviceInfoData,
@@ -1416,6 +1447,13 @@ SetupDiEnumDriverInfoW(
     TRACE("Returning %d\n", ret);
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *		SetupDiGetSelectedDriverA (SETUPAPI.@)
@@ -1425,8 +1463,8 @@ SetupDiGetSelectedDriverA(
     IN HDEVINFO DeviceInfoSet,
     IN PSP_DEVINFO_DATA DeviceInfoData OPTIONAL,
     OUT PSP_DRVINFO_DATA_A DriverInfoData)
-{
-    SP_DRVINFO_DATA_V2_W driverInfoData2W;
+#if !NT_API
+{    SP_DRVINFO_DATA_V2_W driverInfoData2W;
     BOOL ret = FALSE;
 
     if (DriverInfoData == NULL)
@@ -1475,6 +1513,13 @@ SetupDiGetSelectedDriverA(
 
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *		SetupDiGetSelectedDriverW (SETUPAPI.@)
@@ -1484,8 +1529,8 @@ SetupDiGetSelectedDriverW(
     IN HDEVINFO DeviceInfoSet,
     IN PSP_DEVINFO_DATA DeviceInfoData OPTIONAL,
     OUT PSP_DRVINFO_DATA_W DriverInfoData)
-{
-    BOOL ret = FALSE;
+#if !NT_API
+{    BOOL ret = FALSE;
 
     TRACE("%p %p %p\n", DeviceInfoSet, DeviceInfoData, DriverInfoData);
 
@@ -1524,6 +1569,13 @@ SetupDiGetSelectedDriverW(
     TRACE("Returning %d\n", ret);
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *		SetupDiSetSelectedDriverA (SETUPAPI.@)
@@ -1533,8 +1585,8 @@ SetupDiSetSelectedDriverA(
     IN HDEVINFO DeviceInfoSet,
     IN OUT PSP_DEVINFO_DATA DeviceInfoData OPTIONAL,
     IN OUT PSP_DRVINFO_DATA_A DriverInfoData OPTIONAL)
-{
-    SP_DRVINFO_DATA_V1_W DriverInfoDataW;
+#if !NT_API
+{    SP_DRVINFO_DATA_V1_W DriverInfoDataW;
     PSP_DRVINFO_DATA_W pDriverInfoDataW = NULL;
     BOOL ret = FALSE;
 
@@ -1586,6 +1638,13 @@ SetupDiSetSelectedDriverA(
 
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *		SetupDiSetSelectedDriverW (SETUPAPI.@)
@@ -1595,8 +1654,8 @@ SetupDiSetSelectedDriverW(
     IN HDEVINFO DeviceInfoSet,
     IN OUT PSP_DEVINFO_DATA DeviceInfoData OPTIONAL,
     IN OUT PSP_DRVINFO_DATA_W DriverInfoData OPTIONAL)
-{
-    BOOL ret = FALSE;
+#if !NT_API
+{    BOOL ret = FALSE;
 
     TRACE("%p %p %p\n", DeviceInfoSet, DeviceInfoData, DriverInfoData);
 
@@ -1673,6 +1732,13 @@ SetupDiSetSelectedDriverW(
     TRACE("Returning %d\n", ret);
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *		SetupDiGetDriverInfoDetailA (SETUPAPI.@)
@@ -1685,8 +1751,8 @@ SetupDiGetDriverInfoDetailA(
     IN OUT PSP_DRVINFO_DETAIL_DATA_A DriverInfoDetailData OPTIONAL,
     IN DWORD DriverInfoDetailDataSize,
     OUT PDWORD RequiredSize OPTIONAL)
-{
-    SP_DRVINFO_DATA_V2_W DriverInfoDataW;
+#if !NT_API
+{    SP_DRVINFO_DATA_V2_W DriverInfoDataW;
     PSP_DRVINFO_DETAIL_DATA_W DriverInfoDetailDataW = NULL;
     DWORD BufSize = 0;
     DWORD HardwareIDLen = 0;
@@ -1874,6 +1940,13 @@ Cleanup:
 
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *		SetupDiGetDriverInfoDetailW (SETUPAPI.@)
@@ -1886,8 +1959,8 @@ SetupDiGetDriverInfoDetailW(
     IN OUT PSP_DRVINFO_DETAIL_DATA_W DriverInfoDetailData OPTIONAL,
     IN DWORD DriverInfoDetailDataSize,
     OUT PDWORD RequiredSize OPTIONAL)
-{
-    BOOL ret = FALSE;
+#if !NT_API
+{    BOOL ret = FALSE;
 
     TRACE("%p %p %p %p %lu %p\n", DeviceInfoSet, DeviceInfoData,
         DriverInfoData, DriverInfoDetailData,
@@ -2001,6 +2074,13 @@ done:
     TRACE("Returning %d\n", ret);
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *		SetupDiGetDriverInstallParamsW (SETUPAPI.@)
@@ -2011,8 +2091,8 @@ SetupDiGetDriverInstallParamsW(
     IN PSP_DEVINFO_DATA DeviceInfoData OPTIONAL,
     IN PSP_DRVINFO_DATA_W DriverInfoData,
     OUT PSP_DRVINSTALL_PARAMS DriverInstallParams)
-{
-    BOOL ret = FALSE;
+#if !NT_API
+{    BOOL ret = FALSE;
 
     TRACE("%p %p %p %p\n", DeviceInfoSet, DeviceInfoData, DriverInfoData, DriverInstallParams);
 
@@ -2053,6 +2133,13 @@ SetupDiGetDriverInstallParamsW(
     TRACE("Returning %d\n", ret);
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *		SetupDiSelectBestCompatDrv (SETUPAPI.@)
@@ -2061,8 +2148,8 @@ BOOL WINAPI
 SetupDiSelectBestCompatDrv(
     IN HDEVINFO DeviceInfoSet,
     IN OUT PSP_DEVINFO_DATA DeviceInfoData OPTIONAL)
-{
-    SP_DRVINFO_DATA_W drvInfoData;
+#if !NT_API
+{    SP_DRVINFO_DATA_W drvInfoData;
     BOOL ret;
 
     TRACE("%p %p\n", DeviceInfoSet, DeviceInfoData);
@@ -2089,6 +2176,13 @@ SetupDiSelectBestCompatDrv(
     TRACE("Returning %d\n", ret);
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *		SetupDiInstallDriverFiles (SETUPAPI.@)
@@ -2097,8 +2191,8 @@ BOOL WINAPI
 SetupDiInstallDriverFiles(
     IN HDEVINFO DeviceInfoSet,
     IN PSP_DEVINFO_DATA DeviceInfoData)
-{
-    BOOL ret = FALSE;
+#if !NT_API
+{    BOOL ret = FALSE;
 
     TRACE("%p %p\n", DeviceInfoSet, DeviceInfoData);
 
@@ -2188,5 +2282,12 @@ done:
     TRACE("Returning %d\n", ret);
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /* EOF */

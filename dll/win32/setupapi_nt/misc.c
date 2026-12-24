@@ -27,6 +27,8 @@
 
 /* TYPES *********************************************************************/
 
+#if !NT_API
+
 /* Unicode constants */
 static const WCHAR BackSlash[] = {'\\',0};
 static const WCHAR TranslationRegKey[] = {'\\','V','e','r','F','i','l','e','I','n','f','o','\\','T','r','a','n','s','l','a','t','i','o','n',0};
@@ -42,6 +44,9 @@ static CRITICAL_SECTION_DEBUG critsect_debug =
     0, 0, { (DWORD_PTR)(__FILE__ ": setupapi_cs") }
 };
 static CRITICAL_SECTION setupapi_cs = { &critsect_debug, -1, 0, 0, 0, 0 };
+
+#else
+#endif
 
 /* FUNCTIONS *****************************************************************/
 
@@ -131,10 +136,16 @@ FreeFunctionPointer(
  *     None
  */
 VOID WINAPI MyFree(LPVOID lpMem)
-{
-    TRACE("%p\n", lpMem);
+#if !NT_API
+{    TRACE("%p\n", lpMem);
     HeapFree(GetProcessHeap(), 0, lpMem);
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+}
+#endif
 
 /**************************************************************************
  * MyMalloc [SETUPAPI.@]
@@ -149,10 +160,17 @@ VOID WINAPI MyFree(LPVOID lpMem)
  *     Failure: NULL
  */
 LPVOID WINAPI MyMalloc(DWORD dwSize)
-{
-    TRACE("%lu\n", dwSize);
+#if !NT_API
+{    TRACE("%lu\n", dwSize);
     return HeapAlloc(GetProcessHeap(), 0, dwSize);
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /**************************************************************************
  * MyRealloc [SETUPAPI.@]
@@ -173,14 +191,21 @@ LPVOID WINAPI MyMalloc(DWORD dwSize)
  *     block like MyMalloc.
  */
 LPVOID WINAPI MyRealloc(LPVOID lpSrc, DWORD dwSize)
-{
-    TRACE("%p %lu\n", lpSrc, dwSize);
+#if !NT_API
+{    TRACE("%p %lu\n", lpSrc, dwSize);
 
     if (lpSrc == NULL)
         return HeapAlloc(GetProcessHeap(), 0, dwSize);
 
     return HeapReAlloc(GetProcessHeap(), 0, lpSrc, dwSize);
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /**************************************************************************
  * pSetupDuplicateString [SETUPAPI.@]
@@ -198,8 +223,8 @@ LPVOID WINAPI MyRealloc(LPVOID lpSrc, DWORD dwSize)
  *     Call MyFree() to release the duplicated string.
  */
 LPWSTR WINAPI pSetupDuplicateString(LPCWSTR lpSrc)
-{
-    LPWSTR lpDst;
+#if !NT_API
+{    LPWSTR lpDst;
 
     TRACE("%s\n", debugstr_w(lpSrc));
 
@@ -211,6 +236,13 @@ LPWSTR WINAPI pSetupDuplicateString(LPCWSTR lpSrc)
 
     return lpDst;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /**************************************************************************
  * QueryRegistryValue [SETUPAPI.@]
@@ -237,8 +269,8 @@ LONG WINAPI QueryRegistryValue(HKEY hKey,
                                LPBYTE  *lpData,
                                LPDWORD lpType,
                                LPDWORD lpcbData)
-{
-    LONG lError;
+#if !NT_API
+{    LONG lError;
 
     TRACE("%p %s %p %p %p\n",
           hKey, debugstr_w(lpValueName), lpData, lpType, lpcbData);
@@ -261,6 +293,13 @@ LONG WINAPI QueryRegistryValue(HKEY hKey,
 
     return lError;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /**************************************************************************
  * pSetupMultiByteToUnicode [SETUPAPI.@]
@@ -279,8 +318,8 @@ LONG WINAPI QueryRegistryValue(HKEY hKey,
  *     Use MyFree to release the returned Unicode string.
  */
 LPWSTR WINAPI pSetupMultiByteToUnicode(LPCSTR lpMultiByteStr, UINT uCodePage)
-{
-    LPWSTR lpUnicodeStr;
+#if !NT_API
+{    LPWSTR lpUnicodeStr;
     int nLength;
 
     TRACE("%s %d\n", debugstr_a(lpMultiByteStr), uCodePage);
@@ -306,6 +345,13 @@ LPWSTR WINAPI pSetupMultiByteToUnicode(LPCSTR lpMultiByteStr, UINT uCodePage)
 
     return lpUnicodeStr;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /**************************************************************************
  * pSetupUnicodeToMultiByte [SETUPAPI.@]
@@ -324,8 +370,8 @@ LPWSTR WINAPI pSetupMultiByteToUnicode(LPCSTR lpMultiByteStr, UINT uCodePage)
  *     Use MyFree to release the returned multi-byte string.
  */
 LPSTR WINAPI pSetupUnicodeToMultiByte(LPCWSTR lpUnicodeStr, UINT uCodePage)
-{
-    LPSTR lpMultiByteStr;
+#if !NT_API
+{    LPSTR lpMultiByteStr;
     int nLength;
 
     TRACE("%s %d\n", debugstr_w(lpUnicodeStr), uCodePage);
@@ -348,6 +394,13 @@ LPSTR WINAPI pSetupUnicodeToMultiByte(LPCWSTR lpUnicodeStr, UINT uCodePage)
 
     return lpMultiByteStr;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /**************************************************************************
  * DoesUserHavePrivilege [SETUPAPI.@]
@@ -362,8 +415,8 @@ LPSTR WINAPI pSetupUnicodeToMultiByte(LPCWSTR lpUnicodeStr, UINT uCodePage)
  *     Failure: FALSE
  */
 BOOL WINAPI DoesUserHavePrivilege(LPCWSTR lpPrivilegeName)
-{
-    HANDLE hToken;
+#if !NT_API
+{    HANDLE hToken;
     DWORD dwSize;
     PTOKEN_PRIVILEGES lpPrivileges;
     LUID PrivilegeLuid;
@@ -419,6 +472,13 @@ BOOL WINAPI DoesUserHavePrivilege(LPCWSTR lpPrivilegeName)
 
     return bResult;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /**************************************************************************
  * pSetupEnablePrivilege [SETUPAPI.@]
@@ -435,8 +495,8 @@ BOOL WINAPI DoesUserHavePrivilege(LPCWSTR lpPrivilegeName)
  *     Failure: FALSE
  */
 BOOL WINAPI pSetupEnablePrivilege(LPCWSTR lpPrivilegeName, BOOL bEnable)
-{
-    TOKEN_PRIVILEGES Privileges;
+#if !NT_API
+{    TOKEN_PRIVILEGES Privileges;
     HANDLE hToken;
     BOOL bResult;
 
@@ -461,6 +521,13 @@ BOOL WINAPI pSetupEnablePrivilege(LPCWSTR lpPrivilegeName, BOOL bEnable)
 
     return bResult;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /**************************************************************************
  * DelayedMove [SETUPAPI.@]
@@ -476,10 +543,17 @@ BOOL WINAPI pSetupEnablePrivilege(LPCWSTR lpPrivilegeName, BOOL bEnable)
  *     Failure: FALSE
  */
 BOOL WINAPI DelayedMove(LPCWSTR lpExistingFileName, LPCWSTR lpNewFileName)
-{
-    return MoveFileExW(lpExistingFileName, lpNewFileName,
+#if !NT_API
+{    return MoveFileExW(lpExistingFileName, lpNewFileName,
                        MOVEFILE_REPLACE_EXISTING | MOVEFILE_DELAY_UNTIL_REBOOT);
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /**************************************************************************
  * FileExists [SETUPAPI.@]
@@ -495,8 +569,8 @@ BOOL WINAPI DelayedMove(LPCWSTR lpExistingFileName, LPCWSTR lpNewFileName)
  *     Failure: FALSE
  */
 BOOL WINAPI FileExists(LPCWSTR lpFileName, LPWIN32_FIND_DATAW lpFileFindData)
-{
-    WIN32_FIND_DATAW FindData;
+#if !NT_API
+{    WIN32_FIND_DATAW FindData;
     HANDLE hFind;
     UINT uErrorMode;
     DWORD dwError;
@@ -521,6 +595,13 @@ BOOL WINAPI FileExists(LPCWSTR lpFileName, LPWIN32_FIND_DATAW lpFileFindData)
 
     return TRUE;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /**************************************************************************
  * CaptureStringArg [SETUPAPI.@]
@@ -539,14 +620,21 @@ BOOL WINAPI FileExists(LPCWSTR lpFileName, LPWIN32_FIND_DATAW lpFileFindData)
  *     Call MyFree to release the captured UNICODE string.
  */
 DWORD WINAPI CaptureStringArg(LPCWSTR pSrc, LPWSTR *pDst)
-{
-    if (pDst == NULL)
+#if !NT_API
+{    if (pDst == NULL)
         return ERROR_INVALID_PARAMETER;
 
     *pDst = pSetupDuplicateString(pSrc);
 
     return ERROR_SUCCESS;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /**************************************************************************
  * pSetupCaptureAndConvertAnsiArg [SETUPAPI.@]
@@ -565,14 +653,21 @@ DWORD WINAPI CaptureStringArg(LPCWSTR pSrc, LPWSTR *pDst)
  *     Call MyFree to release the captured UNICODE string.
  */
 DWORD WINAPI pSetupCaptureAndConvertAnsiArg(LPCSTR pSrc, LPWSTR *pDst)
-{
-    if (pDst == NULL)
+#if !NT_API
+{    if (pDst == NULL)
         return ERROR_INVALID_PARAMETER;
 
     *pDst = pSetupMultiByteToUnicode(pSrc, CP_ACP);
 
     return ERROR_SUCCESS;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /**************************************************************************
  * pSetupOpenAndMapFileForRead [SETUPAPI.@]
@@ -598,8 +693,8 @@ DWORD WINAPI pSetupOpenAndMapFileForRead(LPCWSTR lpFileName,
                                          LPHANDLE lpFile,
                                          LPHANDLE lpMapping,
                                          LPVOID *lpBuffer)
-{
-    DWORD dwError;
+#if !NT_API
+{    DWORD dwError;
 
     TRACE("%s %p %p %p %p\n",
           debugstr_w(lpFileName), lpSize, lpFile, lpMapping, lpBuffer);
@@ -637,6 +732,13 @@ DWORD WINAPI pSetupOpenAndMapFileForRead(LPCWSTR lpFileName,
 
     return ERROR_SUCCESS;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /**************************************************************************
  * pSetupUnmapAndCloseFile [SETUPAPI.@]
@@ -653,8 +755,8 @@ DWORD WINAPI pSetupOpenAndMapFileForRead(LPCWSTR lpFileName,
  *     Failure: FALSE
  */
 BOOL WINAPI pSetupUnmapAndCloseFile(HANDLE hFile, HANDLE hMapping, LPVOID lpBuffer)
-{
-    TRACE("%p %p %p\n",
+#if !NT_API
+{    TRACE("%p %p %p\n",
           hFile, hMapping, lpBuffer);
 
     if (!UnmapViewOfFile(lpBuffer))
@@ -668,6 +770,13 @@ BOOL WINAPI pSetupUnmapAndCloseFile(HANDLE hFile, HANDLE hMapping, LPVOID lpBuff
 
     return TRUE;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /**************************************************************************
  * StampFileSecurity [SETUPAPI.@]
@@ -683,8 +792,8 @@ BOOL WINAPI pSetupUnmapAndCloseFile(HANDLE hFile, HANDLE hMapping, LPVOID lpBuff
  *     Failure: other
  */
 DWORD WINAPI StampFileSecurity(LPCWSTR lpFileName, PSECURITY_DESCRIPTOR pSecurityDescriptor)
-{
-    TRACE("%s %p\n", debugstr_w(lpFileName), pSecurityDescriptor);
+#if !NT_API
+{    TRACE("%s %p\n", debugstr_w(lpFileName), pSecurityDescriptor);
 
     if (!SetFileSecurityW(lpFileName, OWNER_SECURITY_INFORMATION |
                           GROUP_SECURITY_INFORMATION | DACL_SECURITY_INFORMATION,
@@ -693,6 +802,13 @@ DWORD WINAPI StampFileSecurity(LPCWSTR lpFileName, PSECURITY_DESCRIPTOR pSecurit
 
     return ERROR_SUCCESS;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /**************************************************************************
  * TakeOwnershipOfFile [SETUPAPI.@]
@@ -707,8 +823,8 @@ DWORD WINAPI StampFileSecurity(LPCWSTR lpFileName, PSECURITY_DESCRIPTOR pSecurit
  *     Failure: other
  */
 DWORD WINAPI TakeOwnershipOfFile(LPCWSTR lpFileName)
-{
-    SECURITY_DESCRIPTOR SecDesc;
+#if !NT_API
+{    SECURITY_DESCRIPTOR SecDesc;
     HANDLE hToken = NULL;
     PTOKEN_OWNER pOwner = NULL;
     DWORD dwError;
@@ -766,6 +882,13 @@ fail:;
 
     return dwError;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /**************************************************************************
  * RetreiveFileSecurity [SETUPAPI.@]
@@ -781,8 +904,8 @@ fail:;
  */
 DWORD WINAPI RetreiveFileSecurity(LPCWSTR lpFileName,
                                   PSECURITY_DESCRIPTOR *pSecurityDescriptor)
-{
-    PSECURITY_DESCRIPTOR SecDesc;
+#if !NT_API
+{    PSECURITY_DESCRIPTOR SecDesc;
     DWORD dwSize = 0x100;
     DWORD dwError;
 
@@ -824,6 +947,13 @@ DWORD WINAPI RetreiveFileSecurity(LPCWSTR lpFileName,
 
     return dwError;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /*
  * See: https://msdn.microsoft.com/en-us/library/bb432397(v=vs.85).aspx
@@ -835,41 +965,67 @@ DWORD GlobalSetupFlags = 0;
  *		pSetupGetGlobalFlags  (SETUPAPI.@)
  */
 DWORD WINAPI pSetupGetGlobalFlags(void)
-{
-    return GlobalSetupFlags;
+#if !NT_API
+{    return GlobalSetupFlags;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *		pSetupModifyGlobalFlags  (SETUPAPI.@)
  */
 void WINAPI pSetupModifyGlobalFlags( DWORD mask, DWORD flags )
-{
-    FIXME( "stub\n" );
+#if !NT_API
+{    FIXME( "stub\n" );
     GlobalSetupFlags = (GlobalSetupFlags & ~mask) | (flags & mask);
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+}
+#endif
 
 /***********************************************************************
  *		pSetupSetGlobalFlags  (SETUPAPI.@)
  */
 void WINAPI pSetupSetGlobalFlags( DWORD flags )
-{
-    pSetupModifyGlobalFlags(0xFFFFFFFF, flags);
+#if !NT_API
+{    pSetupModifyGlobalFlags(0xFFFFFFFF, flags);
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+}
+#endif
 
 /***********************************************************************
  *		SetupGetNonInteractiveMode  (SETUPAPI.@)
  */
 BOOL WINAPI SetupGetNonInteractiveMode(VOID)
-{
-    return (GlobalSetupFlags & PSPGF_NONINTERACTIVE);
+#if !NT_API
+{    return (GlobalSetupFlags & PSPGF_NONINTERACTIVE);
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *		SetupSetNonInteractiveMode  (SETUPAPI.@)
  */
 BOOL WINAPI SetupSetNonInteractiveMode(BOOL NonInteractiveFlag)
-{
-    BOOL OldValue;
+#if !NT_API
+{    BOOL OldValue;
 
     OldValue = (GlobalSetupFlags & PSPGF_NONINTERACTIVE);
     pSetupModifyGlobalFlags(PSPGF_NONINTERACTIVE,
@@ -877,6 +1033,13 @@ BOOL WINAPI SetupSetNonInteractiveMode(BOOL NonInteractiveFlag)
 
     return OldValue;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *              AssertFail  (SETUPAPI.@)
@@ -890,8 +1053,8 @@ BOOL WINAPI SetupSetNonInteractiveMode(BOOL NonInteractiveFlag)
  *
  */
 VOID WINAPI AssertFail(LPSTR lpFile, UINT uLine, LPSTR lpMessage)
-{
-    CHAR szModule[MAX_PATH];
+#if !NT_API
+{    CHAR szModule[MAX_PATH];
     CHAR szBuffer[2048];
     LPSTR lpName;
 //    LPSTR lpBuffer;
@@ -913,6 +1076,12 @@ VOID WINAPI AssertFail(LPSTR lpFile, UINT uLine, LPSTR lpMessage)
                     MB_TASKMODAL | MB_ICONERROR | MB_YESNO) == IDYES)
         DebugBreak();
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+}
+#endif
 
 /**************************************************************************
  * GetSetFileTimestamp [SETUPAPI.@]
@@ -936,8 +1105,8 @@ DWORD WINAPI GetSetFileTimestamp(LPCWSTR lpFileName,
                                  LPFILETIME lpLastAccessTime,
                                  LPFILETIME lpLastWriteTime,
                                  BOOLEAN bSetFileTime)
-{
-    HANDLE hFile;
+#if !NT_API
+{    HANDLE hFile;
     BOOLEAN bRet;
     DWORD dwError = ERROR_SUCCESS;
 
@@ -967,6 +1136,13 @@ DWORD WINAPI GetSetFileTimestamp(LPCWSTR lpFileName,
 
      return dwError;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /**************************************************************************
  * pSetupGetFileTitle [SETUPAPI.@]
@@ -981,8 +1157,8 @@ DWORD WINAPI GetSetFileTimestamp(LPCWSTR lpFileName,
  */
 LPWSTR WINAPI
 pSetupGetFileTitle(LPCWSTR lpFileName)
-{
-    LPWSTR ptr;
+#if !NT_API
+{    LPWSTR ptr;
     LPWSTR ret;
     WCHAR c;
 
@@ -1004,6 +1180,13 @@ pSetupGetFileTitle(LPCWSTR lpFileName)
 
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /**************************************************************************
  * pSetupConcatenatePaths [SETUPAPI.@]
@@ -1025,8 +1208,8 @@ pSetupConcatenatePaths(LPWSTR lpPath,
                        LPCWSTR lpAppend,
                        DWORD dwBufferSize,
                        LPDWORD lpRequiredSize)
-{
-    DWORD dwPathSize;
+#if !NT_API
+{    DWORD dwPathSize;
     DWORD dwAppendSize;
     DWORD dwTotalSize;
     BOOL bBackslash = FALSE;
@@ -1075,6 +1258,13 @@ pSetupConcatenatePaths(LPWSTR lpPath,
 
     return (dwBufferSize >= dwTotalSize);
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /**************************************************************************
  * pSetupCenterWindowRelativeToParent [SETUPAPI.@]
@@ -1089,8 +1279,8 @@ pSetupConcatenatePaths(LPWSTR lpPath,
  */
 VOID WINAPI
 pSetupCenterWindowRelativeToParent(HWND hwnd)
-{
-    HWND hwndOwner;
+#if !NT_API
+{    HWND hwndOwner;
     POINT ptOrigin;
     RECT rcWindow;
     RECT rcOwner;
@@ -1120,6 +1310,12 @@ pSetupCenterWindowRelativeToParent(HWND hwnd)
 
     MoveWindow(hwnd, posX, posY, nWindowWidth, nWindowHeight, 0);
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+}
+#endif
 
 /**************************************************************************
  * pSetupGetVersionInfoFromImage [SETUPAPI.@]
@@ -1140,8 +1336,8 @@ BOOL WINAPI
 pSetupGetVersionInfoFromImage(LPWSTR lpFileName,
                               PULARGE_INTEGER lpFileVersion,
                               LPWORD lpVersionVarSize)
-{
-    DWORD dwHandle;
+#if !NT_API
+{    DWORD dwHandle;
     DWORD dwSize;
     LPVOID lpInfo;
     UINT uSize;
@@ -1189,13 +1385,20 @@ pSetupGetVersionInfoFromImage(LPWSTR lpFileName,
 
     return TRUE;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *      SetupUninstallOEMInfW  (SETUPAPI.@)
  */
 BOOL WINAPI SetupUninstallOEMInfW( PCWSTR inf_file, DWORD flags, PVOID reserved )
-{
-    static const WCHAR infW[] = {'\\','i','n','f','\\',0};
+#if !NT_API
+{    static const WCHAR infW[] = {'\\','i','n','f','\\',0};
     WCHAR target[MAX_PATH];
 
     TRACE("%s, 0x%08x, %p\n", debugstr_w(inf_file), flags, reserved);
@@ -1218,13 +1421,20 @@ BOOL WINAPI SetupUninstallOEMInfW( PCWSTR inf_file, DWORD flags, PVOID reserved 
 
     return TRUE;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *      SetupUninstallOEMInfA  (SETUPAPI.@)
  */
 BOOL WINAPI SetupUninstallOEMInfA( PCSTR inf_file, DWORD flags, PVOID reserved )
-{
-    BOOL ret;
+#if !NT_API
+{    BOOL ret;
     WCHAR *inf_fileW = NULL;
 
     TRACE("%s, 0x%08x, %p\n", debugstr_a(inf_file), flags, reserved);
@@ -1234,22 +1444,36 @@ BOOL WINAPI SetupUninstallOEMInfA( PCSTR inf_file, DWORD flags, PVOID reserved )
     HeapFree( GetProcessHeap(), 0, inf_fileW );
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *      InstallCatalog  (SETUPAPI.@)
  */
 DWORD WINAPI InstallCatalog( LPCSTR catalog, LPCSTR basename, LPSTR fullname )
-{
-    FIXME("%s, %s, %p\n", debugstr_a(catalog), debugstr_a(basename), fullname);
+#if !NT_API
+{    FIXME("%s, %s, %p\n", debugstr_a(catalog), debugstr_a(basename), fullname);
     return 0;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *      pSetupInstallCatalog  (SETUPAPI.@)
  */
 DWORD WINAPI pSetupInstallCatalog( LPCWSTR catalog, LPCWSTR basename, LPWSTR fullname )
-{
-    HCATADMIN admin;
+#if !NT_API
+{    HCATADMIN admin;
     HCATINFO cat;
 
     TRACE ("%s, %s, %p\n", debugstr_w(catalog), debugstr_w(basename), fullname);
@@ -1271,10 +1495,18 @@ DWORD WINAPI pSetupInstallCatalog( LPCWSTR catalog, LPCWSTR basename, LPWSTR ful
 
     return NO_ERROR;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
+
+#if !NT_API
 
 static UINT detect_compression_type( LPCWSTR file )
-{
-    DWORD size;
+{    DWORD size;
     HANDLE handle;
     UINT type = FILE_COMPRESSION_NONE;
     static const BYTE LZ_MAGIC[] = { 0x53, 0x5a, 0x44, 0x44, 0x88, 0xf0, 0x27, 0x33 };
@@ -1302,8 +1534,7 @@ static UINT detect_compression_type( LPCWSTR file )
 }
 
 static BOOL get_file_size( LPCWSTR file, DWORD *size )
-{
-    HANDLE handle;
+{    HANDLE handle;
 
     handle = CreateFileW( file, GENERIC_READ, 0, NULL, OPEN_EXISTING, 0, NULL );
     if (handle == INVALID_HANDLE_VALUE)
@@ -1317,8 +1548,7 @@ static BOOL get_file_size( LPCWSTR file, DWORD *size )
 }
 
 static BOOL get_file_sizes_none( LPCWSTR source, DWORD *source_size, DWORD *target_size )
-{
-    DWORD size;
+{    DWORD size;
 
     if (!get_file_size( source, &size )) return FALSE;
     if (source_size) *source_size = size;
@@ -1327,8 +1557,7 @@ static BOOL get_file_sizes_none( LPCWSTR source, DWORD *source_size, DWORD *targ
 }
 
 static BOOL get_file_sizes_lz( LPCWSTR source, DWORD *source_size, DWORD *target_size )
-{
-    DWORD size;
+{    DWORD size;
     BOOL ret = TRUE;
 
     if (source_size)
@@ -1353,8 +1582,7 @@ static BOOL get_file_sizes_lz( LPCWSTR source, DWORD *source_size, DWORD *target
 }
 
 static UINT CALLBACK file_compression_info_callback( PVOID context, UINT notification, UINT_PTR param1, UINT_PTR param2 )
-{
-    DWORD *size = context;
+{    DWORD *size = context;
     FILE_IN_CABINET_INFO_W *info = (FILE_IN_CABINET_INFO_W *)param1;
 
     switch (notification)
@@ -1369,8 +1597,7 @@ static UINT CALLBACK file_compression_info_callback( PVOID context, UINT notific
 }
 
 static BOOL get_file_sizes_cab( LPCWSTR source, DWORD *source_size, DWORD *target_size )
-{
-    DWORD size;
+{    DWORD size;
     BOOL ret = TRUE;
 
     if (source_size)
@@ -1385,6 +1612,9 @@ static BOOL get_file_sizes_cab( LPCWSTR source, DWORD *source_size, DWORD *targe
     return ret;
 }
 
+#else
+#endif
+
 /***********************************************************************
  *      SetupGetFileCompressionInfoExA  (SETUPAPI.@)
  *
@@ -1392,8 +1622,8 @@ static BOOL get_file_sizes_cab( LPCWSTR source, DWORD *source_size, DWORD *targe
  */
 BOOL WINAPI SetupGetFileCompressionInfoExA( PCSTR source, PSTR name, DWORD len, PDWORD required,
                                             PDWORD source_size, PDWORD target_size, PUINT type )
-{
-    BOOL ret;
+#if !NT_API
+{    BOOL ret;
     WCHAR *nameW = NULL, *sourceW = NULL;
     DWORD nb_chars = 0;
     LPSTR nameA;
@@ -1432,6 +1662,13 @@ BOOL WINAPI SetupGetFileCompressionInfoExA( PCSTR source, PSTR name, DWORD len, 
 
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *      SetupGetFileCompressionInfoExW  (SETUPAPI.@)
@@ -1453,8 +1690,8 @@ BOOL WINAPI SetupGetFileCompressionInfoExA( PCSTR source, PSTR name, DWORD len, 
  */
 BOOL WINAPI SetupGetFileCompressionInfoExW( PCWSTR source, PWSTR name, DWORD len, PDWORD required,
                                             PDWORD source_size, PDWORD target_size, PUINT type )
-{
-    UINT comp;
+#if !NT_API
+{    UINT comp;
     BOOL ret = FALSE;
     DWORD source_len;
 
@@ -1485,6 +1722,13 @@ BOOL WINAPI SetupGetFileCompressionInfoExW( PCWSTR source, PWSTR name, DWORD len
     }
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *      SetupGetFileCompressionInfoA  (SETUPAPI.@)
@@ -1493,8 +1737,8 @@ BOOL WINAPI SetupGetFileCompressionInfoExW( PCWSTR source, PWSTR name, DWORD len
  */
 DWORD WINAPI SetupGetFileCompressionInfoA( PCSTR source, PSTR *name, PDWORD source_size,
                                            PDWORD target_size, PUINT type )
-{
-    BOOL ret;
+#if !NT_API
+{    BOOL ret;
     DWORD error, required;
     LPSTR actual_name;
 
@@ -1517,6 +1761,13 @@ DWORD WINAPI SetupGetFileCompressionInfoA( PCSTR source, PSTR *name, PDWORD sour
     *name = actual_name;
     return ERROR_SUCCESS;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *      SetupGetFileCompressionInfoW  (SETUPAPI.@)
@@ -1536,8 +1787,8 @@ DWORD WINAPI SetupGetFileCompressionInfoA( PCSTR source, PSTR *name, PDWORD sour
  */
 DWORD WINAPI SetupGetFileCompressionInfoW( PCWSTR source, PWSTR *name, PDWORD source_size,
                                            PDWORD target_size, PUINT type )
-{
-    BOOL ret;
+#if !NT_API
+{    BOOL ret;
     DWORD error, required;
     LPWSTR actual_name;
 
@@ -1560,10 +1811,18 @@ DWORD WINAPI SetupGetFileCompressionInfoW( PCWSTR source, PWSTR *name, PDWORD so
     *name = actual_name;
     return ERROR_SUCCESS;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
+
+#if !NT_API
 
 static DWORD decompress_file_lz( LPCWSTR source, LPCWSTR target )
-{
-    DWORD ret;
+{    DWORD ret;
     LONG error;
     INT src, dst;
     OFSTRUCT sof, dof;
@@ -1598,8 +1857,7 @@ struct callback_context
 };
 
 static UINT CALLBACK decompress_or_copy_callback( PVOID context, UINT notification, UINT_PTR param1, UINT_PTR param2 )
-{
-    struct callback_context *context_info = context;
+{    struct callback_context *context_info = context;
     FILE_IN_CABINET_INFO_W *info = (FILE_IN_CABINET_INFO_W *)param1;
 
     switch (notification)
@@ -1620,8 +1878,7 @@ static UINT CALLBACK decompress_or_copy_callback( PVOID context, UINT notificati
 }
 
 static DWORD decompress_file_cab( LPCWSTR source, LPCWSTR target )
-{
-    struct callback_context context = {0, target};
+{    struct callback_context context = {0, target};
     BOOL ret;
 
     ret = SetupIterateCabinetW( source, 0, decompress_or_copy_callback, &context );
@@ -1630,14 +1887,17 @@ static DWORD decompress_file_cab( LPCWSTR source, LPCWSTR target )
     else return GetLastError();
 }
 
+#else
+#endif
+
 /***********************************************************************
  *      SetupDecompressOrCopyFileA  (SETUPAPI.@)
  *
  * See SetupDecompressOrCopyFileW.
  */
 DWORD WINAPI SetupDecompressOrCopyFileA( PCSTR source, PCSTR target, PUINT type )
-{
-    DWORD ret = 0;
+#if !NT_API
+{    DWORD ret = 0;
     WCHAR *sourceW = NULL, *targetW = NULL;
 
     if (source && !(sourceW = pSetupMultiByteToUnicode( source, CP_ACP ))) return FALSE;
@@ -1654,6 +1914,13 @@ DWORD WINAPI SetupDecompressOrCopyFileA( PCSTR source, PCSTR target, PUINT type 
 
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *      SetupDecompressOrCopyFileW  (SETUPAPI.@)
@@ -1670,8 +1937,8 @@ DWORD WINAPI SetupDecompressOrCopyFileA( PCSTR source, PCSTR target, PUINT type 
  *  Failure: Win32 error code.
  */
 DWORD WINAPI SetupDecompressOrCopyFileW( PCWSTR source, PCWSTR target, PUINT type )
-{
-    UINT comp;
+#if !NT_API
+{    UINT comp;
     DWORD ret = ERROR_INVALID_PARAMETER;
 
     if (!source || !target) return ERROR_INVALID_PARAMETER;
@@ -1700,13 +1967,21 @@ DWORD WINAPI SetupDecompressOrCopyFileW( PCWSTR source, PCWSTR target, PUINT typ
     TRACE("%s -> %s %d\n", debugstr_w(source), debugstr_w(target), comp);
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
+
+#if !NT_API
 
 /*
  * implemented (used by pSetupGuidFromString)
  */
 static BOOL TrimGuidString(PCWSTR szString, LPWSTR szNewString)
-{
-    WCHAR szBuffer[39];
+{    WCHAR szBuffer[39];
     INT Index;
 
     if (wcslen(szString) == 38)
@@ -1725,14 +2000,17 @@ static BOOL TrimGuidString(PCWSTR szString, LPWSTR szNewString)
     return FALSE;
 }
 
+#else
+#endif
+
 /*
  * implemented
  */
 DWORD
 WINAPI
 pSetupGuidFromString(PCWSTR pString, LPGUID lpGUID)
-{
-    RPC_STATUS Status;
+#if !NT_API
+{    RPC_STATUS Status;
     WCHAR szBuffer[39];
 
     if (!TrimGuidString(pString, szBuffer))
@@ -1748,6 +2026,13 @@ pSetupGuidFromString(PCWSTR pString, LPGUID lpGUID)
 
     return NO_ERROR;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /*
  * implemented
@@ -1755,8 +2040,8 @@ pSetupGuidFromString(PCWSTR pString, LPGUID lpGUID)
 DWORD
 WINAPI
 pSetupStringFromGuid(LPGUID lpGUID, PWSTR pString, DWORD dwStringLen)
-{
-    RPC_STATUS Status;
+#if !NT_API
+{    RPC_STATUS Status;
     RPC_WSTR rpcBuffer;
     WCHAR szBuffer[39];
 
@@ -1780,6 +2065,13 @@ pSetupStringFromGuid(LPGUID lpGUID, PWSTR pString, DWORD dwStringLen)
     RpcStringFreeW(&rpcBuffer);
     return NO_ERROR;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /*
  * implemented
@@ -1787,9 +2079,16 @@ pSetupStringFromGuid(LPGUID lpGUID, PWSTR pString, DWORD dwStringLen)
 BOOL
 WINAPI
 pSetupIsGuidNull(LPGUID lpGUID)
-{
-    return IsEqualGUID(lpGUID, &GUID_NULL);
+#if !NT_API
+{    return IsEqualGUID(lpGUID, &GUID_NULL);
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /*
  * implemented
@@ -1797,8 +2096,8 @@ pSetupIsGuidNull(LPGUID lpGUID)
 BOOL
 WINAPI
 pSetupIsUserAdmin(VOID)
-{
-    SID_IDENTIFIER_AUTHORITY Authority = {SECURITY_NT_AUTHORITY};
+#if !NT_API
+{    SID_IDENTIFIER_AUTHORITY Authority = {SECURITY_NT_AUTHORITY};
     BOOL bResult = FALSE;
     PSID lpSid;
 
@@ -1818,13 +2117,20 @@ pSetupIsUserAdmin(VOID)
 
     return bResult;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *		SetupInitializeFileLogW(SETUPAPI.@)
  */
 HSPFILELOG WINAPI SetupInitializeFileLogW(LPCWSTR LogFileName, DWORD Flags)
-{
-    struct FileLog * Log;
+#if !NT_API
+{    struct FileLog * Log;
     HANDLE hLog;
     WCHAR Windir[MAX_PATH];
     DWORD ret;
@@ -1940,13 +2246,20 @@ HSPFILELOG WINAPI SetupInitializeFileLogW(LPCWSTR LogFileName, DWORD Flags)
 
     return (HSPFILELOG)Log;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *		SetupInitializeFileLogA(SETUPAPI.@)
  */
 HSPFILELOG WINAPI SetupInitializeFileLogA(LPCSTR LogFileName, DWORD Flags)
-{
-    HSPFILELOG hLog;
+#if !NT_API
+{    HSPFILELOG hLog;
     LPWSTR LogFileNameW = NULL;
 
     TRACE("%s, 0x%x\n",debugstr_a(LogFileName),Flags);
@@ -1972,13 +2285,20 @@ HSPFILELOG WINAPI SetupInitializeFileLogA(LPCSTR LogFileName, DWORD Flags)
 
     return hLog;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *		SetupTerminateFileLog(SETUPAPI.@)
  */
 BOOL WINAPI SetupTerminateFileLog(HANDLE FileLogHandle)
-{
-    struct FileLog * Log;
+#if !NT_API
+{    struct FileLog * Log;
 
     TRACE ("%p\n",FileLogHandle);
 
@@ -1992,13 +2312,20 @@ BOOL WINAPI SetupTerminateFileLog(HANDLE FileLogHandle)
 
     return TRUE;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *      SetupCloseLog(SETUPAPI.@)
  */
 void WINAPI SetupCloseLog(void)
-{
-    EnterCriticalSection(&setupapi_cs);
+#if !NT_API
+{    EnterCriticalSection(&setupapi_cs);
 
     CloseHandle(setupact);
     setupact = INVALID_HANDLE_VALUE;
@@ -2008,13 +2335,19 @@ void WINAPI SetupCloseLog(void)
 
     LeaveCriticalSection(&setupapi_cs);
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+}
+#endif
 
 /***********************************************************************
  *      SetupOpenLog(SETUPAPI.@)
  */
 BOOL WINAPI SetupOpenLog(BOOL reserved)
-{
-    WCHAR path[MAX_PATH];
+#if !NT_API
+{    WCHAR path[MAX_PATH];
 
     static const WCHAR setupactlog[] = {'\\','s','e','t','u','p','a','c','t','.','l','o','g',0};
     static const WCHAR setuperrlog[] = {'\\','s','e','t','u','p','e','r','r','.','l','o','g',0};
@@ -2059,13 +2392,20 @@ BOOL WINAPI SetupOpenLog(BOOL reserved)
 
     return TRUE;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *      SetupLogErrorA(SETUPAPI.@)
  */
 BOOL WINAPI SetupLogErrorA(LPCSTR message, LogSeverity severity)
-{
-    static const char null[] = "(null)";
+#if !NT_API
+{    static const char null[] = "(null)";
     BOOL ret;
     DWORD written;
     DWORD len;
@@ -2101,13 +2441,20 @@ done:
     LeaveCriticalSection(&setupapi_cs);
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *      SetupLogErrorW(SETUPAPI.@)
  */
 BOOL WINAPI SetupLogErrorW(LPCWSTR message, LogSeverity severity)
-{
-    LPSTR msg = NULL;
+#if !NT_API
+{    LPSTR msg = NULL;
     DWORD len;
     BOOL ret;
 
@@ -2131,5 +2478,12 @@ BOOL WINAPI SetupLogErrorW(LPCWSTR message, LogSeverity severity)
     HeapFree(GetProcessHeap(), 0, msg);
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /* EOF */

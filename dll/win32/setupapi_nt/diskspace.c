@@ -24,6 +24,8 @@
 
 /* TYPES *********************************************************************/
 
+#if !NT_API
+
 typedef struct {
     WCHAR   lpzName[20];
     LONGLONG dwFreeSpace;
@@ -35,14 +37,17 @@ typedef struct {
     DRIVE_ENTRY Drives[26];
 } DISKSPACELIST, *LPDISKSPACELIST;
 
+#else
+#endif
+
 /* FUNCTIONS *****************************************************************/
 
 /***********************************************************************
  *      SetupCreateDiskSpaceListW  (SETUPAPI.@)
  */
 HDSKSPC WINAPI SetupCreateDiskSpaceListW(PVOID Reserved1, DWORD Reserved2, UINT Flags)
-{
-    WCHAR drives[255];
+#if !NT_API
+{    WCHAR drives[255];
     DWORD rc;
     WCHAR *ptr;
     LPDISKSPACELIST list=NULL;
@@ -86,21 +91,35 @@ HDSKSPC WINAPI SetupCreateDiskSpaceListW(PVOID Reserved1, DWORD Reserved2, UINT 
     }
     return list;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *		SetupCreateDiskSpaceListA  (SETUPAPI.@)
  */
 HDSKSPC WINAPI SetupCreateDiskSpaceListA(PVOID Reserved1, DWORD Reserved2, UINT Flags)
-{
-    return SetupCreateDiskSpaceListW( Reserved1, Reserved2, Flags );
+#if !NT_API
+{    return SetupCreateDiskSpaceListW( Reserved1, Reserved2, Flags );
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *		SetupDuplicateDiskSpaceListW  (SETUPAPI.@)
  */
 HDSKSPC WINAPI SetupDuplicateDiskSpaceListW(HDSKSPC DiskSpace, PVOID Reserved1, DWORD Reserved2, UINT Flags)
-{
-    DISKSPACELIST *list_copy, *list_original = DiskSpace;
+#if !NT_API
+{    DISKSPACELIST *list_copy, *list_original = DiskSpace;
 
     if (Reserved1 || Reserved2 || Flags)
     {
@@ -125,14 +144,28 @@ HDSKSPC WINAPI SetupDuplicateDiskSpaceListW(HDSKSPC DiskSpace, PVOID Reserved1, 
 
     return list_copy;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *		SetupDuplicateDiskSpaceListA  (SETUPAPI.@)
  */
 HDSKSPC WINAPI SetupDuplicateDiskSpaceListA(HDSKSPC DiskSpace, PVOID Reserved1, DWORD Reserved2, UINT Flags)
-{
-    return SetupDuplicateDiskSpaceListW(DiskSpace, Reserved1, Reserved2, Flags);
+#if !NT_API
+{    return SetupDuplicateDiskSpaceListW(DiskSpace, Reserved1, Reserved2, Flags);
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *		SetupAddInstallSectionToDiskSpaceListA  (SETUPAPI.@)
@@ -140,10 +173,17 @@ HDSKSPC WINAPI SetupDuplicateDiskSpaceListA(HDSKSPC DiskSpace, PVOID Reserved1, 
 BOOL WINAPI SetupAddInstallSectionToDiskSpaceListA(HDSKSPC DiskSpace,
                         HINF InfHandle, HINF LayoutInfHandle,
                         LPCSTR SectionName, PVOID Reserved1, UINT Reserved2)
-{
-    FIXME ("Stub\n");
+#if !NT_API
+{    FIXME ("Stub\n");
     return TRUE;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
 *		SetupQuerySpaceRequiredOnDriveW  (SETUPAPI.@)
@@ -151,8 +191,8 @@ BOOL WINAPI SetupAddInstallSectionToDiskSpaceListA(HDSKSPC DiskSpace,
 BOOL WINAPI SetupQuerySpaceRequiredOnDriveW(HDSKSPC DiskSpace,
                         LPCWSTR DriveSpec, LONGLONG *SpaceRequired,
                         PVOID Reserved1, UINT Reserved2)
-{
-    WCHAR *driveW;
+#if !NT_API
+{    WCHAR *driveW;
     unsigned int i;
     LPDISKSPACELIST list = DiskSpace;
     BOOL rc = FALSE;
@@ -198,6 +238,13 @@ BOOL WINAPI SetupQuerySpaceRequiredOnDriveW(HDSKSPC DiskSpace,
     if (!rc) SetLastError(ERROR_INVALID_DRIVE);
     return rc;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
 *		SetupQuerySpaceRequiredOnDriveA  (SETUPAPI.@)
@@ -205,8 +252,8 @@ BOOL WINAPI SetupQuerySpaceRequiredOnDriveW(HDSKSPC DiskSpace,
 BOOL WINAPI SetupQuerySpaceRequiredOnDriveA(HDSKSPC DiskSpace,
                         LPCSTR DriveSpec, LONGLONG *SpaceRequired,
                         PVOID Reserved1, UINT Reserved2)
-{
-    DWORD len;
+#if !NT_API
+{    DWORD len;
     LPWSTR DriveSpecW;
     BOOL ret;
 
@@ -242,16 +289,30 @@ BOOL WINAPI SetupQuerySpaceRequiredOnDriveA(HDSKSPC DiskSpace,
 
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
 *		SetupDestroyDiskSpaceList  (SETUPAPI.@)
 */
 BOOL WINAPI SetupDestroyDiskSpaceList(HDSKSPC DiskSpace)
-{
-    LPDISKSPACELIST list = (LPDISKSPACELIST)DiskSpace;
+#if !NT_API
+{    LPDISKSPACELIST list = (LPDISKSPACELIST)DiskSpace;
     HeapFree(GetProcessHeap(),0,list);
     return TRUE;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
 *		SetupAddToDiskSpaceListA  (SETUPAPI.@)
@@ -259,11 +320,18 @@ BOOL WINAPI SetupDestroyDiskSpaceList(HDSKSPC DiskSpace)
 BOOL WINAPI SetupAddToDiskSpaceListA(HDSKSPC diskspace, PCSTR targetfile,
                                     LONGLONG filesize, UINT operation,
                                     PVOID reserved1, UINT reserved2)
-{
-    FIXME(": stub\n");
+#if !NT_API
+{    FIXME(": stub\n");
     SetLastError(ERROR_CALL_NOT_IMPLEMENTED);
     return FALSE;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
 *		SetupAddToDiskSpaceListW  (SETUPAPI.@)
@@ -271,10 +339,17 @@ BOOL WINAPI SetupAddToDiskSpaceListA(HDSKSPC diskspace, PCSTR targetfile,
 BOOL WINAPI SetupAddToDiskSpaceListW(HDSKSPC diskspace, PCWSTR targetfile,
                                     LONGLONG filesize, UINT operation,
                                     PVOID reserved1, UINT reserved2)
-{
-    FIXME(": stub\n");
+#if !NT_API
+{    FIXME(": stub\n");
     SetLastError(ERROR_CALL_NOT_IMPLEMENTED);
     return FALSE;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /* EOF */

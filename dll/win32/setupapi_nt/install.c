@@ -27,6 +27,8 @@
 
 /* TYPES *********************************************************************/
 
+#if !NT_API
+
 /* Unicode constants */
 static const WCHAR BackSlash[] = {'\\',0};
 static const WCHAR GroupOrderListKey[] = {'S','Y','S','T','E','M','\\','C','u','r','r','e','n','t','C','o','n','t','r','o','l','S','e','t','\\','C','o','n','t','r','o','l','\\','G','r','o','u','p','O','r','d','e','r','L','i','s','t',0};
@@ -128,7 +130,12 @@ static const WCHAR DotSecurity[]     = {'.','S','e','c','u','r','i','t','y',0};
 static const WCHAR WineFakeDlls[]    = {'W','i','n','e','F','a','k','e','D','l','l','s',0};
 #endif
 
+#else
+#endif
+
 /* FUNCTIONS *****************************************************************/
+
+#if !NT_API
 
 /***********************************************************************
  *            get_field_string
@@ -1193,13 +1200,16 @@ static BOOL iterate_section_fields( HINF hinf, PCWSTR section, PCWSTR key,
     return ret;
 }
 
+#else
+#endif
+
 /***********************************************************************
  *            SetupInstallFilesFromInfSectionA   (SETUPAPI.@)
  */
 BOOL WINAPI SetupInstallFilesFromInfSectionA( HINF hinf, HINF hlayout, HSPFILEQ queue,
                                               PCSTR section, PCSTR src_root, UINT flags )
-{
-    UNICODE_STRING sectionW;
+#if !NT_API
+{    UNICODE_STRING sectionW;
     BOOL ret = FALSE;
 
     if (!RtlCreateUnicodeStringFromAsciiz( &sectionW, section ))
@@ -1224,14 +1234,21 @@ BOOL WINAPI SetupInstallFilesFromInfSectionA( HINF hinf, HINF hlayout, HSPFILEQ 
     RtlFreeUnicodeString( &sectionW );
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *            SetupInstallFilesFromInfSectionW   (SETUPAPI.@)
  */
 BOOL WINAPI SetupInstallFilesFromInfSectionW( HINF hinf, HINF hlayout, HSPFILEQ queue,
                                               PCWSTR section, PCWSTR src_root, UINT flags )
-{
-    struct files_callback_info info;
+#if !NT_API
+{    struct files_callback_info info;
 
     info.queue      = queue;
     info.src_root   = src_root;
@@ -1239,6 +1256,13 @@ BOOL WINAPI SetupInstallFilesFromInfSectionW( HINF hinf, HINF hlayout, HSPFILEQ 
     info.layout     = hlayout;
     return iterate_section_fields( hinf, section, CopyFiles, copy_files_callback, &info );
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *            SetupInstallFromInfSectionA   (SETUPAPI.@)
@@ -1247,8 +1271,8 @@ BOOL WINAPI SetupInstallFromInfSectionA( HWND owner, HINF hinf, PCSTR section, U
                                          HKEY key_root, PCSTR src_root, UINT copy_flags,
                                          PSP_FILE_CALLBACK_A callback, PVOID context,
                                          HDEVINFO devinfo, PSP_DEVINFO_DATA devinfo_data )
-{
-    UNICODE_STRING sectionW, src_rootW;
+#if !NT_API
+{    UNICODE_STRING sectionW, src_rootW;
     struct callback_WtoA_context ctx;
     BOOL ret = FALSE;
 
@@ -1273,6 +1297,15 @@ BOOL WINAPI SetupInstallFromInfSectionA( HWND owner, HINF hinf, PCSTR section, U
     RtlFreeUnicodeString( &src_rootW );
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
+
+#if !NT_API
 
 /***********************************************************************
  *            include_callback
@@ -1280,8 +1313,7 @@ BOOL WINAPI SetupInstallFromInfSectionA( HWND owner, HINF hinf, PCSTR section, U
  * Called once for each Include entry in a given section.
  */
 static BOOL include_callback( HINF hinf, PCWSTR field, void *arg )
-{
-    return SetupOpenAppendInfFileW( field, hinf, NULL );
+{    return SetupOpenAppendInfFileW( field, hinf, NULL );
 }
 
 /***********************************************************************
@@ -1290,8 +1322,7 @@ static BOOL include_callback( HINF hinf, PCWSTR field, void *arg )
  * Called once for each Needs entry in a given section.
  */
 static BOOL needs_callback( HINF hinf, PCWSTR field, void *arg )
-{
-    struct needs_callback_info *info = arg;
+{    struct needs_callback_info *info = arg;
 
     switch (info->type)
     {
@@ -1308,6 +1339,9 @@ static BOOL needs_callback( HINF hinf, PCWSTR field, void *arg )
     }
 }
 
+#else
+#endif
+
 /***********************************************************************
  *            SetupInstallFromInfSectionW   (SETUPAPI.@)
  */
@@ -1315,8 +1349,8 @@ BOOL WINAPI SetupInstallFromInfSectionW( HWND owner, HINF hinf, PCWSTR section, 
                                          HKEY key_root, PCWSTR src_root, UINT copy_flags,
                                          PSP_FILE_CALLBACK_W callback, PVOID context,
                                          HDEVINFO devinfo, PSP_DEVINFO_DATA devinfo_data )
-{
-    struct needs_callback_info needs_info;
+#if !NT_API
+{    struct needs_callback_info needs_info;
 
     /* Parse 'Include' and 'Needs' directives */
     iterate_section_fields( hinf, section, Include, include_callback, NULL);
@@ -1441,6 +1475,13 @@ BOOL WINAPI SetupInstallFromInfSectionW( HWND owner, HINF hinf, PCWSTR section, 
 
     return TRUE;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *		InstallHinfSectionW  (SETUPAPI.@)
@@ -1449,8 +1490,8 @@ BOOL WINAPI SetupInstallFromInfSectionW( HWND owner, HINF hinf, PCWSTR section, 
  *   RUNDLL32.EXE SETUPAPI.DLL,InstallHinfSection <section> <mode> <path>
  */
 void WINAPI InstallHinfSectionW( HWND hwnd, HINSTANCE handle, LPCWSTR cmdline, INT show )
-{
-    BOOL ret = FALSE;
+#if !NT_API
+{    BOOL ret = FALSE;
     WCHAR *s, *path, section[MAX_PATH];
     void *callback_context = NULL;
     DWORD SectionNameLength;
@@ -1576,13 +1617,19 @@ cleanup:
     }
 #endif
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+}
+#endif
 
 /***********************************************************************
  *		InstallHinfSectionA  (SETUPAPI.@)
  */
 void WINAPI InstallHinfSectionA( HWND hwnd, HINSTANCE handle, LPCSTR cmdline, INT show )
-{
-    UNICODE_STRING cmdlineW;
+#if !NT_API
+{    UNICODE_STRING cmdlineW;
 
     if (RtlCreateUnicodeStringFromAsciiz( &cmdlineW, cmdline ))
     {
@@ -1590,31 +1637,51 @@ void WINAPI InstallHinfSectionA( HWND hwnd, HINSTANCE handle, LPCSTR cmdline, IN
         RtlFreeUnicodeString( &cmdlineW );
     }
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+}
+#endif
 
 /***********************************************************************
  *              SetupInstallServicesFromInfSectionW  (SETUPAPI.@)
  */
 BOOL WINAPI SetupInstallServicesFromInfSectionW( HINF Inf, PCWSTR SectionName, DWORD Flags)
-{
-    return SetupInstallServicesFromInfSectionExW( Inf, SectionName, Flags,
+#if !NT_API
+{    return SetupInstallServicesFromInfSectionExW( Inf, SectionName, Flags,
                                                   NULL, NULL, NULL, NULL );
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *              SetupInstallServicesFromInfSectionA  (SETUPAPI.@)
  */
 BOOL WINAPI SetupInstallServicesFromInfSectionA( HINF Inf, PCSTR SectionName, DWORD Flags)
-{
-    return SetupInstallServicesFromInfSectionExA( Inf, SectionName, Flags,
+#if !NT_API
+{    return SetupInstallServicesFromInfSectionExA( Inf, SectionName, Flags,
                                                   NULL, NULL, NULL, NULL );
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *		SetupInstallServicesFromInfSectionExA  (SETUPAPI.@)
  */
 BOOL WINAPI SetupInstallServicesFromInfSectionExA( HINF hinf, PCSTR sectionname, DWORD flags, HDEVINFO devinfo, PSP_DEVINFO_DATA devinfo_data, PVOID reserved1, PVOID reserved2 )
-{
-    UNICODE_STRING sectionnameW;
+#if !NT_API
+{    UNICODE_STRING sectionnameW;
     BOOL ret = FALSE;
 
     if (RtlCreateUnicodeStringFromAsciiz( &sectionnameW, sectionname ))
@@ -1627,10 +1694,18 @@ BOOL WINAPI SetupInstallServicesFromInfSectionExA( HINF hinf, PCSTR sectionname,
 
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
+
+#if !NT_API
 
 static BOOL GetLineText( HINF hinf, PCWSTR section_name, PCWSTR key_name, PWSTR *value)
-{
-    DWORD required;
+{    DWORD required;
     PWSTR buf = NULL;
 
     *value = NULL;
@@ -1657,8 +1732,7 @@ static BOOL GetLineText( HINF hinf, PCWSTR section_name, PCWSTR key_name, PWSTR 
 }
 
 static BOOL GetIntField( HINF hinf, PCWSTR section_name, PCWSTR key_name, INT *value)
-{
-    LPWSTR buffer, end;
+{    LPWSTR buffer, end;
     INT res;
 
     if (! GetLineText( hinf, section_name, key_name, &buffer ) )
@@ -1680,8 +1754,7 @@ static BOOL GetIntField( HINF hinf, PCWSTR section_name, PCWSTR key_name, INT *v
 }
 
 BOOL GetStringField( PINFCONTEXT context, DWORD index, PWSTR *value)
-{
-    DWORD RequiredSize;
+{    DWORD RequiredSize;
     BOOL ret;
 
     ret = SetupGetStringFieldW(
@@ -1717,8 +1790,7 @@ BOOL GetStringField( PINFCONTEXT context, DWORD index, PWSTR *value)
 static VOID FixupServiceBinaryPath(
     IN DWORD ServiceType,
     IN OUT LPWSTR *ServiceBinary)
-{
-    LPWSTR Buffer;
+{    LPWSTR Buffer;
     WCHAR ReactOSDir[MAX_PATH];
     DWORD RosDirLength, ServiceLength, Win32Length;
 
@@ -1762,8 +1834,7 @@ static BOOL InstallOneService(
     IN LPCWSTR ServiceSection,
     IN LPCWSTR ServiceName,
     IN UINT ServiceFlags)
-{
-    SC_HANDLE hSCManager = NULL;
+{    SC_HANDLE hSCManager = NULL;
     SC_HANDLE hService = NULL;
     LPDWORD GroupOrder = NULL;
     LPQUERY_SERVICE_CONFIGW ServiceConfig = NULL;
@@ -2053,12 +2124,15 @@ cleanup:
     return ret;
 }
 
+#else
+#endif
+
 /***********************************************************************
  *		SetupInstallServicesFromInfSectionExW  (SETUPAPI.@)
  */
 BOOL WINAPI SetupInstallServicesFromInfSectionExW( HINF hinf, PCWSTR sectionname, DWORD flags, HDEVINFO DeviceInfoSet, PSP_DEVINFO_DATA DeviceInfoData, PVOID reserved1, PVOID reserved2 )
-{
-    struct DeviceInfoSet *list = NULL;
+#if !NT_API
+{    struct DeviceInfoSet *list = NULL;
     BOOL ret = FALSE;
 
     TRACE("%p, %s, 0x%lx, %p, %p, %p, %p\n", hinf, debugstr_w(sectionname),
@@ -2169,6 +2243,13 @@ done:
     TRACE("Returning %d\n", ret);
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /***********************************************************************
  *		SetupCopyOEMInfA  (SETUPAPI.@)
@@ -2182,8 +2263,8 @@ BOOL WINAPI SetupCopyOEMInfA(
         IN DWORD DestinationInfFileNameSize,
         OUT PDWORD RequiredSize OPTIONAL,
         OUT PSTR* DestinationInfFileNameComponent OPTIONAL)
-{
-    PWSTR SourceInfFileNameW = NULL;
+#if !NT_API
+{    PWSTR SourceInfFileNameW = NULL;
     PWSTR OEMSourceMediaLocationW = NULL;
     PWSTR DestinationInfFileNameW = NULL;
     PWSTR DestinationInfFileNameComponentW = NULL;
@@ -2255,10 +2336,18 @@ cleanup:
     if (ret) SetLastError(ERROR_SUCCESS);
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
+
+#if !NT_API
 
 static int compare_files( HANDLE file1, HANDLE file2 )
-{
-    char buffer1[2048];
+{    char buffer1[2048];
     char buffer2[2048];
     DWORD size1;
     DWORD size2;
@@ -2279,6 +2368,9 @@ static int compare_files( HANDLE file1, HANDLE file2 )
     return 0;
 }
 
+#else
+#endif
+
 /***********************************************************************
  *		SetupCopyOEMInfW  (SETUPAPI.@)
  */
@@ -2291,8 +2383,8 @@ BOOL WINAPI SetupCopyOEMInfW(
         IN DWORD DestinationInfFileNameSize,
         OUT PDWORD RequiredSize OPTIONAL,
         OUT PWSTR* DestinationInfFileNameComponent OPTIONAL)
-{
-    BOOL ret = FALSE;
+#if !NT_API
+{    BOOL ret = FALSE;
 
     TRACE("%s %s 0x%lx 0x%lx %p 0%lu %p %p\n",
         debugstr_w(SourceInfFileName), debugstr_w(OEMSourceMediaLocation), OEMSourceMediaType,
@@ -2542,5 +2634,12 @@ cleanup:
     if (ret) SetLastError(ERROR_SUCCESS);
     return ret;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /* EOF */

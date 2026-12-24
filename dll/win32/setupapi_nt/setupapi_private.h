@@ -64,6 +64,10 @@ WINE_DEFAULT_DEBUG_CHANNEL(setupapi);
 
 /* TYPES *********************************************************************/
 
+#define NT_API    1 // Enabling maximum compatibility NT 5.1
+
+#if !NT_API
+
 #define SETUP_DEVICE_INFO_SET_MAGIC 0xd00ff057
 #define SETUP_CLASS_IMAGE_LIST_MAGIC 0xd00ff058
 
@@ -329,9 +333,14 @@ UINT CALLBACK QUEUE_callback_WtoA( void *context, UINT notification, UINT_PTR, U
 #define _S_IWRITE 0x0080
 #define _S_IREAD  0x0100
 
+#else
+#endif
+
 /* FUNCTIONS *****************************************************************/
 
 /* devinst.c */
+
+#if !NT_API
 
 BOOL
 CreateDeviceInfo(
@@ -352,7 +361,12 @@ HKEY SETUPDI_CreateDrvKey(HKEY RootKey, struct DeviceInfo *devInfo, UUID *ClassG
 HKEY SETUPDI_OpenDevKey(HKEY RootKey, struct DeviceInfo *devInfo, REGSAM samDesired);
 HKEY SETUPDI_OpenDrvKey(HKEY RootKey, struct DeviceInfo *devInfo, REGSAM samDesired);
 
+#else
+#endif
+
 /* driver.c */
+
+#if !NT_API
 
 struct InfFileDetails *
 CreateInfFileDetails(
@@ -364,12 +378,22 @@ DereferenceInfFile(struct InfFileDetails* infFile);
 BOOL
 DestroyDriverInfoElement(struct DriverInfoElement* driverInfo);
 
+#else
+#endif
+
 /* install.c */
+
+#if !NT_API
 
 BOOL
 GetStringField( PINFCONTEXT context, DWORD index, PWSTR *value);
 
+#else
+#endif
+
 /* interface.c */
+
+#if !NT_API
 
 BOOL
 DestroyDeviceInterface(
@@ -383,7 +407,12 @@ SETUP_CreateInterfaceList(
     PCWSTR DeviceInstanceW /* OPTIONAL */,
     BOOL OnlyPresentInterfaces);
 
+#else
+#endif
+
 /* misc.c */
+
+#if !NT_API
 
 DWORD
 GetFunctionPointer(
@@ -410,10 +439,18 @@ BOOL WINAPI IsUserAdmin(VOID);
 LPWSTR WINAPI MultiByteToUnicode(LPCSTR lpMultiByteStr, UINT uCodePage);
 LPSTR WINAPI UnicodeToMultiByte(LPCWSTR lpUnicodeStr, UINT uCodePage);
 
+#else
+#endif
+
 /* parser.c */
+
+#if !NT_API
 
 typedef BOOL (*FIND_CALLBACK)(LPCWSTR SectionName, PVOID Context);
 BOOL EnumerateSectionsStartingWith(HINF hInf, LPCWSTR pStr, FIND_CALLBACK Callback, PVOID Context);
+
+#else
+#endif
 
 #endif /* __SETUPAPI_PRIVATE_H */
 

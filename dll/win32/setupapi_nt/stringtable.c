@@ -24,6 +24,8 @@
 
 /* TYPES *********************************************************************/
 
+#if !NT_API
+
 #define TABLE_DEFAULT_SIZE 256
 
 typedef struct _TABLE_SLOT
@@ -41,6 +43,9 @@ typedef struct _STRING_TABLE
     DWORD dwMaxDataSize;
 } STRING_TABLE, *PSTRING_TABLE;
 
+#else
+#endif
+
 /* FUNCTIONS *****************************************************************/
 
 /**************************************************************************
@@ -57,8 +62,8 @@ typedef struct _STRING_TABLE
  */
 HSTRING_TABLE WINAPI
 pSetupStringTableInitialize(VOID)
-{
-    PSTRING_TABLE pStringTable;
+#if !NT_API
+{    PSTRING_TABLE pStringTable;
 
     TRACE("\n");
 
@@ -88,6 +93,13 @@ pSetupStringTableInitialize(VOID)
 
     return (HSTRING_TABLE)pStringTable;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /**************************************************************************
  * pSetupStringTableInitializeEx [SETUPAPI.@]
@@ -105,8 +117,8 @@ pSetupStringTableInitialize(VOID)
 HSTRING_TABLE WINAPI
 pSetupStringTableInitializeEx(DWORD dwMaxExtraDataSize,
                               DWORD dwReserved)
-{
-    PSTRING_TABLE pStringTable;
+#if !NT_API
+{    PSTRING_TABLE pStringTable;
 
     TRACE("\n");
 
@@ -132,6 +144,13 @@ pSetupStringTableInitializeEx(DWORD dwMaxExtraDataSize,
 
     return (HSTRING_TABLE)pStringTable;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /**************************************************************************
  * pSetupStringTableDestroy [SETUPAPI.@]
@@ -146,8 +165,8 @@ pSetupStringTableInitializeEx(DWORD dwMaxExtraDataSize,
  */
 VOID WINAPI
 pSetupStringTableDestroy(HSTRING_TABLE hStringTable)
-{
-    PSTRING_TABLE pStringTable;
+#if !NT_API
+{    PSTRING_TABLE pStringTable;
     DWORD i;
 
     TRACE("%p\n", hStringTable);
@@ -173,6 +192,12 @@ pSetupStringTableDestroy(HSTRING_TABLE hStringTable)
 
     MyFree(pStringTable);
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+}
+#endif
 
 /**************************************************************************
  * pSetupStringTableAddString [SETUPAPI.@]
@@ -198,8 +223,8 @@ DWORD WINAPI
 pSetupStringTableAddString(HSTRING_TABLE hStringTable,
                            LPWSTR lpString,
                            DWORD dwFlags)
-{
-    PSTRING_TABLE pStringTable;
+#if !NT_API
+{    PSTRING_TABLE pStringTable;
     DWORD i;
 
     TRACE("%p %s %x\n", hStringTable, debugstr_w(lpString), dwFlags);
@@ -277,6 +302,13 @@ pSetupStringTableAddString(HSTRING_TABLE hStringTable,
 
     return (DWORD)-1;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /**************************************************************************
  * pSetupStringTableAddStringEx [SETUPAPI.@]
@@ -306,8 +338,8 @@ pSetupStringTableAddStringEx(HSTRING_TABLE hStringTable,
                              DWORD dwFlags,
                              LPVOID lpExtraData,
                              DWORD dwExtraDataSize)
-{
-    PSTRING_TABLE pStringTable;
+#if !NT_API
+{    PSTRING_TABLE pStringTable;
     DWORD i;
 
     TRACE("%p %s %lx\n", (PVOID)hStringTable, debugstr_w(lpString), dwFlags);
@@ -386,6 +418,13 @@ pSetupStringTableAddStringEx(HSTRING_TABLE hStringTable,
 
     return (DWORD)-1;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /**************************************************************************
  * pSetupStringTableDuplicate [SETUPAPI.@]
@@ -402,8 +441,8 @@ pSetupStringTableAddStringEx(HSTRING_TABLE hStringTable,
  */
 HSTRING_TABLE WINAPI
 pSetupStringTableDuplicate(HSTRING_TABLE hStringTable)
-{
-    PSTRING_TABLE pSourceTable;
+#if !NT_API
+{    PSTRING_TABLE pSourceTable;
     PSTRING_TABLE pDestinationTable;
     DWORD i;
     DWORD length;
@@ -469,6 +508,13 @@ pSetupStringTableDuplicate(HSTRING_TABLE hStringTable)
 
     return (HSTRING_TABLE)pDestinationTable;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /**************************************************************************
  * pSetupStringTableGetExtraData [SETUPAPI.@]
@@ -490,8 +536,8 @@ pSetupStringTableGetExtraData(HSTRING_TABLE hStringTable,
                               DWORD dwId,
                               LPVOID lpExtraData,
                               DWORD dwExtraDataSize)
-{
-    PSTRING_TABLE pStringTable;
+#if !NT_API
+{    PSTRING_TABLE pStringTable;
 
     TRACE("%p %x %p %u\n",
           hStringTable, dwId, lpExtraData, dwExtraDataSize);
@@ -521,6 +567,13 @@ pSetupStringTableGetExtraData(HSTRING_TABLE hStringTable,
 
     return TRUE;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /**************************************************************************
  * pSetupStringTableLookUpString [SETUPAPI.@]
@@ -541,8 +594,8 @@ DWORD WINAPI
 pSetupStringTableLookUpString(HSTRING_TABLE hStringTable,
                               LPWSTR lpString,
                               DWORD dwFlags)
-{
-    PSTRING_TABLE pStringTable;
+#if !NT_API
+{    PSTRING_TABLE pStringTable;
     DWORD i;
 
     TRACE("%p %s %x\n", hStringTable, debugstr_w(lpString), dwFlags);
@@ -574,6 +627,13 @@ pSetupStringTableLookUpString(HSTRING_TABLE hStringTable,
 
     return (DWORD)-1;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /**************************************************************************
  * pSetupStringTableLookUpStringEx [SETUPAPI.@]
@@ -598,8 +658,8 @@ pSetupStringTableLookUpStringEx(HSTRING_TABLE hStringTable,
                                 DWORD dwFlags,
                                 LPVOID lpExtraData,
                                 DWORD dwReserved)
-{
-    PSTRING_TABLE pStringTable;
+#if !NT_API
+{    PSTRING_TABLE pStringTable;
     DWORD i;
 
     TRACE("%p %s %x %p, %x\n", hStringTable, debugstr_w(lpString), dwFlags,
@@ -639,6 +699,13 @@ pSetupStringTableLookUpStringEx(HSTRING_TABLE hStringTable,
     }
     return ~0u;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /**************************************************************************
  * pSetupStringTableSetExtraData [SETUPAPI.@]
@@ -660,8 +727,8 @@ pSetupStringTableSetExtraData(HSTRING_TABLE hStringTable,
                               DWORD dwId,
                               LPVOID lpExtraData,
                               DWORD dwExtraDataSize)
-{
-    PSTRING_TABLE pStringTable;
+#if !NT_API
+{    PSTRING_TABLE pStringTable;
 
     TRACE("%p %x %p %u\n",
           hStringTable, dwId, lpExtraData, dwExtraDataSize);
@@ -699,6 +766,13 @@ pSetupStringTableSetExtraData(HSTRING_TABLE hStringTable,
 
     return TRUE;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /**************************************************************************
  * pSetupStringTableStringFromId [SETUPAPI.@]
@@ -716,8 +790,8 @@ pSetupStringTableSetExtraData(HSTRING_TABLE hStringTable,
 LPWSTR WINAPI
 pSetupStringTableStringFromId(HSTRING_TABLE hStringTable,
                               DWORD dwId)
-{
-    PSTRING_TABLE pStringTable;
+#if !NT_API
+{    PSTRING_TABLE pStringTable;
     static WCHAR empty[] = {0};
 
     TRACE("%p %x\n", hStringTable, dwId);
@@ -734,6 +808,13 @@ pSetupStringTableStringFromId(HSTRING_TABLE hStringTable,
 
     return pStringTable->pSlots[dwId - 1].pString;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /**************************************************************************
  * pSetupStringTableStringFromIdEx [SETUPAPI.@]
@@ -755,8 +836,8 @@ pSetupStringTableStringFromIdEx(HSTRING_TABLE hStringTable,
                                 DWORD dwId,
                                 LPWSTR lpBuffer,
                                 LPDWORD lpBufferLength)
-{
-    PSTRING_TABLE pStringTable;
+#if !NT_API
+{    PSTRING_TABLE pStringTable;
     DWORD dwLength;
     BOOL bResult = FALSE;
 
@@ -789,5 +870,12 @@ pSetupStringTableStringFromIdEx(HSTRING_TABLE hStringTable,
 
     return bResult;
 }
+#else
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(0);
+    return 0;
+}
+#endif
 
 /* EOF */
