@@ -19,6 +19,14 @@ DefaultDestDir = 12
 
 [GenericMfg]
 %*PNP0C08.DeviceDesc% = ACPI_Inst,*PNP0C08
+%*COMPOSITE_BATTERY.DeviceDesc% = COMPBATT_Inst,COMPOSITE_BATTERY
+
+[ClassInstall32]
+AddReg=AcpiClassReg
+
+[AcpiClassReg]
+HKR, ,               , 0, "System Class Drivers"
+HKR, , NoInstallClass, 0, 1
 
 ;------------------------------ ACPI DRIVER -----------------------------
 
@@ -32,11 +40,27 @@ acpi.sys
 AddService = acpi, 0x00000002, acpi_Service_Inst
 
 [acpi_Service_Inst]
+DisplayName   = ACPI Driver
 ServiceType   = 1
 StartType     = 0
 ErrorControl  = 1
 ServiceBinary = %12%\acpi.sys
 LoadOrderGroup = Boot Bus Extender
+
+[COMPBATT_Inst.NT]
+Copyfiles = @compbatt.sys
+Copyfiles = @battc.sys
+
+[COMPBATT_Inst.NT.Services]
+AddService = Compbatt,0x00000003,COMPBATT_Service_Inst
+
+[COMPBATT_Service_Inst]
+DisplayName    = "Composite Battery Driver"
+ServiceType    = 1
+StartType      = 0
+ErrorControl   = 1
+ServiceBinary  = %12%\compbatt.sys
+LoadOrderGroup = System Bus Extender
 
 ;-------------------------------- STRINGS -------------------------------
 
@@ -45,6 +69,7 @@ ReactOS = "ReactOS Team"
 
 GenericMfg = "(Generic system devices)"
 *PNP0C08.DeviceDesc = "ACPI hardware"
+*COMPOSITE_BATTERY.DeviceDesc = "Composite Battery"
 
 [Strings.0405]
 GenericMfg = "(Generická systémová zařízení)"
