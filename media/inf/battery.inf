@@ -21,9 +21,12 @@ CopyFiles = Class_CopyFiles
 batt.dll
 
 [BatteryClass.NT.AddReg]
-HKR, , ,               0, %BatteryClassName%
-HKR, , Icon, 0, "2"
-HKR, , Installer32, 0, "batt.dll,BatteryClassInstall"
+HKR,                                                     ,                                       ,       0, %BatteryClassName%
+HKR,                                                     , Icon                                  ,       0, "2"
+HKR,                                                     , Installer32                           ,       0, "batt.dll,BatteryClassInstall"
+HKR,                                                     , NoInstallClass                        ,        , 1
+HKLM, SYSTEM\CurrentControlSet\Services\BattC            , MofImagePath                          , 0x20000, "System32\Drivers\battc.sys"
+HKLM, SYSTEM\CurrentControlSet\Control\CoDeviceInstallers, {72631e54-78a4-11d0-bcf7-00aa00b7b32a}, 0x10008, "Batt.dll, BatteryClassCoInstaller"
 
 [Manufacturer]
 %GenericMfg% = GenericMfg
