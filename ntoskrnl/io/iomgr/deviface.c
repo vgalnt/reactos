@@ -2016,6 +2016,7 @@ IoGetDeviceInterfaceAlias(IN PUNICODE_STRING SymbolicLinkName,
     return STATUS_NOT_IMPLEMENTED;
 }
 
+#if 0
 /* Returns the alias device interface of the specified device interface */
 static
 NTSTATUS
@@ -2040,6 +2041,7 @@ IopOpenInterfaceKey(
         DPRINT1("IopOpenInterfaceKey: RtlStringFromGUID() failed %X\n", Status);
         goto cleanup;
     }
+    DPRINT1("IopOpenInterfaceKey: InterfaceClassGuid '%wZ'\n", &GuidString);
 
     Size = (((USHORT)wcslen(REGSTR_PATH_DEVICE_CLASSES) + 1) * sizeof(WCHAR));
     KeyName.MaximumLength = LocalMachine.Length + Size + GuidString.Length;
@@ -2092,7 +2094,7 @@ IopOpenInterfaceKey(
     Status = ZwOpenKey(&InterfaceKey, DesiredAccess, &ObjectAttributes);
     if (!NT_SUCCESS(Status))
     {
-        DPRINT1("IopOpenInterfaceKey: ZwOpenKey() failed %X\n", Status);
+        DPRINT1("IopOpenInterfaceKey: ZwOpenKey() failed open '%wZ' (%X)\n", &KeyName, Status);
         goto cleanup;
     }
 
@@ -2109,6 +2111,7 @@ cleanup:
 
     return Status;
 }
+#endif
 
 /* Returns a list of device interfaces of a particular device interface class.
    Documented in WDK
@@ -2136,6 +2139,7 @@ IoGetDeviceInterfaces(
     _In_ PDEVICE_OBJECT PhysicalDeviceObject OPTIONAL,
     _In_ ULONG Flags,
     _Out_ PWSTR* SymbolicLinkList)
+#if 0
 {
     UNICODE_STRING DeviceInstanceName = RTL_CONSTANT_STRING(L"DeviceInstance");
     UNICODE_STRING SymbolicLink = RTL_CONSTANT_STRING(L"SymbolicLink");
@@ -2574,8 +2578,50 @@ cleanup:
     if (bip)
         ExFreePool(bip);
 
+    if (Status == STATUS_OBJECT_NAME_NOT_FOUND || Status == STATUS_OBJECT_PATH_NOT_FOUND)
+    {
+        Status = STATUS_SUCCESS;
+    }
     return Status;
 }
+#else
+{
+    PUNICODE_STRING DeviceName = NULL;
+    PDEVICE_NODE DeviceNode;
+    NTSTATUS Status;
+
+    DPRINT("IoGetDeviceInterfaces: %X, %X, %X\n", InterfaceClassGuid, PhysicalDeviceObject, Flags);
+    PAGED_CODE();
+
+    if (PhysicalDeviceObject)
+    {
+        DeviceNode = IopGetDeviceNode(PhysicalDeviceObject);
+
+        if (!DeviceNode)
+        {
+            DPRINT1("IoGetDeviceInterfaces: %X, %X, %X\n", InterfaceClassGuid, PhysicalDeviceObject, Flags);
+            DPRINT1("IoGetDeviceInterfaces: KeBugCheckEx()\n");
+            KeBugCheckEx(0xCA, 2, (ULONG_PTR)PhysicalDeviceObject, 0, 0);
+        }
+        else if (DeviceNode->Flags & DNF_LEGACY_RESOURCE_DEVICENODE)
+        {
+            DPRINT1("IoGetDeviceInterfaces: %X, %X, %X\n", InterfaceClassGuid, PhysicalDeviceObject, Flags);
+            DPRINT1("IoGetDeviceInterfaces: KeBugCheckEx()\n");
+            KeBugCheckEx(0xCA, 2, (ULONG_PTR)PhysicalDeviceObject, 0, 0);
+        }
+
+        DeviceName = &DeviceNode->InstancePath;
+    }
+
+    Status = IopGetDeviceInterfaces(InterfaceClassGuid, DeviceName, Flags, FALSE, SymbolicLinkList, NULL);
+    if (!NT_SUCCESS(Status))
+    {
+        DPRINT1("IoGetDeviceInterfaces: ret Status %X\n", Status);
+    }
+
+    return Status;
+}
+#endif
 
 /* Registers a device interface class, if it has not been previously registered, and creates a new instance of the interface class,
    which a driver can subsequently enable for use by applications or other system components.
