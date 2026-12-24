@@ -1124,10 +1124,10 @@ IopAppendBuffer(
 NTSTATUS
 NTAPI
 IopGetDeviceInterfaces(
-    _In_ GUID* InterfaceClassGuid,
+    _In_ CONST GUID* InterfaceClassGuid,
     _In_ PUNICODE_STRING InstancePath,
     _In_ ULONG Flags,
-    _In_ BOOLEAN Param4,
+    _In_ BOOLEAN IsUserMode,
     _Out_ PWSTR* SymbolicLinkList,
     _Out_ ULONG* OutSize)
 {
@@ -1165,20 +1165,18 @@ IopGetDeviceInterfaces(
     *SymbolicLinkList = NULL;
 
     Status = RtlStringFromGUID(InterfaceClassGuid, &ClassGuidName);
-
-    if (NT_SUCCESS(Status))
+    if (!NT_SUCCESS(Status))
     {
-        DPRINT("IopGetDeviceInterfaces: Instance '%wZ', Flags %X, Guid '%wZ'\n", InstancePath, Flags, &ClassGuidName);
-    }
-    else
-    {
-        DPRINT1("IopGetDeviceInterfaces: Instance '%wZ', Flags %X, Status %X\n", InstancePath, Flags, Status);
+        DPRINT("IopGetDeviceInterfaces: '%wZ', %X, %X\n", InstancePath, Flags, IsUserMode);
         goto Exit;
     }
+
+    DPRINT("IopGetDeviceInterfaces: '%wZ', %X, '%wZ', %X\n", InstancePath, Flags, &ClassGuidName, IsUserMode);
 
     Status = IopAllocateBuffer(&ReturnBuffer, 0x1000);
     if (!NT_SUCCESS(Status))
     {
+        DPRINT1("IopGetDeviceInterfaces: Status %X\n", Status);
         RtlFreeUnicodeString(&ClassGuidName);
         goto Exit;
     }
@@ -1186,6 +1184,7 @@ IopGetDeviceInterfaces(
     Status = IopAllocateBuffer(&InfoBuffer, 0x200);
     if (!NT_SUCCESS(Status))
     {
+        DPRINT1("IopGetDeviceInterfaces: Status %X\n", Status);
         IopFreeBuffer(&ReturnBuffer);
         RtlFreeUnicodeString(&ClassGuidName);
         goto Exit;
@@ -1194,6 +1193,7 @@ IopGetDeviceInterfaces(
     Status = IopAllocateBuffer(&SymLinkBuffer, 0x400);
     if (!NT_SUCCESS(Status))
     {
+        DPRINT1("IopGetDeviceInterfaces: Status %X\n", Status);
         IopFreeBuffer(&InfoBuffer);
         IopFreeBuffer(&ReturnBuffer);
         RtlFreeUnicodeString(&ClassGuidName);
@@ -1203,6 +1203,7 @@ IopGetDeviceInterfaces(
     Status = IopAllocateBuffer(&DevnodeNameBuffer, 0x19C);
     if (!NT_SUCCESS(Status))
     {
+        DPRINT1("IopGetDeviceInterfaces: Status %X\n", Status);
         IopFreeBuffer(&SymLinkBuffer);
         IopFreeBuffer(&InfoBuffer);
         IopFreeBuffer(&ReturnBuffer);
@@ -1229,6 +1230,7 @@ IopGetDeviceInterfaces(
     ZwClose(DeviceClassesHandle);
     if (Status == STATUS_OBJECT_NAME_NOT_FOUND || Status == STATUS_OBJECT_PATH_NOT_FOUND)
     {
+        Status = STATUS_SUCCESS;
         goto Exit3;
     }
 
@@ -1357,7 +1359,7 @@ IopGetDeviceInterfaces(
         KeyName.MaximumLength = KeyName.Length;
         KeyName.Buffer = BasicInfo->Name;
 
-        DPRINT("IopGetDeviceInterfaces: ix %X, Key '%wZ'\n", ix, &KeyName);
+        DPRINT("IopGetDeviceInterfaces: [%X] KeyName '%wZ'\n", ix, &KeyName);
 
         Status = IopOpenRegistryKeyEx(&Handle, ClassHandle, &KeyName, KEY_READ);
         if (!NT_SUCCESS(Status))
@@ -1406,6 +1408,7 @@ IopGetDeviceInterfaces(
         DevnodeName.Length = (PartialInfo->DataLength - sizeof(WCHAR));
         DevnodeName.MaximumLength = KeyName.Length;
         DevnodeName.Buffer = (PWSTR)PartialInfo->Data;
+        DPRINT("IopGetDeviceInterfaces: [%X] DevnodeName '%wZ'\n", ix, &DevnodeName);
 
         ASSERT(InfoBuffer.MaxSize >= 0x18);
 
@@ -1444,7 +1447,7 @@ IopGetDeviceInterfaces(
             KeyName.MaximumLength = KeyName.Length;
             KeyName.Buffer = BasicInfo->Name;
 
-            DPRINT("IopGetDeviceInterfaces: Instance key %X enumerated '%wZ'\n", jx, &KeyName);
+            DPRINT("IopGetDeviceInterfaces: [%X][%X], KeyName '%wZ'\n", ix, jx, &KeyName);
 
             Status = IopOpenRegistryKeyEx(&InstanceHandle, Handle, &KeyName, KEY_READ);
             if (!NT_SUCCESS(Status))
@@ -1547,17 +1550,13 @@ IopGetDeviceInterfaces(
                 }
             }
 
-            DPRINT1("IopGetDeviceInterfaces: FIXME IopAppendBuffer()\n");
-            ASSERT(FALSE); // IoDbgBreakPointEx();
-
+            IopAppendBuffer(&ReturnBuffer, SymbolicLink.Buffer, (SymbolicLink.Length + sizeof(UNICODE_NULL)));
             ASSERT(((PWSTR)ReturnBuffer.LastBuffer)[-1] == UNICODE_NULL);
 
-            DPRINT("IopGetDeviceInterfaces: Added to return buffer\n");
-
-            if (!Param4)
+            if (!IsUserMode)
             {
-                Length = (sizeof(L"\\??\\") - sizeof(WCHAR));
-                RtlCopyMemory((ReturnBuffer.LastBuffer - (SymbolicLink.Length + sizeof(WCHAR))), L"\\??\\", Length);
+                Length = (sizeof(L"\\??\\") - sizeof(UNICODE_NULL));
+                RtlCopyMemory((ReturnBuffer.LastBuffer - (SymbolicLink.Length + sizeof(UNICODE_NULL))), L"\\??\\", Length);
             }
 
 Next:
