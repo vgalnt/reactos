@@ -19,11 +19,14 @@
  * Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA 02110-1301, USA
  */
 
-#include "setupapi_private.h"
+/* INCLUDES ******************************************************************/
 
+#include "setupapi_private.h"
 #include <wingdi.h>
 #include <shellapi.h>
 #include <strsafe.h>
+
+/* TYPES *********************************************************************/
 
 /* Unicode constants */
 static const WCHAR BackSlash[] = {'\\',0};
@@ -77,6 +80,8 @@ static const INSTALL_PARAMS_DATA InstallParamsData[] = {
 #undef ADD_PARAM_HANDLER
 
 #define UNKNOWN_ICON_INDEX 18
+
+/* FUNCTIONS *****************************************************************/
 
 /***********************************************************************
  *		SetupDiDestroyClassImageList(SETUPAPI.@)
@@ -567,7 +572,6 @@ cleanup:
 
     return ret;
 }
-
 
 /***********************************************************************
  *		SetupDiGetClassImageListExW(SETUPAPI.@)
@@ -1538,3 +1542,5 @@ cleanup:
     TRACE("Returning %d\n", ret);
     return ret;
 }
+
+/* EOF */

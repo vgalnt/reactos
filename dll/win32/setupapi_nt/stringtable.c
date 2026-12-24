@@ -18,7 +18,11 @@
  * Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA 02110-1301, USA
  */
 
+/* INCLUDES ******************************************************************/
+
 #include "setupapi_private.h"
+
+/* TYPES *********************************************************************/
 
 #define TABLE_DEFAULT_SIZE 256
 
@@ -37,6 +41,7 @@ typedef struct _STRING_TABLE
     DWORD dwMaxDataSize;
 } STRING_TABLE, *PSTRING_TABLE;
 
+/* FUNCTIONS *****************************************************************/
 
 /**************************************************************************
  * pSetupStringTableInitialize [SETUPAPI.@]
@@ -84,7 +89,6 @@ pSetupStringTableInitialize(VOID)
     return (HSTRING_TABLE)pStringTable;
 }
 
-
 /**************************************************************************
  * pSetupStringTableInitializeEx [SETUPAPI.@]
  *
@@ -129,7 +133,6 @@ pSetupStringTableInitializeEx(DWORD dwMaxExtraDataSize,
     return (HSTRING_TABLE)pStringTable;
 }
 
-
 /**************************************************************************
  * pSetupStringTableDestroy [SETUPAPI.@]
  *
@@ -170,7 +173,6 @@ pSetupStringTableDestroy(HSTRING_TABLE hStringTable)
 
     MyFree(pStringTable);
 }
-
 
 /**************************************************************************
  * pSetupStringTableAddString [SETUPAPI.@]
@@ -275,7 +277,6 @@ pSetupStringTableAddString(HSTRING_TABLE hStringTable,
 
     return (DWORD)-1;
 }
-
 
 /**************************************************************************
  * pSetupStringTableAddStringEx [SETUPAPI.@]
@@ -386,7 +387,6 @@ pSetupStringTableAddStringEx(HSTRING_TABLE hStringTable,
     return (DWORD)-1;
 }
 
-
 /**************************************************************************
  * pSetupStringTableDuplicate [SETUPAPI.@]
  *
@@ -470,7 +470,6 @@ pSetupStringTableDuplicate(HSTRING_TABLE hStringTable)
     return (HSTRING_TABLE)pDestinationTable;
 }
 
-
 /**************************************************************************
  * pSetupStringTableGetExtraData [SETUPAPI.@]
  *
@@ -522,7 +521,6 @@ pSetupStringTableGetExtraData(HSTRING_TABLE hStringTable,
 
     return TRUE;
 }
-
 
 /**************************************************************************
  * pSetupStringTableLookUpString [SETUPAPI.@]
@@ -576,7 +574,6 @@ pSetupStringTableLookUpString(HSTRING_TABLE hStringTable,
 
     return (DWORD)-1;
 }
-
 
 /**************************************************************************
  * pSetupStringTableLookUpStringEx [SETUPAPI.@]
@@ -643,7 +640,6 @@ pSetupStringTableLookUpStringEx(HSTRING_TABLE hStringTable,
     return ~0u;
 }
 
-
 /**************************************************************************
  * pSetupStringTableSetExtraData [SETUPAPI.@]
  *
@@ -704,7 +700,6 @@ pSetupStringTableSetExtraData(HSTRING_TABLE hStringTable,
     return TRUE;
 }
 
-
 /**************************************************************************
  * pSetupStringTableStringFromId [SETUPAPI.@]
  *
@@ -739,7 +734,6 @@ pSetupStringTableStringFromId(HSTRING_TABLE hStringTable,
 
     return pStringTable->pSlots[dwId - 1].pString;
 }
-
 
 /**************************************************************************
  * pSetupStringTableStringFromIdEx [SETUPAPI.@]
@@ -795,3 +789,5 @@ pSetupStringTableStringFromIdEx(HSTRING_TABLE hStringTable,
 
     return bResult;
 }
+
+/* EOF */

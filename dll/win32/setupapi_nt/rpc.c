@@ -18,11 +18,16 @@
  * Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA 02110-1301, USA
  */
 
+/* INCLUDES ******************************************************************/
+
 #include "setupapi_private.h"
+
+/* TYPES *********************************************************************/
 
 static RPC_BINDING_HANDLE LocalBindingHandle = NULL;
 static HSTRING_TABLE LocalStringTable = NULL;
 
+/* FUNCTIONS *****************************************************************/
 
 RPC_STATUS
 PnpBindRpc(LPCWSTR pszMachine,
@@ -48,7 +53,6 @@ PnpBindRpc(LPCWSTR pszMachine,
     return Status;
 }
 
-
 RPC_STATUS
 PnpUnbindRpc(RPC_BINDING_HANDLE *BindingHandle)
 {
@@ -60,7 +64,6 @@ PnpUnbindRpc(RPC_BINDING_HANDLE *BindingHandle)
 
     return RPC_S_OK;
 }
-
 
 BOOL
 PnpGetLocalHandles(RPC_BINDING_HANDLE *BindingHandle,
@@ -98,7 +101,6 @@ PnpGetLocalHandles(RPC_BINDING_HANDLE *BindingHandle,
     return TRUE;
 }
 
-
 RPC_STATUS
 PnpUnbindLocalBindingHandle(VOID)
 {
@@ -107,13 +109,11 @@ PnpUnbindLocalBindingHandle(VOID)
     return PnpUnbindRpc(&LocalBindingHandle);
 }
 
-
 void __RPC_FAR * __RPC_USER
 midl_user_allocate(SIZE_T len)
 {
     return HeapAlloc(GetProcessHeap(), HEAP_ZERO_MEMORY, len);
 }
-
 
 void __RPC_USER
 midl_user_free(void __RPC_FAR * ptr)

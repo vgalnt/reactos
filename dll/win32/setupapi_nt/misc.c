@@ -19,10 +19,13 @@
  * Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA 02110-1301, USA
  */
 
-#include "setupapi_private.h"
+/* INCLUDES ******************************************************************/
 
+#include "setupapi_private.h"
 #include <winver.h>
 #include <lzexpand.h>
+
+/* TYPES *********************************************************************/
 
 /* Unicode constants */
 static const WCHAR BackSlash[] = {'\\',0};
@@ -39,6 +42,8 @@ static CRITICAL_SECTION_DEBUG critsect_debug =
     0, 0, { (DWORD_PTR)(__FILE__ ": setupapi_cs") }
 };
 static CRITICAL_SECTION setupapi_cs = { &critsect_debug, -1, 0, 0, 0, 0 };
+
+/* FUNCTIONS *****************************************************************/
 
 DWORD
 GetFunctionPointer(
@@ -131,7 +136,6 @@ VOID WINAPI MyFree(LPVOID lpMem)
     HeapFree(GetProcessHeap(), 0, lpMem);
 }
 
-
 /**************************************************************************
  * MyMalloc [SETUPAPI.@]
  *
@@ -149,7 +153,6 @@ LPVOID WINAPI MyMalloc(DWORD dwSize)
     TRACE("%lu\n", dwSize);
     return HeapAlloc(GetProcessHeap(), 0, dwSize);
 }
-
 
 /**************************************************************************
  * MyRealloc [SETUPAPI.@]
@@ -178,7 +181,6 @@ LPVOID WINAPI MyRealloc(LPVOID lpSrc, DWORD dwSize)
 
     return HeapReAlloc(GetProcessHeap(), 0, lpSrc, dwSize);
 }
-
 
 /**************************************************************************
  * pSetupDuplicateString [SETUPAPI.@]
@@ -209,7 +211,6 @@ LPWSTR WINAPI pSetupDuplicateString(LPCWSTR lpSrc)
 
     return lpDst;
 }
-
 
 /**************************************************************************
  * QueryRegistryValue [SETUPAPI.@]
@@ -261,7 +262,6 @@ LONG WINAPI QueryRegistryValue(HKEY hKey,
     return lError;
 }
 
-
 /**************************************************************************
  * pSetupMultiByteToUnicode [SETUPAPI.@]
  *
@@ -307,7 +307,6 @@ LPWSTR WINAPI pSetupMultiByteToUnicode(LPCSTR lpMultiByteStr, UINT uCodePage)
     return lpUnicodeStr;
 }
 
-
 /**************************************************************************
  * pSetupUnicodeToMultiByte [SETUPAPI.@]
  *
@@ -349,7 +348,6 @@ LPSTR WINAPI pSetupUnicodeToMultiByte(LPCWSTR lpUnicodeStr, UINT uCodePage)
 
     return lpMultiByteStr;
 }
-
 
 /**************************************************************************
  * DoesUserHavePrivilege [SETUPAPI.@]
@@ -422,7 +420,6 @@ BOOL WINAPI DoesUserHavePrivilege(LPCWSTR lpPrivilegeName)
     return bResult;
 }
 
-
 /**************************************************************************
  * pSetupEnablePrivilege [SETUPAPI.@]
  *
@@ -465,7 +462,6 @@ BOOL WINAPI pSetupEnablePrivilege(LPCWSTR lpPrivilegeName, BOOL bEnable)
     return bResult;
 }
 
-
 /**************************************************************************
  * DelayedMove [SETUPAPI.@]
  *
@@ -484,7 +480,6 @@ BOOL WINAPI DelayedMove(LPCWSTR lpExistingFileName, LPCWSTR lpNewFileName)
     return MoveFileExW(lpExistingFileName, lpNewFileName,
                        MOVEFILE_REPLACE_EXISTING | MOVEFILE_DELAY_UNTIL_REBOOT);
 }
-
 
 /**************************************************************************
  * FileExists [SETUPAPI.@]
@@ -527,7 +522,6 @@ BOOL WINAPI FileExists(LPCWSTR lpFileName, LPWIN32_FIND_DATAW lpFileFindData)
     return TRUE;
 }
 
-
 /**************************************************************************
  * CaptureStringArg [SETUPAPI.@]
  *
@@ -554,7 +548,6 @@ DWORD WINAPI CaptureStringArg(LPCWSTR pSrc, LPWSTR *pDst)
     return ERROR_SUCCESS;
 }
 
-
 /**************************************************************************
  * pSetupCaptureAndConvertAnsiArg [SETUPAPI.@]
  *
@@ -580,7 +573,6 @@ DWORD WINAPI pSetupCaptureAndConvertAnsiArg(LPCSTR pSrc, LPWSTR *pDst)
 
     return ERROR_SUCCESS;
 }
-
 
 /**************************************************************************
  * pSetupOpenAndMapFileForRead [SETUPAPI.@]
@@ -646,7 +638,6 @@ DWORD WINAPI pSetupOpenAndMapFileForRead(LPCWSTR lpFileName,
     return ERROR_SUCCESS;
 }
 
-
 /**************************************************************************
  * pSetupUnmapAndCloseFile [SETUPAPI.@]
  *
@@ -678,7 +669,6 @@ BOOL WINAPI pSetupUnmapAndCloseFile(HANDLE hFile, HANDLE hMapping, LPVOID lpBuff
     return TRUE;
 }
 
-
 /**************************************************************************
  * StampFileSecurity [SETUPAPI.@]
  *
@@ -703,7 +693,6 @@ DWORD WINAPI StampFileSecurity(LPCWSTR lpFileName, PSECURITY_DESCRIPTOR pSecurit
 
     return ERROR_SUCCESS;
 }
-
 
 /**************************************************************************
  * TakeOwnershipOfFile [SETUPAPI.@]
@@ -778,7 +767,6 @@ fail:;
     return dwError;
 }
 
-
 /**************************************************************************
  * RetreiveFileSecurity [SETUPAPI.@]
  *
@@ -836,7 +824,6 @@ DWORD WINAPI RetreiveFileSecurity(LPCWSTR lpFileName,
 
     return dwError;
 }
-
 
 /*
  * See: https://msdn.microsoft.com/en-us/library/bb432397(v=vs.85).aspx
@@ -927,7 +914,6 @@ VOID WINAPI AssertFail(LPSTR lpFile, UINT uLine, LPSTR lpMessage)
         DebugBreak();
 }
 
-
 /**************************************************************************
  * GetSetFileTimestamp [SETUPAPI.@]
  *
@@ -982,7 +968,6 @@ DWORD WINAPI GetSetFileTimestamp(LPCWSTR lpFileName,
      return dwError;
 }
 
-
 /**************************************************************************
  * pSetupGetFileTitle [SETUPAPI.@]
  *
@@ -1019,7 +1004,6 @@ pSetupGetFileTitle(LPCWSTR lpFileName)
 
     return ret;
 }
-
 
 /**************************************************************************
  * pSetupConcatenatePaths [SETUPAPI.@]
@@ -1092,7 +1076,6 @@ pSetupConcatenatePaths(LPWSTR lpPath,
     return (dwBufferSize >= dwTotalSize);
 }
 
-
 /**************************************************************************
  * pSetupCenterWindowRelativeToParent [SETUPAPI.@]
  *
@@ -1137,7 +1120,6 @@ pSetupCenterWindowRelativeToParent(HWND hwnd)
 
     MoveWindow(hwnd, posX, posY, nWindowWidth, nWindowHeight, 0);
 }
-
 
 /**************************************************************************
  * pSetupGetVersionInfoFromImage [SETUPAPI.@]
@@ -2149,3 +2131,5 @@ BOOL WINAPI SetupLogErrorW(LPCWSTR message, LogSeverity severity)
     HeapFree(GetProcessHeap(), 0, msg);
     return ret;
 }
+
+/* EOF */

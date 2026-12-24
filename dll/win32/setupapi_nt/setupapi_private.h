@@ -20,6 +20,8 @@
 #ifndef __SETUPAPI_PRIVATE_H
 #define __SETUPAPI_PRIVATE_H
 
+/* INCLUDES ******************************************************************/
+
 #include <wchar.h>
 
 #define WIN32_NO_STATUS
@@ -55,10 +57,12 @@
 WINE_DEFAULT_DEBUG_CHANNEL(setupapi);
 
 #ifdef __REACTOS__
-#undef __WINESRC__
+  #undef __WINESRC__
 #endif
 
 #include "resource.h"
+
+/* TYPES *********************************************************************/
 
 #define SETUP_DEVICE_INFO_SET_MAGIC 0xd00ff057
 #define SETUP_CLASS_IMAGE_LIST_MAGIC 0xd00ff058
@@ -88,7 +92,6 @@ struct DeviceInterface /* Element of DeviceInfo.InterfaceListHead */
     /* Link to is parent device */
     struct DeviceInfo *DeviceInfo;
     GUID InterfaceClassGuid;
-
 
     /* SPINT_ACTIVE : the interface is active/enabled
      * SPINT_DEFAULT: the interface is the default interface for the device class
@@ -326,6 +329,8 @@ UINT CALLBACK QUEUE_callback_WtoA( void *context, UINT notification, UINT_PTR, U
 #define _S_IWRITE 0x0080
 #define _S_IREAD  0x0100
 
+/* FUNCTIONS *****************************************************************/
+
 /* devinst.c */
 
 BOOL
@@ -411,3 +416,5 @@ typedef BOOL (*FIND_CALLBACK)(LPCWSTR SectionName, PVOID Context);
 BOOL EnumerateSectionsStartingWith(HINF hInf, LPCWSTR pStr, FIND_CALLBACK Callback, PVOID Context);
 
 #endif /* __SETUPAPI_PRIVATE_H */
+
+/* EOF */

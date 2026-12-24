@@ -18,12 +18,18 @@
  * Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA 02110-1301, USA
  */
 
+/* INCLUDES ******************************************************************/
+
 #include "setupapi_private.h"
+
+/* TYPES *********************************************************************/
 
 static const WCHAR source_disks_names[] =
     {'S','o','u','r','c','e','D','i','s','k','s','N','a','m','e','s',0};
 static const WCHAR source_disks_files[] =
     {'S','o','u','r','c','e','D','i','s','k','s','F','i','l','e','s',0};
+
+/* FUNCTIONS *****************************************************************/
 
 /* fills the PSP_INF_INFORMATION struct fill_info is TRUE
  * always returns the required size of the information
@@ -693,3 +699,5 @@ BOOL WINAPI SetupQueryInfOriginalFileInformationW(
 
     return TRUE;
 }
+
+/* EOF */

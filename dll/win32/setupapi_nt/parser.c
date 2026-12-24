@@ -21,9 +21,12 @@
 
 /* Partially synced with Wine Staging 2.2 */
 
-#include "setupapi_private.h"
+/* INCLUDES ******************************************************************/
 
+#include "setupapi_private.h"
 #include <ndk/obfuncs.h>
+
+/* TYPES *********************************************************************/
 
 /* Unicode constants */
 static const WCHAR BackSlash[] = {'\\',0};
@@ -135,7 +138,6 @@ static const parser_state_func parser_funcs[NB_PARSER_STATES] =
     comment_state          /* COMMENT */
 };
 
-
 /* Unicode string constants */
 static const WCHAR Version[]    = {'V','e','r','s','i','o','n',0};
 static const WCHAR Signature[]  = {'S','i','g','n','a','t','u','r','e',0};
@@ -143,6 +145,8 @@ static const WCHAR Chicago[]    = {'$','C','h','i','c','a','g','o','$',0};
 static const WCHAR WindowsNT[]  = {'$','W','i','n','d','o','w','s',' ','N','T','$',0};
 static const WCHAR Windows95[]  = {'$','W','i','n','d','o','w','s',' ','9','5','$',0};
 static const WCHAR LayoutFile[] = {'L','a','y','o','u','t','F','i','l','e',0};
+
+/* FUNCTIONS *****************************************************************/
 
 /* extend an array, allocating more memory if necessary */
 static void *grow_array( void *array, unsigned int *count, size_t elem )
@@ -163,7 +167,6 @@ static void *grow_array( void *array, unsigned int *count, size_t elem )
     return new_array;
 }
 
-
 /* get the directory of the inf file (as counted string, not null-terminated) */
 static const WCHAR *get_inf_dir( const struct inf_file *file, unsigned int *len )
 {
@@ -171,7 +174,6 @@ static const WCHAR *get_inf_dir( const struct inf_file *file, unsigned int *len 
     *len = p ? (p + 1 - file->filename) : 0;
     return file->filename;
 }
-
 
 /* find a section by name */
 static int find_section( const struct inf_file *file, const WCHAR *name )
@@ -182,7 +184,6 @@ static int find_section( const struct inf_file *file, const WCHAR *name )
         if (!strcmpiW( name, file->sections[i]->name )) return i;
     return -1;
 }
-
 
 /* find a line by name */
 static struct line *find_line( struct inf_file *file, int section_index, const WCHAR *name )
@@ -201,7 +202,6 @@ static struct line *find_line( struct inf_file *file, int section_index, const W
     return NULL;
 }
 
-
 /* add a section to the file and return the section index */
 static int add_section( struct inf_file *file, const WCHAR *name )
 {
@@ -219,7 +219,6 @@ static int add_section( struct inf_file *file, const WCHAR *name )
     file->sections[file->nb_sections] = section;
     return file->nb_sections++;
 }
-
 
 /* add a line to a given section */
 static struct line *add_line( struct inf_file *file, int section_index )
@@ -244,7 +243,6 @@ static struct line *add_line( struct inf_file *file, int section_index )
     return line;
 }
 
-
 /* retrieve a given line from section/line index */
 static inline struct line *get_line( struct inf_file *file, unsigned int section_index,
                                      unsigned int line_index )
@@ -256,7 +254,6 @@ static inline struct line *get_line( struct inf_file *file, unsigned int section
     if (line_index >= section->nb_lines) return NULL;
     return &section->lines[line_index];
 }
-
 
 /* retrieve a given field from section/line/field index */
 static struct field *get_field( struct inf_file *file, int section_index, int line_index,
@@ -275,7 +272,6 @@ static struct field *get_field( struct inf_file *file, int section_index, int li
     return &file->fields[line->first_field + field_index];
 }
 
-
 /* allocate a new field, growing the array if necessary */
 static struct field *add_field( struct inf_file *file, const WCHAR *text )
 {
@@ -291,7 +287,6 @@ static struct field *add_field( struct inf_file *file, const WCHAR *text )
     return field;
 }
 
-
 /* retrieve the string substitution for a directory id */
 static const WCHAR *get_dirid_subst( const struct inf_file *file, int dirid, unsigned int *len )
 {
@@ -302,7 +297,6 @@ static const WCHAR *get_dirid_subst( const struct inf_file *file, int dirid, uns
     if (ret) *len = strlenW(ret);
     return ret;
 }
-
 
 /* retrieve the string substitution for a given string, or NULL if not found */
 /* if found, len is set to the substitution length */
@@ -381,7 +375,6 @@ static const WCHAR *get_string_subst( const struct inf_file *file, const WCHAR *
     ret = field->text; // return the english or translated string
     return ret;
 
-
  not_found:  /* check for integer id */
     if ((dirid_str = HeapAlloc( GetProcessHeap(), 0, (*len+1) * sizeof(WCHAR) )))
     {
@@ -395,7 +388,6 @@ static const WCHAR *get_string_subst( const struct inf_file *file, const WCHAR *
     }
     return NULL;
 }
-
 
 /* do string substitutions on the specified text */
 /* the buffer is assumed to be large enough */
@@ -449,7 +441,6 @@ static unsigned int PARSER_string_substW( const struct inf_file *file, const WCH
     return total;
 }
 
-
 /* do string substitutions on the specified text */
 /* the buffer is assumed to be large enough */
 /* returns necessary length not including terminating null */
@@ -469,7 +460,6 @@ static unsigned int PARSER_string_substA( const struct inf_file *file, const WCH
     return ret;
 }
 
-
 /* push some string data into the strings buffer */
 static WCHAR *push_string( struct inf_file *file, const WCHAR *string )
 {
@@ -479,7 +469,6 @@ static WCHAR *push_string( struct inf_file *file, const WCHAR *string )
     return ret;
 }
 
-
 /* push the current state on the parser stack */
 static inline void push_state( struct parser *parser, enum parser_state state )
 {
@@ -487,14 +476,12 @@ static inline void push_state( struct parser *parser, enum parser_state state )
     parser->stack[parser->stack_pos++] = state;
 }
 
-
 /* pop the current state */
 static inline void pop_state( struct parser *parser )
 {
     ASSERT( parser->stack_pos );
     parser->state = parser->stack[--parser->stack_pos];
 }
-
 
 /* set the parser state and return the previous one */
 static inline enum parser_state set_state( struct parser *parser, enum parser_state state )
@@ -504,20 +491,17 @@ static inline enum parser_state set_state( struct parser *parser, enum parser_st
     return ret;
 }
 
-
 /* check if the pointer points to an end of file */
 static inline BOOL is_eof( const struct parser *parser, const WCHAR *ptr )
 {
     return (ptr >= parser->end || *ptr == CONTROL_Z);
 }
 
-
 /* check if the pointer points to an end of line */
 static inline BOOL is_eol( const struct parser *parser, const WCHAR *ptr )
 {
     return (ptr >= parser->end || *ptr == CONTROL_Z || *ptr == '\n');
 }
-
 
 /* push data from current token start up to pos into the current token */
 static int push_token( struct parser *parser, const WCHAR *pos )
@@ -534,7 +518,6 @@ static int push_token( struct parser *parser, const WCHAR *pos )
     parser->start = pos;
     return 0;
 }
-
 
 /* add a section with the current token as name */
 static int add_section_from_token( struct parser *parser )
@@ -560,7 +543,6 @@ static int add_section_from_token( struct parser *parser )
     parser->cur_section = section_index;
     return section_index;
 }
-
 
 /* add a field containing the current token to the current line */
 static struct field *add_field_from_token( struct parser *parser, BOOL is_key )
@@ -597,7 +579,6 @@ static struct field *add_field_from_token( struct parser *parser, BOOL is_key )
     return NULL;
 }
 
-
 /* close the current line and prepare for parsing a new one */
 static void close_current_line( struct parser *parser )
 {
@@ -611,7 +592,6 @@ static void close_current_line( struct parser *parser )
     }
     parser->line = NULL;
 }
-
 
 /* handler for parser LINE_START state */
 static const WCHAR *line_start_state( struct parser *parser, const WCHAR *pos )
@@ -651,7 +631,6 @@ static const WCHAR *line_start_state( struct parser *parser, const WCHAR *pos )
     return NULL;
 }
 
-
 /* handler for parser SECTION_NAME state */
 static const WCHAR *section_name_state( struct parser *parser, const WCHAR *pos )
 {
@@ -671,7 +650,6 @@ static const WCHAR *section_name_state( struct parser *parser, const WCHAR *pos 
     parser->error = ERROR_BAD_SECTION_NAME_LINE; /* unfinished section name */
     return NULL;
 }
-
 
 /* handler for parser KEY_NAME state */
 static const WCHAR *key_name_state( struct parser *parser, const WCHAR *pos )
@@ -726,7 +704,6 @@ static const WCHAR *key_name_state( struct parser *parser, const WCHAR *pos )
     return p;
 }
 
-
 /* handler for parser VALUE_NAME state */
 static const WCHAR *value_name_state( struct parser *parser, const WCHAR *pos )
 {
@@ -779,7 +756,6 @@ static const WCHAR *value_name_state( struct parser *parser, const WCHAR *pos )
     return p;
 }
 
-
 /* handler for parser EOL_BACKSLASH state */
 static const WCHAR *eol_backslash_state( struct parser *parser, const WCHAR *pos )
 {
@@ -812,7 +788,6 @@ static const WCHAR *eol_backslash_state( struct parser *parser, const WCHAR *pos
     return p;
 }
 
-
 /* handler for parser QUOTES state */
 static const WCHAR *quotes_state( struct parser *parser, const WCHAR *pos )
 {
@@ -842,7 +817,6 @@ static const WCHAR *quotes_state( struct parser *parser, const WCHAR *pos )
     return p;
 }
 
-
 /* handler for parser LEADING_SPACES state */
 static const WCHAR *leading_spaces_state( struct parser *parser, const WCHAR *pos )
 {
@@ -863,7 +837,6 @@ static const WCHAR *leading_spaces_state( struct parser *parser, const WCHAR *po
     return p;
 }
 
-
 /* handler for parser TRAILING_SPACES state */
 static const WCHAR *trailing_spaces_state( struct parser *parser, const WCHAR *pos )
 {
@@ -882,7 +855,6 @@ static const WCHAR *trailing_spaces_state( struct parser *parser, const WCHAR *p
     return p;
 }
 
-
 /* handler for parser COMMENT state */
 static const WCHAR *comment_state( struct parser *parser, const WCHAR *pos )
 {
@@ -892,7 +864,6 @@ static const WCHAR *comment_state( struct parser *parser, const WCHAR *pos )
     pop_state( parser );
     return p;
 }
-
 
 static void free_inf_file( struct inf_file *file )
 {
@@ -905,7 +876,6 @@ static void free_inf_file( struct inf_file *file )
     HeapFree( GetProcessHeap(), 0, file->strings );
     HeapFree( GetProcessHeap(), 0, file );
 }
-
 
 /* parse a complete buffer */
 static DWORD parse_buffer( struct inf_file *file, const WCHAR *buffer, const WCHAR *end,
@@ -965,7 +935,6 @@ static DWORD parse_buffer( struct inf_file *file, const WCHAR *buffer, const WCH
     return 0;
 }
 
-
 /* append a child INF file to its parent list, in a thread-safe manner */
 static void append_inf_file( struct inf_file *parent, struct inf_file *child )
 {
@@ -979,7 +948,6 @@ static void append_inf_file( struct inf_file *parent, struct inf_file *child )
         ppnext = &next->next;
     }
 }
-
 
 /***********************************************************************
  *            parse_file
@@ -1075,7 +1043,6 @@ static struct inf_file *parse_file( HANDLE handle, UINT *error_line, DWORD style
     return file;
 }
 
-
 /***********************************************************************
  *            PARSER_get_inf_filename
  *
@@ -1086,7 +1053,6 @@ const WCHAR *PARSER_get_inf_filename( HINF hinf )
     struct inf_file *file = hinf;
     return file->filename;
 }
-
 
 /***********************************************************************
  *            PARSER_get_src_root
@@ -1105,7 +1071,6 @@ WCHAR *PARSER_get_src_root( HINF hinf )
     }
     return ret;
 }
-
 
 /***********************************************************************
  *            PARSER_get_dest_dir
@@ -1132,7 +1097,6 @@ WCHAR *PARSER_get_dest_dir( INFCONTEXT *context )
     return ret;
 }
 
-
 /***********************************************************************
  *            SetupOpenInfFileA   (SETUPAPI.@)
  */
@@ -1155,7 +1119,6 @@ HINF WINAPI SetupOpenInfFileA( PCSTR name, PCSTR class, DWORD style, UINT *error
     RtlFreeUnicodeString( &classW );
     return ret;
 }
-
 
 static BOOL
 PARSER_GetInfClassW(
@@ -1221,7 +1184,6 @@ cleanup:
     TRACE("Returning %d\n", ret);
     return ret;
 }
-
 
 /***********************************************************************
  *            SetupOpenInfFileW   (SETUPAPI.@)
@@ -1323,7 +1285,6 @@ HINF WINAPI SetupOpenInfFileW( PCWSTR name, PCWSTR class, DWORD style, UINT *err
     return file;
 }
 
-
 /***********************************************************************
  *            SetupOpenAppendInfFileA    (SETUPAPI.@)
  */
@@ -1338,7 +1299,6 @@ BOOL WINAPI SetupOpenAppendInfFileA( PCSTR name, HINF parent_hinf, UINT *error )
     TRACE( "%p: appended %s (%p)\n", parent_hinf, debugstr_a(name), child_hinf );
     return TRUE;
 }
-
 
 /***********************************************************************
  *            SetupOpenAppendInfFileW    (SETUPAPI.@)
@@ -1371,7 +1331,6 @@ BOOL WINAPI SetupOpenAppendInfFileW( PCWSTR name, HINF parent_hinf, UINT *error 
     return TRUE;
 }
 
-
 /***********************************************************************
  *            SetupOpenMasterInf   (SETUPAPI.@)
  */
@@ -1385,8 +1344,6 @@ HINF WINAPI SetupOpenMasterInf( VOID )
     return SetupOpenInfFileW( Buffer, NULL, INF_STYLE_WIN4, NULL);
 }
 
-
-
 /***********************************************************************
  *            SetupCloseInfFile   (SETUPAPI.@)
  */
@@ -1398,7 +1355,6 @@ void WINAPI SetupCloseInfFile( HINF hinf )
 
     free_inf_file( file );
 }
-
 
 /***********************************************************************
  *            SetupEnumInfSectionsA   (SETUPAPI.@)
@@ -1434,7 +1390,6 @@ BOOL WINAPI SetupEnumInfSectionsA( HINF hinf, UINT index, PSTR buffer, DWORD siz
     return FALSE;
 }
 
-
 /***********************************************************************
  *            SetupEnumInfSectionsW   (SETUPAPI.@)
  */
@@ -1468,7 +1423,6 @@ BOOL WINAPI SetupEnumInfSectionsW( HINF hinf, UINT index, PWSTR buffer, DWORD si
     return FALSE;
 }
 
-
 /***********************************************************************
  *            SetupGetLineCountA   (SETUPAPI.@)
  */
@@ -1486,7 +1440,6 @@ LONG WINAPI SetupGetLineCountA( HINF hinf, PCSTR name )
     }
     return ret;
 }
-
 
 /***********************************************************************
  *            SetupGetLineCountW   (SETUPAPI.@)
@@ -1508,7 +1461,6 @@ LONG WINAPI SetupGetLineCountW( HINF hinf, PCWSTR section )
     return ret;
 }
 
-
 /***********************************************************************
  *            SetupGetLineByIndexA   (SETUPAPI.@)
  */
@@ -1526,7 +1478,6 @@ BOOL WINAPI SetupGetLineByIndexA( HINF hinf, PCSTR section, DWORD index, INFCONT
     }
     return ret;
 }
-
 
 /***********************************************************************
  *            SetupGetLineByIndexW   (SETUPAPI.@)
@@ -1557,7 +1508,6 @@ BOOL WINAPI SetupGetLineByIndexW( HINF hinf, PCWSTR section, DWORD index, INFCON
     return FALSE;
 }
 
-
 /***********************************************************************
  *            SetupFindFirstLineA   (SETUPAPI.@)
  */
@@ -1585,7 +1535,6 @@ BOOL WINAPI SetupFindFirstLineA( HINF hinf, PCSTR section, PCSTR key, INFCONTEXT
     RtlFreeUnicodeString( &sectionW );
     return ret;
 }
-
 
 /***********************************************************************
  *            SetupFindFirstLineW   (SETUPAPI.@)
@@ -1623,7 +1572,6 @@ BOOL WINAPI SetupFindFirstLineW( HINF hinf, PCWSTR section, PCWSTR key, INFCONTE
     SetLastError( ERROR_LINE_NOT_FOUND );
     return FALSE;
 }
-
 
 /***********************************************************************
  *            SetupFindNextLine   (SETUPAPI.@)
@@ -1665,7 +1613,6 @@ BOOL WINAPI SetupFindNextLine( PINFCONTEXT context_in, PINFCONTEXT context_out )
     return FALSE;
 }
 
-
 /***********************************************************************
  *            SetupFindNextMatchLineA   (SETUPAPI.@)
  */
@@ -1686,7 +1633,6 @@ BOOL WINAPI SetupFindNextMatchLineA( PINFCONTEXT context_in, PCSTR key,
     }
     return ret;
 }
-
 
 /***********************************************************************
  *            SetupFindNextMatchLineW   (SETUPAPI.@)
@@ -1749,7 +1695,6 @@ BOOL WINAPI SetupFindNextMatchLineW( PINFCONTEXT context_in, PCWSTR key,
     return FALSE;
 }
 
-
 /***********************************************************************
  *		SetupGetLineTextW    (SETUPAPI.@)
  */
@@ -1799,7 +1744,6 @@ BOOL WINAPI SetupGetLineTextW( PINFCONTEXT context, HINF hinf, PCWSTR section_na
     }
     return TRUE;
 }
-
 
 /***********************************************************************
  *		SetupGetLineTextA    (SETUPAPI.@)
@@ -1851,7 +1795,6 @@ BOOL WINAPI SetupGetLineTextA( PINFCONTEXT context, HINF hinf, PCSTR section_nam
     return TRUE;
 }
 
-
 /***********************************************************************
  *		SetupGetFieldCount    (SETUPAPI.@)
  */
@@ -1863,7 +1806,6 @@ DWORD WINAPI SetupGetFieldCount( PINFCONTEXT context )
     if (!line) return 0;
     return line->nb_fields;
 }
-
 
 /***********************************************************************
  *		SetupGetStringFieldA    (SETUPAPI.@)
@@ -1895,7 +1837,6 @@ BOOL WINAPI SetupGetStringFieldA( PINFCONTEXT context, DWORD index, PSTR buffer,
     return TRUE;
 }
 
-
 /***********************************************************************
  *		SetupGetStringFieldW    (SETUPAPI.@)
  */
@@ -1925,7 +1866,6 @@ BOOL WINAPI SetupGetStringFieldW( PINFCONTEXT context, DWORD index, PWSTR buffer
     }
     return TRUE;
 }
-
 
 /***********************************************************************
  *		SetupGetIntField    (SETUPAPI.@)
@@ -1961,7 +1901,6 @@ BOOL WINAPI SetupGetIntField( PINFCONTEXT context, DWORD index, PINT result )
     if (buffer != localbuff) HeapFree( GetProcessHeap(), 0, buffer );
     return ret;
 }
-
 
 /***********************************************************************
  *		SetupGetBinaryField    (SETUPAPI.@)
@@ -2018,7 +1957,6 @@ BOOL WINAPI SetupGetBinaryField( PINFCONTEXT context, DWORD index, BYTE *buffer,
     return TRUE;
 }
 
-
 /***********************************************************************
  *		SetupGetMultiSzFieldA    (SETUPAPI.@)
  */
@@ -2066,7 +2004,6 @@ BOOL WINAPI SetupGetMultiSzFieldA( PINFCONTEXT context, DWORD index, PSTR buffer
     *buffer = 0;  /* add final null */
     return TRUE;
 }
-
 
 /***********************************************************************
  *		SetupGetMultiSzFieldW    (SETUPAPI.@)
@@ -2404,3 +2341,5 @@ BOOL EnumerateSectionsStartingWith(
     }
     return TRUE;
 }
+
+/* EOF */

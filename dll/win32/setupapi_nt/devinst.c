@@ -19,7 +19,11 @@
  * Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA 02110-1301, USA
  */
 
+/* INCLUDES ******************************************************************/
+
 #include "setupapi_private.h"
+
+/* TYPES *********************************************************************/
 
 /* Unicode constants */
 static const WCHAR BackSlash[] = {'\\',0};
@@ -58,7 +62,7 @@ struct GetSectionCallbackInfo
     DWORD BestScore1, BestScore2, BestScore3, BestScore4, BestScore5;
 };
 
-
+/* FUNCTIONS *****************************************************************/
 
 static void SETUPDI_GuidToString(const GUID *guid, LPWSTR guidStr)
 {
@@ -505,7 +509,6 @@ done:
     return ret;
 }
 
-
 BOOL
 CreateDeviceInfo(
     IN struct DeviceInfoSet *list,
@@ -552,7 +555,6 @@ CreateDeviceInfo(
     *pDeviceInfo = deviceInfo;
     return TRUE;
 }
-
 
 static BOOL
 DestroyClassInstallParams(struct ClassInstallParams* installParams)
@@ -2958,7 +2960,6 @@ BOOL WINAPI SetupDiGetDeviceInterfaceDetailA(
         return FALSE;
     }
 
-
     if (DeviceInterfaceDetailData != NULL)
     {
         sizeW = FIELD_OFFSET(SP_DEVICE_INTERFACE_DETAIL_DATA_W, DevicePath)
@@ -3866,7 +3867,6 @@ BOOL WINAPI SetupDiInstallClassW(
     return SetupDiInstallClassExW(hwndParent, InfFileName, Flags, FileQueue, NULL, NULL, NULL);
 }
 
-
 /***********************************************************************
  *		SetupDiOpenClassRegKey  (SETUPAPI.@)
  */
@@ -3877,7 +3877,6 @@ HKEY WINAPI SetupDiOpenClassRegKey(
     return SetupDiOpenClassRegKeyExW(ClassGuid, samDesired,
                                      DIOCR_INSTALLER, NULL, NULL);
 }
-
 
 /***********************************************************************
  *		SetupDiOpenClassRegKeyExA  (SETUPAPI.@)
@@ -3909,7 +3908,6 @@ HKEY WINAPI SetupDiOpenClassRegKeyExA(
 
     return hKey;
 }
-
 
 /***********************************************************************
  *		SetupDiOpenClassRegKeyExW  (SETUPAPI.@)
@@ -4036,7 +4034,6 @@ BOOL WINAPI SetupDiOpenDeviceInterfaceW(
     TRACE("%s(%p %s %08x %p)\n", __FUNCTION__,
         DeviceInfoSet, debugstr_w(DevicePath), OpenFlags, DeviceInterfaceData);
 
-
     if (DeviceInterfaceData && DeviceInterfaceData->cbSize != sizeof(SP_DEVICE_INTERFACE_DATA))
     {
         SetLastError(ERROR_INVALID_PARAMETER);
@@ -4126,7 +4123,6 @@ BOOL WINAPI SetupDiOpenDeviceInterfaceW(
         }
     }
 
-
     dwIndex = 0;
     do
     {
@@ -4191,7 +4187,6 @@ BOOL WINAPI SetupDiOpenDeviceInterfaceW(
 
                         InsertTailList(&deviceInfo->InterfaceListHead, &deviceInterface->ListEntry);
                         InsertTailList(&list->ListHead, &deviceInfo->ListEntry);
-
 
                         if (DeviceInterfaceData)
                         {
@@ -5202,7 +5197,6 @@ SetupDiDeleteDeviceInfo(
     return ret;
 }
 
-
 /***********************************************************************
  *		SetupDiOpenDeviceInfoA (SETUPAPI.@)
  */
@@ -5230,7 +5224,6 @@ SetupDiOpenDeviceInfoA(
 
     return bResult;
 }
-
 
 /***********************************************************************
  *		SetupDiOpenDeviceInfoW (SETUPAPI.@)
@@ -5360,7 +5353,6 @@ cleanup:
     return ret;
 }
 
-
 /***********************************************************************
  *		SetupDiGetSelectedDevice (SETUPAPI.@)
  */
@@ -5398,7 +5390,6 @@ SetupDiGetSelectedDevice(
     return ret;
 }
 
-
 /***********************************************************************
  *		SetupDiSetSelectedDevice (SETUPAPI.@)
  */
@@ -5431,7 +5422,6 @@ SetupDiSetSelectedDevice(
     TRACE("Returning %d\n", ret);
     return ret;
 }
-
 
 /* Return the current hardware profile id, or -1 if error */
 static DWORD
@@ -5687,7 +5677,6 @@ SetupDiSelectDevice(
     SetLastError(ERROR_CALL_NOT_IMPLEMENTED);
     return FALSE;
 }
-
 
 /***********************************************************************
  *		SetupDiRegisterCoDeviceInstallers (SETUPAPI.@)
@@ -6632,3 +6621,5 @@ SetupDiRestartDevices(
 
     return TRUE;
 }
+
+/* EOF */

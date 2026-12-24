@@ -19,7 +19,11 @@
  * Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA 02110-1301, USA
  */
 
+/* INCLUDES ******************************************************************/
+
 #include "setupapi_private.h"
+
+/* TYPES *********************************************************************/
 
 /* Unicode constants */
 static const WCHAR AddInterface[]  = {'A','d','d','I','n','t','e','r','f','a','c','e',0};
@@ -29,6 +33,8 @@ static const WCHAR DeviceInstance[]  = {'D','e','v','i','c','e','I','n','s','t',
 static const WCHAR DotInterfaces[]  = {'.','I','n','t','e','r','f','a','c','e','s',0};
 static const WCHAR Linked[]  = {'L','i','n','k','e','d',0};
 static const WCHAR SymbolicLink[]  = {'S','y','m','b','o','l','i','c','L','i','n','k',0};
+
+/* FUNCTIONS *****************************************************************/
 
 static BOOL
 CreateDeviceInterface(
@@ -325,7 +331,6 @@ CreateSymbolicLink(
     return Key;
 }
 
-
 static BOOL
 InstallOneInterface(
     IN LPGUID InterfaceGuid,
@@ -349,7 +354,6 @@ InstallOneInterface(
 
     TRACE("Need to InstallOneInterface(%s %s %s %u) hInf %p DeviceInfoSet %p devInfo %p instanceId %s\n", debugstr_guid(InterfaceGuid),
         debugstr_w(ReferenceString), debugstr_w(InterfaceSection), InterfaceFlags, hInf, DeviceInfoSet, devInfo, debugstr_w(devInfo->instanceId));
-
 
     Path = CreateSymbolicLink(InterfaceGuid, ReferenceString, devInfo);
     if (!Path)
@@ -641,3 +645,5 @@ SetupDiDeleteDeviceInterfaceData(
           DeviceInfoSet, DeviceInterfaceData);
     return TRUE;
 }
+
+/* EOF */

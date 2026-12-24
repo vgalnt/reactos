@@ -19,22 +19,22 @@
  * Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA 02110-1301, USA
  */
 
-#include "setupapi_private.h"
+/* INCLUDES ******************************************************************/
 
+#include "setupapi_private.h"
 #include <dbt.h>
 #include <pnp_c.h>
 #include <winsvc.h>
-
 #include <pseh/pseh2.h>
-
 #include "rpc_private.h"
+
+/* TYPES *********************************************************************/
 
 DWORD
 WINAPI
 I_ScPnPGetServiceName(IN SERVICE_STATUS_HANDLE hServiceStatus,
                       OUT LPWSTR lpServiceName,
                       IN DWORD cchServiceName);
-
 
 /* Registry key and value names */
 static const WCHAR BackslashOpenBrace[] = {'\\', '{', 0};
@@ -59,7 +59,6 @@ typedef struct _MACHINE_INFO
     BOOL bLocal;
 } MACHINE_INFO, *PMACHINE_INFO;
 
-
 typedef struct _LOG_CONF_INFO
 {
     ULONG ulMagic;
@@ -70,7 +69,6 @@ typedef struct _LOG_CONF_INFO
 
 #define LOG_CONF_MAGIC 0x464E434C  /* "LCNF" */
 
-
 typedef struct _NOTIFY_DATA
 {
     ULONG ulMagic;
@@ -78,7 +76,6 @@ typedef struct _NOTIFY_DATA
 } NOTIFY_DATA, *PNOTIFY_DATA;
 
 #define NOTIFY_MAGIC 0x44556677
-
 
 typedef struct _INTERNAL_RANGE
 {
@@ -105,7 +102,6 @@ typedef struct _CONFLICT_DATA
 
 #define CONFLICT_MAGIC 0x11225588
 
-
 /* FUNCTIONS ****************************************************************/
 
 static
@@ -130,7 +126,6 @@ GuidToString(
     return TRUE;
 }
 
-
 static
 CONFIGRET
 RpcStatusToCmStatus(
@@ -138,7 +133,6 @@ RpcStatusToCmStatus(
 {
     return CR_FAILURE;
 }
-
 
 static
 ULONG
@@ -192,7 +186,6 @@ GetRegistryPropertyType(
     return REG_NONE;
 }
 
-
 static
 VOID
 SplitDeviceInstanceId(
@@ -217,7 +210,6 @@ SplitDeviceInstanceId(
         *pszInstanceId = UNICODE_NULL;
     }
 }
-
 
 static
 CONFIGRET
@@ -385,7 +377,6 @@ done:
     return ret;
 }
 
-
 BOOL
 IsValidRangeList(
     _In_opt_ PINTERNAL_RANGE_LIST pRangeList)
@@ -408,7 +399,6 @@ IsValidRangeList(
 
     return bValid;
 }
-
 
 BOOL
 IsValidLogConf(
@@ -433,7 +423,6 @@ IsValidLogConf(
     return bValid;
 }
 
-
 BOOL
 IsValidConflictData(
     _In_opt_ PCONFLICT_DATA pConflictData)
@@ -456,7 +445,6 @@ IsValidConflictData(
 
     return bValid;
 }
-
 
 /***********************************************************************
  * CMP_GetBlockedDriverInfo [SETUPAPI.@]
@@ -507,7 +495,6 @@ CMP_GetBlockedDriverInfo(
     return ret;
 }
 
-
 /***********************************************************************
  * CMP_GetServerSideDeviceInstallFlags [SETUPAPI.@]
  */
@@ -557,7 +544,6 @@ CMP_GetServerSideDeviceInstallFlags(
     return ret;
 }
 
-
 /***********************************************************************
  * CMP_Init_Detection [SETUPAPI.@]
  */
@@ -589,7 +575,6 @@ CMP_Init_Detection(
 
     return ret;
 }
-
 
 /***********************************************************************
  * CMP_RegisterNotification [SETUPAPI.@]
@@ -701,7 +686,6 @@ CMP_RegisterNotification(
     return ret;
 }
 
-
 /***********************************************************************
  * CMP_Report_LogOn [SETUPAPI.@]
  */
@@ -749,7 +733,6 @@ CMP_Report_LogOn(
     return ret;
 }
 
-
 /***********************************************************************
  * CMP_UnregisterNotification [SETUPAPI.@]
  */
@@ -793,7 +776,6 @@ CMP_UnregisterNotification(
     return ret;
 }
 
-
 /***********************************************************************
  * CMP_WaitNoPendingInstallEvents [SETUPAPI.@]
  */
@@ -815,7 +797,6 @@ CMP_WaitNoPendingInstallEvents(
     CloseHandle(hEvent);
     return ret;
 }
-
 
 /***********************************************************************
  * CMP_WaitServicesAvailable [SETUPAPI.@]
@@ -856,7 +837,6 @@ CMP_WaitServicesAvailable(
     return ret;
 }
 
-
 /***********************************************************************
  * CM_Add_Empty_Log_Conf [SETUPAPI.@]
  */
@@ -874,7 +854,6 @@ CM_Add_Empty_Log_Conf(
     return CM_Add_Empty_Log_Conf_Ex(plcLogConf, dnDevInst, Priority,
                                     ulFlags, NULL);
 }
-
 
 /***********************************************************************
  * CM_Add_Empty_Log_Conf_Ex [SETUPAPI.@]
@@ -967,7 +946,6 @@ CM_Add_Empty_Log_Conf_Ex(
     return ret;
 }
 
-
 /***********************************************************************
  * CM_Add_IDA [SETUPAPI.@]
  */
@@ -984,7 +962,6 @@ CM_Add_IDA(
     return CM_Add_ID_ExA(dnDevInst, pszID, ulFlags, NULL);
 }
 
-
 /***********************************************************************
  * CM_Add_IDW [SETUPAPI.@]
  */
@@ -1000,7 +977,6 @@ CM_Add_IDW(
 
     return CM_Add_ID_ExW(dnDevInst, pszID, ulFlags, NULL);
 }
-
 
 /***********************************************************************
  * CM_Add_ID_ExA [SETUPAPI.@]
@@ -1028,7 +1004,6 @@ CM_Add_ID_ExA(
 
     return ret;
 }
-
 
 /***********************************************************************
  * CM_Add_ID_ExW [SETUPAPI.@]
@@ -1097,7 +1072,6 @@ CM_Add_ID_ExW(
     return ret;
 }
 
-
 /***********************************************************************
  * CM_Add_Range [SETUPAPI.@]
  */
@@ -1160,7 +1134,6 @@ done:
     return ret;
 }
 
-
 /***********************************************************************
  * CM_Add_Res_Des [SETUPAPI.@]
  */
@@ -1180,7 +1153,6 @@ CM_Add_Res_Des(
     return CM_Add_Res_Des_Ex(prdResDes, lcLogConf, ResourceID, ResourceData,
                              ResourceLen, ulFlags, NULL);
 }
-
 
 /***********************************************************************
  * CM_Add_Res_Des_Ex [SETUPAPI.@]
@@ -1202,7 +1174,6 @@ CM_Add_Res_Des_Ex(
 
     return CR_CALL_NOT_IMPLEMENTED;
 }
-
 
 /***********************************************************************
  * CM_Connect_MachineA [SETUPAPI.@]
@@ -1231,7 +1202,6 @@ CM_Connect_MachineA(
 
     return ret;
 }
-
 
 /***********************************************************************
  * CM_Connect_MachineW [SETUPAPI.@]
@@ -1301,7 +1271,6 @@ CM_Connect_MachineW(
     return CR_SUCCESS;
 }
 
-
 /***********************************************************************
  * CM_Create_DevNodeA [SETUPAPI.@]
  */
@@ -1320,7 +1289,6 @@ CM_Create_DevNodeA(
                                  ulFlags, NULL);
 }
 
-
 /***********************************************************************
  * CM_Create_DevNodeW [SETUPAPI.@]
  */
@@ -1338,7 +1306,6 @@ CM_Create_DevNodeW(
     return CM_Create_DevNode_ExW(pdnDevInst, pDeviceID, dnParent,
                                  ulFlags, NULL);
 }
-
 
 /***********************************************************************
  * CM_Create_DevNode_ExA [SETUPAPI.@]
@@ -1368,7 +1335,6 @@ CM_Create_DevNode_ExA(
 
     return ret;
 }
-
 
 /***********************************************************************
  * CM_Create_DevNode_ExW [SETUPAPI.@]
@@ -1454,7 +1420,6 @@ CM_Create_DevNode_ExW(
     return ret;
 }
 
-
 /***********************************************************************
  * CM_Create_Range_List [SETUPAPI.@]
  */
@@ -1498,7 +1463,6 @@ CM_Create_Range_List(
     return CR_SUCCESS;
 }
 
-
 /***********************************************************************
  * CM_Delete_Class_Key [SETUPAPI.@]
  */
@@ -1513,7 +1477,6 @@ CM_Delete_Class_Key(
 
     return CM_Delete_Class_Key_Ex(ClassGuid, ulFlags, NULL);
 }
-
 
 /***********************************************************************
  * CM_Delete_Class_Key_Ex [SETUPAPI.@]
@@ -1568,7 +1531,6 @@ CM_Delete_Class_Key_Ex(
     return ret;
 }
 
-
 /***********************************************************************
  * CM_Delete_DevNode_Key [SETUPAPI.@]
  */
@@ -1585,7 +1547,6 @@ CM_Delete_DevNode_Key(
     return CM_Delete_DevNode_Key_Ex(dnDevInst, ulHardwareProfile, ulFlags,
                                     NULL);
 }
-
 
 /***********************************************************************
  * CM_Delete_DevNode_Key_Ex [SETUPAPI.@]
@@ -1705,7 +1666,6 @@ done:
     return ret;
 }
 
-
 /***********************************************************************
  * CM_Delete_Range [SETUPAPI.@]
  */
@@ -1722,7 +1682,6 @@ CM_Delete_Range(
 
     return CR_CALL_NOT_IMPLEMENTED;
 }
-
 
 /***********************************************************************
  * CM_Detect_Resource_Conflict [SETUPAPI.@]
@@ -1750,7 +1709,6 @@ CM_Detect_Resource_Conflict(
                                           NULL);
 }
 
-
 /***********************************************************************
  * CM_Detect_Resource_Conflict_Ex [SETUPAPI.@]
  */
@@ -1772,7 +1730,6 @@ CM_Detect_Resource_Conflict_Ex(
     return CR_CALL_NOT_IMPLEMENTED;
 }
 
-
 /***********************************************************************
  * CM_Disable_DevNode [SETUPAPI.@]
  */
@@ -1787,7 +1744,6 @@ CM_Disable_DevNode(
 
     return CM_Disable_DevNode_Ex(dnDevInst, ulFlags, NULL);
 }
-
 
 /***********************************************************************
  * CM_Disable_DevNode_Ex [SETUPAPI.@]
@@ -1854,7 +1810,6 @@ CM_Disable_DevNode_Ex(
     return ret;
 }
 
-
 /***********************************************************************
  * CM_Disconnect_Machine [SETUPAPI.@]
  */
@@ -1885,7 +1840,6 @@ CM_Disconnect_Machine(
     return CR_SUCCESS;
 }
 
-
 /***********************************************************************
  * CM_Dup_Range_List [SETUPAPI.@]
  */
@@ -1902,7 +1856,6 @@ CM_Dup_Range_List(
     return CR_CALL_NOT_IMPLEMENTED;
 }
 
-
 /***********************************************************************
  * CM_Enable_DevNode [SETUPAPI.@]
  */
@@ -1917,7 +1870,6 @@ CM_Enable_DevNode(
 
     return CM_Enable_DevNode_Ex(dnDevInst, ulFlags, NULL);
 }
-
 
 /***********************************************************************
  * CM_Enable_DevNode_Ex [SETUPAPI.@]
@@ -1983,7 +1935,6 @@ CM_Enable_DevNode_Ex(
     return ret;
 }
 
-
 /***********************************************************************
  * CM_Enumerate_Classes [SETUPAPI.@]
  */
@@ -1999,7 +1950,6 @@ CM_Enumerate_Classes(
 
     return CM_Enumerate_Classes_Ex(ulClassIndex, ClassGuid, ulFlags, NULL);
 }
-
 
 /***********************************************************************
  * CM_Enumerate_Classes_Ex [SETUPAPI.@]
@@ -2069,7 +2019,6 @@ CM_Enumerate_Classes_Ex(
     return ret;
 }
 
-
 /***********************************************************************
  * CM_Enumerate_EnumeratorsA [SETUPAPI.@]
  */
@@ -2088,7 +2037,6 @@ CM_Enumerate_EnumeratorsA(
                                         ulFlags, NULL);
 }
 
-
 /***********************************************************************
  * CM_Enumerate_EnumeratorsW [SETUPAPI.@]
  */
@@ -2106,7 +2054,6 @@ CM_Enumerate_EnumeratorsW(
     return CM_Enumerate_Enumerators_ExW(ulEnumIndex, Buffer, pulLength,
                                         ulFlags, NULL);
 }
-
 
 /***********************************************************************
  * CM_Enumerate_Enumerators_ExA [SETUPAPI.@]
@@ -2157,7 +2104,6 @@ CM_Enumerate_Enumerators_ExA(
 
     return ret;
 }
-
 
 /***********************************************************************
  * CM_Enumerate_Enumerators_ExW [SETUPAPI.@]
@@ -2216,7 +2162,6 @@ CM_Enumerate_Enumerators_ExW(
     return ret;
 }
 
-
 /***********************************************************************
  * CM_Find_Range [SETUPAPI.@]
  */
@@ -2236,7 +2181,6 @@ CM_Find_Range(
 
     return CR_CALL_NOT_IMPLEMENTED;
 }
-
 
 /***********************************************************************
  * CM_First_Range [SETUPAPI.@]
@@ -2295,7 +2239,6 @@ done:
     return ret;
 }
 
-
 /***********************************************************************
  * CM_Free_Log_Conf [SETUPAPI.@]
  */
@@ -2310,7 +2253,6 @@ CM_Free_Log_Conf(
 
     return CM_Free_Log_Conf_Ex(lcLogConfToBeFreed, ulFlags, NULL);
 }
-
 
 /***********************************************************************
  * CM_Free_Log_Conf_Ex [SETUPAPI.@]
@@ -2378,7 +2320,6 @@ CM_Free_Log_Conf_Ex(
     return ret;
 }
 
-
 /***********************************************************************
  * CM_Free_Log_Conf_Handle [SETUPAPI.@]
  */
@@ -2399,7 +2340,6 @@ CM_Free_Log_Conf_Handle(
 
     return CR_SUCCESS;
 }
-
 
 /***********************************************************************
  * CM_Free_Range_List [SETUPAPI.@]
@@ -2448,7 +2388,6 @@ CM_Free_Range_List(
     return CR_SUCCESS;
 }
 
-
 /***********************************************************************
  * CM_Free_Res_Des [SETUPAPI.@]
  */
@@ -2464,7 +2403,6 @@ CM_Free_Res_Des(
 
     return CM_Free_Res_Des_Ex(prdResDes, rdResDes, ulFlags, NULL);
 }
-
 
 /***********************************************************************
  * CM_Free_Res_Des_Ex [SETUPAPI.@]
@@ -2483,7 +2421,6 @@ CM_Free_Res_Des_Ex(
     return CR_CALL_NOT_IMPLEMENTED;
 }
 
-
 /***********************************************************************
  * CM_Free_Res_Des_Handle [SETUPAPI.@]
  */
@@ -2496,7 +2433,6 @@ CM_Free_Res_Des_Handle(
 
     return CR_CALL_NOT_IMPLEMENTED;
 }
-
 
 /***********************************************************************
  * CM_Free_Resource_Conflict_Handle [SETUPAPI.@]
@@ -2523,7 +2459,6 @@ CM_Free_Resource_Conflict_Handle(
     return CR_SUCCESS;
 }
 
-
 /***********************************************************************
  * CM_Get_Child [SETUPAPI.@]
  */
@@ -2539,7 +2474,6 @@ CM_Get_Child(
 
     return CM_Get_Child_Ex(pdnDevInst, dnDevInst, ulFlags, NULL);
 }
-
 
 /***********************************************************************
  * CM_Get_Child_Ex [SETUPAPI.@]
@@ -2622,7 +2556,6 @@ CM_Get_Child_Ex(
     return CR_SUCCESS;
 }
 
-
 /***********************************************************************
  * CM_Get_Class_Key_NameA [SETUPAPI.@]
  */
@@ -2641,7 +2574,6 @@ CM_Get_Class_Key_NameA(
                                      ulFlags, NULL);
 }
 
-
 /***********************************************************************
  * CM_Get_Class_Key_NameW [SETUPAPI.@]
  */
@@ -2659,7 +2591,6 @@ CM_Get_Class_Key_NameW(
     return CM_Get_Class_Key_Name_ExW(ClassGuid, pszKeyName, pulLength,
                                      ulFlags, NULL);
 }
-
 
 /***********************************************************************
  * CM_Get_Class_Key_Name_ExA [SETUPAPI.@]
@@ -2708,7 +2639,6 @@ CM_Get_Class_Key_Name_ExA(
     return CR_SUCCESS;
 }
 
-
 /***********************************************************************
  * CM_Get_Class_Key_Name_ExW [SETUPAPI.@]
  */
@@ -2744,7 +2674,6 @@ CM_Get_Class_Key_Name_ExW(
     return CR_SUCCESS;
 }
 
-
 /***********************************************************************
  * CM_Get_Class_NameA [SETUPAPI.@]
  */
@@ -2763,7 +2692,6 @@ CM_Get_Class_NameA(
                                  NULL);
 }
 
-
 /***********************************************************************
  * CM_Get_Class_NameW [SETUPAPI.@]
  */
@@ -2781,7 +2709,6 @@ CM_Get_Class_NameW(
     return CM_Get_Class_Name_ExW(ClassGuid, Buffer, pulLength, ulFlags,
                                  NULL);
 }
-
 
 /***********************************************************************
  * CM_Get_Class_Name_ExA [SETUPAPI.@]
@@ -2829,7 +2756,6 @@ CM_Get_Class_Name_ExA(
 
     return ret;
 }
-
 
 /***********************************************************************
  * CM_Get_Class_Name_ExW [SETUPAPI.@]
@@ -2889,7 +2815,6 @@ CM_Get_Class_Name_ExW(
 
     return ret;
 }
-
 
 /***********************************************************************
  * CM_Get_Class_Registry_PropertyA [SETUPAPI.@]
@@ -2969,7 +2894,6 @@ CM_Get_Class_Registry_PropertyA(
     return ret;
 }
 
-
 /***********************************************************************
  * CM_Get_Class_Registry_PropertyW [SETUPAPI.@]
  */
@@ -3048,7 +2972,6 @@ CM_Get_Class_Registry_PropertyW(
     return ret;
 }
 
-
 /***********************************************************************
  * CM_Get_Depth [SETUPAPI.@]
  */
@@ -3064,7 +2987,6 @@ CM_Get_Depth(
 
     return CM_Get_Depth_Ex(pulDepth, dnDevInst, ulFlags, NULL);
 }
-
 
 /***********************************************************************
  * CM_Get_Depth_Ex [SETUPAPI.@]
@@ -3130,7 +3052,6 @@ CM_Get_Depth_Ex(
     return ret;
 }
 
-
 /***********************************************************************
  * CM_Get_DevNode_Custom_PropertyA [SETUPAPI.@]
  */
@@ -3153,7 +3074,6 @@ CM_Get_DevNode_Custom_PropertyA(
                                               pulLength, ulFlags, NULL);
 }
 
-
 /***********************************************************************
  * CM_Get_DevNode_Custom_PropertyW [SETUPAPI.@]
  */
@@ -3175,7 +3095,6 @@ CM_Get_DevNode_Custom_PropertyW(
                                               pulRegDataType, Buffer,
                                               pulLength, ulFlags, NULL);
 }
-
 
 /***********************************************************************
  * CM_Get_DevNode_Custom_Property_ExA [SETUPAPI.@]
@@ -3264,7 +3183,6 @@ CM_Get_DevNode_Custom_Property_ExA(
     return ret;
 }
 
-
 /***********************************************************************
  * CM_Get_DevNode_Custom_Property_ExW [SETUPAPI.@]
  */
@@ -3349,7 +3267,6 @@ CM_Get_DevNode_Custom_Property_ExW(
     return ret;
 }
 
-
 /***********************************************************************
  * CM_Get_DevNode_Registry_PropertyA [SETUPAPI.@]
  */
@@ -3371,7 +3288,6 @@ CM_Get_DevNode_Registry_PropertyA(
                                                 pulLength, ulFlags, NULL);
 }
 
-
 /***********************************************************************
  * CM_Get_DevNode_Registry_PropertyW [SETUPAPI.@]
  */
@@ -3392,7 +3308,6 @@ CM_Get_DevNode_Registry_PropertyW(
                                                 pulRegDataType, Buffer,
                                                 pulLength, ulFlags, NULL);
 }
-
 
 /***********************************************************************
  * CM_Get_DevNode_Registry_Property_ExA [SETUPAPI.@]
@@ -3472,7 +3387,6 @@ CM_Get_DevNode_Registry_Property_ExA(
 
     return ret;
 }
-
 
 /***********************************************************************
  * CM_Get_DevNode_Registry_Property_ExW [SETUPAPI.@]
@@ -3566,7 +3480,6 @@ CM_Get_DevNode_Registry_Property_ExW(
     return ret;
 }
 
-
 /***********************************************************************
  * CM_Get_DevNode_Status [SETUPAPI.@]
  */
@@ -3584,7 +3497,6 @@ CM_Get_DevNode_Status(
     return CM_Get_DevNode_Status_Ex(pulStatus, pulProblemNumber, dnDevInst,
                                     ulFlags, NULL);
 }
-
 
 /***********************************************************************
  * CM_Get_DevNode_Status_Ex [SETUPAPI.@]
@@ -3652,7 +3564,6 @@ CM_Get_DevNode_Status_Ex(
     return ret;
 }
 
-
 /***********************************************************************
  * CM_Get_Device_IDA [SETUPAPI.@]
  */
@@ -3670,7 +3581,6 @@ CM_Get_Device_IDA(
     return CM_Get_Device_ID_ExA(dnDevInst, Buffer, BufferLen, ulFlags, NULL);
 }
 
-
 /***********************************************************************
  * CM_Get_Device_IDW [SETUPAPI.@]
  */
@@ -3687,7 +3597,6 @@ CM_Get_Device_IDW(
 
     return CM_Get_Device_ID_ExW(dnDevInst, Buffer, BufferLen, ulFlags, NULL);
 }
-
 
 /***********************************************************************
  * CM_Get_Device_ID_ExA [SETUPAPI.@]
@@ -3730,7 +3639,6 @@ CM_Get_Device_ID_ExA(
 
     return ret;
 }
-
 
 /***********************************************************************
  * CM_Get_Device_ID_ExW [SETUPAPI.@]
@@ -3779,7 +3687,6 @@ CM_Get_Device_ID_ExW(
     return CR_SUCCESS;
 }
 
-
 /***********************************************************************
  * CM_Get_Device_ID_ListA [SETUPAPI.@]
  */
@@ -3798,7 +3705,6 @@ CM_Get_Device_ID_ListA(
                                      ulFlags, NULL);
 }
 
-
 /***********************************************************************
  * CM_Get_Device_ID_ListW [SETUPAPI.@]
  */
@@ -3816,7 +3722,6 @@ CM_Get_Device_ID_ListW(
     return CM_Get_Device_ID_List_ExW(pszFilter, Buffer, BufferLen,
                                      ulFlags, NULL);
 }
-
 
 /***********************************************************************
  * CM_Get_Device_ID_List_ExA [SETUPAPI.@]
@@ -3882,7 +3787,6 @@ Done:
     return ret;
 }
 
-
 /***********************************************************************
  * CM_Get_Device_ID_List_ExW [SETUPAPI.@]
  */
@@ -3938,7 +3842,6 @@ CM_Get_Device_ID_List_ExW(
     return ret;
 }
 
-
 /***********************************************************************
  * CM_Get_Device_ID_List_SizeA [SETUPAPI.@]
  */
@@ -3955,7 +3858,6 @@ CM_Get_Device_ID_List_SizeA(
     return CM_Get_Device_ID_List_Size_ExA(pulLen, pszFilter, ulFlags, NULL);
 }
 
-
 /***********************************************************************
  * CM_Get_Device_ID_List_SizeW [SETUPAPI.@]
  */
@@ -3971,7 +3873,6 @@ CM_Get_Device_ID_List_SizeW(
 
     return CM_Get_Device_ID_List_Size_ExW(pulLen, pszFilter, ulFlags, NULL);
 }
-
 
 /***********************************************************************
  * CM_Get_Device_ID_List_Size_ExA [SETUPAPI.@]
@@ -4012,7 +3913,6 @@ CM_Get_Device_ID_List_Size_ExA(
 
     return ret;
 }
-
 
 /***********************************************************************
  * CM_Get_Device_ID_List_Size_ExW [SETUPAPI.@]
@@ -4067,7 +3967,6 @@ CM_Get_Device_ID_List_Size_ExW(
     return ret;
 }
 
-
 /***********************************************************************
  * CM_Get_Device_ID_Size [SETUPAPI.@]
  */
@@ -4083,7 +3982,6 @@ CM_Get_Device_ID_Size(
 
     return CM_Get_Device_ID_Size_Ex(pulLen, dnDevInst, ulFlags, NULL);
 }
-
 
 /***********************************************************************
  * CM_Get_Device_ID_Size_Ex [SETUPAPI.@]
@@ -4135,7 +4033,6 @@ CM_Get_Device_ID_Size_Ex(
     return CR_SUCCESS;
 }
 
-
 /***********************************************************************
  * CM_Get_Device_Interface_AliasA [SETUPAPI.@]
  */
@@ -4156,7 +4053,6 @@ CM_Get_Device_Interface_AliasA(
         AliasInterfaceGuid, pszAliasDeviceInterface, pulLength,
         ulFlags, NULL);
 }
-
 
 /***********************************************************************
  * CM_Get_Device_Interface_AliasW [SETUPAPI.@]
@@ -4179,7 +4075,6 @@ CM_Get_Device_Interface_AliasW(
         ulFlags, NULL);
 }
 
-
 /***********************************************************************
  * CM_Get_Device_Interface_Alias_ExA [SETUPAPI.@]
  */
@@ -4199,7 +4094,6 @@ CM_Get_Device_Interface_Alias_ExA(
 
     return CR_CALL_NOT_IMPLEMENTED;
 }
-
 
 /***********************************************************************
  * CM_Get_Device_Interface_Alias_ExW [SETUPAPI.@]
@@ -4264,7 +4158,6 @@ CM_Get_Device_Interface_Alias_ExW(
     return ret;
 }
 
-
 /***********************************************************************
  *      CM_Get_Device_Interface_ListA (SETUPAPI.@)
  */
@@ -4285,7 +4178,6 @@ CM_Get_Device_Interface_ListA(
                                             Buffer, BufferLen, ulFlags, NULL);
 }
 
-
 /***********************************************************************
  *      CM_Get_Device_Interface_ListW (SETUPAPI.@)
  */
@@ -4305,7 +4197,6 @@ CM_Get_Device_Interface_ListW(
     return CM_Get_Device_Interface_List_ExW(InterfaceClassGuid, pDeviceID,
                                             Buffer, BufferLen, ulFlags, NULL);
 }
-
 
 /***********************************************************************
  *      CM_Get_Device_Interface_List_ExA (SETUPAPI.@)
@@ -4371,7 +4262,6 @@ Done:
     return ret;
 }
 
-
 /***********************************************************************
  *      CM_Get_Device_Interface_List_ExW (SETUPAPI.@)
  */
@@ -4433,7 +4323,6 @@ CM_Get_Device_Interface_List_ExW(
     return ret;
 }
 
-
 /***********************************************************************
  *      CM_Get_Device_Interface_List_SizeA (SETUPAPI.@)
  */
@@ -4452,7 +4341,6 @@ CM_Get_Device_Interface_List_SizeA(
                                                  pDeviceID, ulFlags, NULL);
 }
 
-
 /***********************************************************************
  *      CM_Get_Device_Interface_List_SizeW (SETUPAPI.@)
  */
@@ -4470,7 +4358,6 @@ CM_Get_Device_Interface_List_SizeW(
     return CM_Get_Device_Interface_List_Size_ExW(pulLen, InterfaceClassGuid,
                                                  pDeviceID, ulFlags, NULL);
 }
-
 
 /***********************************************************************
  *      CM_Get_Device_Interface_List_Size_ExA (SETUPAPI.@)
@@ -4509,7 +4396,6 @@ CM_Get_Device_Interface_List_Size_ExA(
 
     return ret;
 }
-
 
 /***********************************************************************
  *      CM_Get_Device_Interface_List_Size_ExW (SETUPAPI.@)
@@ -4566,7 +4452,6 @@ CM_Get_Device_Interface_List_Size_ExW(
     return ret;
 }
 
-
 /***********************************************************************
  * CM_Get_First_Log_Conf [SETUPAPI.@]
  */
@@ -4582,7 +4467,6 @@ CM_Get_First_Log_Conf(
 
     return CM_Get_First_Log_Conf_Ex(plcLogConf, dnDevInst, ulFlags, NULL);
 }
-
 
 /***********************************************************************
  * CM_Get_First_Log_Conf_Ex [SETUPAPI.@]
@@ -4668,7 +4552,6 @@ CM_Get_First_Log_Conf_Ex(
     return CR_SUCCESS;
 }
 
-
 /***********************************************************************
  * CM_Get_Global_State [SETUPAPI.@]
  */
@@ -4683,7 +4566,6 @@ CM_Get_Global_State(
 
     return CM_Get_Global_State_Ex(pulState, ulFlags, NULL);
 }
-
 
 /***********************************************************************
  * CM_Get_Global_State_Ex [SETUPAPI.@]
@@ -4732,7 +4614,6 @@ CM_Get_Global_State_Ex(
     return ret;
 }
 
-
 /***********************************************************************
  * CM_Get_HW_Prof_FlagsA [SETUPAPI.@]
  */
@@ -4751,7 +4632,6 @@ CM_Get_HW_Prof_FlagsA(
                                     pulValue, ulFlags, NULL);
 }
 
-
 /***********************************************************************
  * CM_Get_HW_Prof_FlagsW [SETUPAPI.@]
  */
@@ -4769,7 +4649,6 @@ CM_Get_HW_Prof_FlagsW(
     return CM_Get_HW_Prof_Flags_ExW(szDevInstName, ulHardwareProfile,
                                     pulValue, ulFlags, NULL);
 }
-
 
 /***********************************************************************
  * CM_Get_HW_Prof_Flags_ExA [SETUPAPI.@]
@@ -4803,7 +4682,6 @@ CM_Get_HW_Prof_Flags_ExA(
 
     return ret;
 }
-
 
 /***********************************************************************
  * CM_Get_HW_Prof_Flags_ExW [SETUPAPI.@]
@@ -4857,7 +4735,6 @@ CM_Get_HW_Prof_Flags_ExW(
     return ret;
 }
 
-
 /***********************************************************************
  * CM_Get_Hardware_Profile_InfoA [SETUPAPI.@]
  */
@@ -4875,7 +4752,6 @@ CM_Get_Hardware_Profile_InfoA(
                                             ulFlags, NULL);
 }
 
-
 /***********************************************************************
  * CM_Get_Hardware_Profile_InfoW [SETUPAPI.@]
  */
@@ -4892,7 +4768,6 @@ CM_Get_Hardware_Profile_InfoW(
     return CM_Get_Hardware_Profile_Info_ExW(ulIndex, pHWProfileInfo,
                                             ulFlags, NULL);
 }
-
 
 /***********************************************************************
  * CM_Get_Hardware_Profile_Info_ExA [SETUPAPI.@]
@@ -4934,7 +4809,6 @@ CM_Get_Hardware_Profile_Info_ExA(
 
     return ret;
 }
-
 
 /***********************************************************************
  * CM_Get_Hardware_Profile_Info_ExW [SETUPAPI.@]
@@ -4985,7 +4859,6 @@ CM_Get_Hardware_Profile_Info_ExW(
     return ret;
 }
 
-
 /***********************************************************************
  * CM_Get_Log_Conf_Priority [SETUPAPI.@]
  */
@@ -5001,7 +4874,6 @@ CM_Get_Log_Conf_Priority(
 
     return CM_Get_Log_Conf_Priority_Ex(lcLogConf, pPriority, ulFlags, NULL);
 }
-
 
 /***********************************************************************
  * CM_Get_Log_Conf_Priority_Ex [SETUPAPI.@]
@@ -5071,7 +4943,6 @@ CM_Get_Log_Conf_Priority_Ex(
     return ret;
 }
 
-
 /***********************************************************************
  * CM_Get_Next_Log_Conf [SETUPAPI.@]
  */
@@ -5087,7 +4958,6 @@ CM_Get_Next_Log_Conf(
 
     return CM_Get_Next_Log_Conf_Ex(plcLogConf, lcLogConf, ulFlags, NULL);
 }
-
 
 /***********************************************************************
  * CM_Get_Next_Log_Conf_Ex [SETUPAPI.@]
@@ -5176,7 +5046,6 @@ CM_Get_Next_Log_Conf_Ex(
     return CR_SUCCESS;
 }
 
-
 /***********************************************************************
  * CM_Get_Next_Re_Des [SETUPAPI.@]
  */
@@ -5195,7 +5064,6 @@ CM_Get_Next_Res_Des(
     return CM_Get_Next_Res_Des_Ex(prdResDes, rdResDes, ForResource,
                                   pResourceID, ulFlags, NULL);
 }
-
 
 /***********************************************************************
  * CM_Get_Next_Re_Des_Ex [SETUPAPI.@]
@@ -5291,7 +5159,6 @@ CM_Get_Next_Res_Des_Ex(
     return CR_SUCCESS;
 }
 
-
 /***********************************************************************
  * CM_Get_Parent [SETUPAPI.@]
  */
@@ -5307,7 +5174,6 @@ CM_Get_Parent(
 
     return CM_Get_Parent_Ex(pdnDevInst, dnDevInst, ulFlags, NULL);
 }
-
 
 /***********************************************************************
  * CM_Get_Parent_Ex [SETUPAPI.@]
@@ -5390,7 +5256,6 @@ CM_Get_Parent_Ex(
     return CR_SUCCESS;
 }
 
-
 /***********************************************************************
  * CM_Get_Res_Des_Data [SETUPAPI.@]
  */
@@ -5407,7 +5272,6 @@ CM_Get_Res_Des_Data(
 
     return CM_Get_Res_Des_Data_Ex(rdResDes, Buffer, BufferLen, ulFlags, NULL);
 }
-
 
 /***********************************************************************
  * CM_Get_Res_Des_Data_Ex [SETUPAPI.@]
@@ -5427,7 +5291,6 @@ CM_Get_Res_Des_Data_Ex(
     return CR_CALL_NOT_IMPLEMENTED;
 }
 
-
 /***********************************************************************
  * CM_Get_Res_Des_Size [SETUPAPI.@]
  */
@@ -5443,7 +5306,6 @@ CM_Get_Res_Des_Data_Size(
 
     return CM_Get_Res_Des_Data_Size_Ex(pulSize, rdResDes, ulFlags, NULL);
 }
-
 
 /***********************************************************************
  * CM_Get_Res_Des_Size_Ex [SETUPAPI.@]
@@ -5461,7 +5323,6 @@ CM_Get_Res_Des_Data_Size_Ex(
 
     return CR_CALL_NOT_IMPLEMENTED;
 }
-
 
 /***********************************************************************
  * CM_Get_Resource_Conflict_Count [SETUPAPI.@]
@@ -5489,7 +5350,6 @@ CM_Get_Resource_Conflict_Count(
     return CR_SUCCESS;
 }
 
-
 /***********************************************************************
  * CM_Get_Resource_Conflict_DetailsA [SETUPAPI.@]
  */
@@ -5505,7 +5365,6 @@ CM_Get_Resource_Conflict_DetailsA(
 
     return CR_CALL_NOT_IMPLEMENTED;
 }
-
 
 /***********************************************************************
  * CM_Get_Resource_Conflict_DetailsW [SETUPAPI.@]
@@ -5523,7 +5382,6 @@ CM_Get_Resource_Conflict_DetailsW(
     return CR_CALL_NOT_IMPLEMENTED;
 }
 
-
 /***********************************************************************
  * CM_Get_Sibling [SETUPAPI.@]
  */
@@ -5539,7 +5397,6 @@ CM_Get_Sibling(
 
     return CM_Get_Sibling_Ex(pdnDevInst, dnDevInst, ulFlags, NULL);
 }
-
 
 /***********************************************************************
  * CM_Get_Sibling_Ex [SETUPAPI.@]
@@ -5622,7 +5479,6 @@ CM_Get_Sibling_Ex(
     return CR_SUCCESS;
 }
 
-
 /***********************************************************************
  * CM_Get_Version [SETUPAPI.@]
  */
@@ -5634,7 +5490,6 @@ CM_Get_Version(VOID)
 
     return CM_Get_Version_Ex(NULL);
 }
-
 
 /***********************************************************************
  * CM_Get_Version_Ex [SETUPAPI.@]
@@ -5678,7 +5533,6 @@ CM_Get_Version_Ex(
     return Version;
 }
 
-
 /***********************************************************************
  * CM_Intersect_Range_List [SETUPAPI.@]
  */
@@ -5695,7 +5549,6 @@ CM_Intersect_Range_List(
 
     return CR_CALL_NOT_IMPLEMENTED;
 }
-
 
 /***********************************************************************
  * CM_Invert_Range_List [SETUPAPI.@]
@@ -5714,7 +5567,6 @@ CM_Invert_Range_List(
     return CR_CALL_NOT_IMPLEMENTED;
 }
 
-
 /***********************************************************************
  * CM_Is_Dock_Station_Present [SETUPAPI.@]
  */
@@ -5728,7 +5580,6 @@ CM_Is_Dock_Station_Present(
 
     return CM_Is_Dock_Station_Present_Ex(pbPresent, NULL);
 }
-
 
 /***********************************************************************
  * CM_Is_Dock_Station_Present_Ex [SETUPAPI.@]
@@ -5776,7 +5627,6 @@ CM_Is_Dock_Station_Present_Ex(
     return ret;
 }
 
-
 /***********************************************************************
  * CM_Is_Version_Available_Ex [SETUPAPI.@]
  */
@@ -5790,7 +5640,6 @@ CM_Is_Version_Available(
 
     return CM_Is_Version_Available_Ex(wVersion, NULL);
 }
-
 
 /***********************************************************************
  * CM_Is_Version_Available_Ex [SETUPAPI.@]
@@ -5839,7 +5688,6 @@ CM_Is_Version_Available_Ex(
     return (wServerVersion >= wVersion);
 }
 
-
 /***********************************************************************
  * CM_Locate_DevNodeA [SETUPAPI.@]
  */
@@ -5856,7 +5704,6 @@ CM_Locate_DevNodeA(
     return CM_Locate_DevNode_ExA(pdnDevInst, pDeviceID, ulFlags, NULL);
 }
 
-
 /***********************************************************************
  * CM_Locate_DevNodeW [SETUPAPI.@]
  */
@@ -5872,7 +5719,6 @@ CM_Locate_DevNodeW(
 
     return CM_Locate_DevNode_ExW(pdnDevInst, pDeviceID, ulFlags, NULL);
 }
-
 
 /***********************************************************************
  * CM_Locate_DevNode_ExA [SETUPAPI.@]
@@ -5904,7 +5750,6 @@ CM_Locate_DevNode_ExA(
 
     return ret;
 }
-
 
 /***********************************************************************
  * CM_Locate_DevNode_ExW [SETUPAPI.@]
@@ -5994,7 +5839,6 @@ CM_Locate_DevNode_ExW(
     return ret;
 }
 
-
 /***********************************************************************
  * CM_Merge_Range_List [SETUPAPI.@]
  */
@@ -6011,7 +5855,6 @@ CM_Merge_Range_List(
 
     return CR_CALL_NOT_IMPLEMENTED;
 }
-
 
 /***********************************************************************
  * CM_Modify_Res_Des [SETUPAPI.@]
@@ -6034,7 +5877,6 @@ CM_Modify_Res_Des(
                                 ResourceLen, ulFlags, NULL);
 }
 
-
 /***********************************************************************
  * CM_Modify_Res_Des_Ex [SETUPAPI.@]
  */
@@ -6056,7 +5898,6 @@ CM_Modify_Res_Des_Ex(
     return CR_CALL_NOT_IMPLEMENTED;
 }
 
-
 /***********************************************************************
  * CM_Move_DevNode [SETUPAPI.@]
  */
@@ -6072,7 +5913,6 @@ CM_Move_DevNode(
 
     return CM_Move_DevNode_Ex(dnFromDevInst, dnToDevInst, ulFlags, NULL);
 }
-
 
 /***********************************************************************
  * CM_Move_DevNode_Ex [SETUPAPI.@]
@@ -6144,7 +5984,6 @@ CM_Move_DevNode_Ex(
     return ret;
 }
 
-
 /***********************************************************************
  * CM_Next_Range [SETUPAPI.@]
  */
@@ -6203,7 +6042,6 @@ done:
     return ret;
 }
 
-
 /***********************************************************************
  * CM_Open_Class_KeyA [SETUPAPI.@]
  */
@@ -6225,7 +6063,6 @@ CM_Open_Class_KeyA(
                                  Disposition, phkClass, ulFlags, NULL);
 }
 
-
 /***********************************************************************
  * CM_Open_Class_KeyW [SETUPAPI.@]
  */
@@ -6246,7 +6083,6 @@ CM_Open_Class_KeyW(
     return CM_Open_Class_Key_ExW(pClassGuid, pszClassName, samDesired,
                                  Disposition, phkClass, ulFlags, NULL);
 }
-
 
 /***********************************************************************
  * CM_Open_Class_Key_ExA [SETUPAPI.@]
@@ -6283,7 +6119,6 @@ CM_Open_Class_Key_ExA(
 
     return ret;
 }
-
 
 /***********************************************************************
  * CM_Open_Class_Key_ExW [SETUPAPI.@]
@@ -6388,7 +6223,6 @@ CM_Open_Class_Key_ExW(
     return CR_SUCCESS;
 }
 
-
 /***********************************************************************
  * CM_Open_DevNode_Key [SETUPAPI.@]
  */
@@ -6408,7 +6242,6 @@ CM_Open_DevNode_Key(
     return CM_Open_DevNode_Key_Ex(dnDevNode, samDesired, ulHardwareProfile,
                                   Disposition, phkDevice, ulFlags, NULL);
 }
-
 
 /***********************************************************************
  * CM_Open_DevNode_Key_Ex [SETUPAPI.@]
@@ -6557,7 +6390,6 @@ done:
     return ret;
 }
 
-
 /***********************************************************************
  * CM_Query_And_Remove_SubTreeA [SETUPAPI.@]
  */
@@ -6577,7 +6409,6 @@ CM_Query_And_Remove_SubTreeA(
                                            ulNameLength, ulFlags, NULL);
 }
 
-
 /***********************************************************************
  * CM_Query_And_Remove_SubTreeW [SETUPAPI.@]
  */
@@ -6596,7 +6427,6 @@ CM_Query_And_Remove_SubTreeW(
     return CM_Query_And_Remove_SubTree_ExW(dnAncestor, pVetoType, pszVetoName,
                                            ulNameLength, ulFlags, NULL);
 }
-
 
 /***********************************************************************
  * CM_Query_And_Remove_SubTree_ExA [SETUPAPI.@]
@@ -6644,7 +6474,6 @@ CM_Query_And_Remove_SubTree_ExA(
 
     return ret;
 }
-
 
 /***********************************************************************
  * CM_Query_And_Remove_SubTree_ExW [SETUPAPI.@]
@@ -6715,7 +6544,6 @@ CM_Query_And_Remove_SubTree_ExW(
     return ret;
 }
 
-
 /***********************************************************************
  * CM_Query_Arbitrator_Free_Data [SETUPAPI.@]
  */
@@ -6734,7 +6562,6 @@ CM_Query_Arbitrator_Free_Data(
     return CM_Query_Arbitrator_Free_Data_Ex(pData, DataLen, dnDevInst,
                                             ResourceID, ulFlags, NULL);
 }
-
 
 /***********************************************************************
  * CM_Query_Arbitrator_Free_Data_Ex [SETUPAPI.@]
@@ -6804,7 +6631,6 @@ CM_Query_Arbitrator_Free_Data_Ex(
     return ret;
 }
 
-
 /***********************************************************************
  * CM_Query_Arbitrator_Free_Size [SETUPAPI.@]
  */
@@ -6822,7 +6648,6 @@ CM_Query_Arbitrator_Free_Size(
     return CM_Query_Arbitrator_Free_Size_Ex(pulSize, dnDevInst, ResourceID,
                                             ulFlags, NULL);
 }
-
 
 /***********************************************************************
  * CM_Query_Arbitrator_Free_Size_Ex [SETUPAPI.@]
@@ -6890,7 +6715,6 @@ CM_Query_Arbitrator_Free_Size_Ex(
     return ret;
 }
 
-
 /***********************************************************************
  * CM_Query_Remove_SubTree [SETUPAPI.@]
  *
@@ -6907,7 +6731,6 @@ CM_Query_Remove_SubTree(
 
     return CR_CALL_NOT_IMPLEMENTED;
 }
-
 
 /***********************************************************************
  * CM_Query_Remove_SubTree_Ex [SETUPAPI.@]
@@ -6926,7 +6749,6 @@ CM_Query_Remove_SubTree_Ex(
 
     return CR_CALL_NOT_IMPLEMENTED;
 }
-
 
 /***********************************************************************
  * CM_Query_Resource_Conflict_List [SETUPAPI.@]
@@ -7045,7 +6867,6 @@ done:
     return ret;
 }
 
-
 /***********************************************************************
  * CM_Reenumerate_DevNode [SETUPAPI.@]
  */
@@ -7060,7 +6881,6 @@ CM_Reenumerate_DevNode(
 
     return CM_Reenumerate_DevNode_Ex(dnDevInst, ulFlags, NULL);
 }
-
 
 /***********************************************************************
  * CM_Reenumerate_DevNode_Ex [SETUPAPI.@]
@@ -7122,7 +6942,6 @@ CM_Reenumerate_DevNode_Ex(
     return ret;
 }
 
-
 /***********************************************************************
  * CM_Register_Device_Driver [SETUPAPI.@]
  */
@@ -7137,7 +6956,6 @@ CM_Register_Device_Driver(
 
     return CM_Register_Device_Driver_Ex(dnDevInst, ulFlags, NULL);
 }
-
 
 /***********************************************************************
  * CM_Register_Device_Driver_Ex [SETUPAPI.@]
@@ -7198,7 +7016,6 @@ CM_Register_Device_Driver_Ex(
     return ret;
 }
 
-
 /***********************************************************************
  * CM_Register_Device_InterfaceA [SETUPAPI.@]
  */
@@ -7221,7 +7038,6 @@ CM_Register_Device_InterfaceA(
                                             pulLength, ulFlags, NULL);
 }
 
-
 /***********************************************************************
  * CM_Register_Device_InterfaceW [SETUPAPI.@]
  */
@@ -7243,7 +7059,6 @@ CM_Register_Device_InterfaceW(
                                             pszReference, pszDeviceInterface,
                                             pulLength, ulFlags, NULL);
 }
-
 
 /***********************************************************************
  * CM_Register_Device_Interface_ExA [SETUPAPI.@]
@@ -7317,7 +7132,6 @@ Done:
 
     return ret;
 }
-
 
 /***********************************************************************
  * CM_Register_Device_Interface_ExW [SETUPAPI.@]
@@ -7396,7 +7210,6 @@ CM_Register_Device_Interface_ExW(
     return ret;
 }
 
-
 /***********************************************************************
  * CM_Remove_SubTree [SETUPAPI.@]
  *
@@ -7413,7 +7226,6 @@ CM_Remove_SubTree(
 
     return CR_CALL_NOT_IMPLEMENTED;
 }
-
 
 /***********************************************************************
  * CM_Remove_SubTree_Ex [SETUPAPI.@]
@@ -7432,7 +7244,6 @@ CM_Remove_SubTree_Ex(
 
     return CR_CALL_NOT_IMPLEMENTED;
 }
-
 
 /***********************************************************************
  * CM_Request_Device_EjectA [SETUPAPI.@]
@@ -7453,7 +7264,6 @@ CM_Request_Device_EjectA(
                                        ulNameLength, ulFlags, NULL);
 }
 
-
 /***********************************************************************
  * CM_Request_Device_EjectW [SETUPAPI.@]
  */
@@ -7472,7 +7282,6 @@ CM_Request_Device_EjectW(
     return CM_Request_Device_Eject_ExW(dnDevInst, pVetoType, pszVetoName,
                                        ulNameLength, ulFlags, NULL);
 }
-
 
 /***********************************************************************
  * CM_Request_Device_Eject_ExA [SETUPAPI.@]
@@ -7519,7 +7328,6 @@ CM_Request_Device_Eject_ExA(
 
     return ret;
 }
-
 
 /***********************************************************************
  * CM_Request_Device_Eject_ExW [SETUPAPI.@]
@@ -7589,7 +7397,6 @@ CM_Request_Device_Eject_ExW(
     return ret;
 }
 
-
 /***********************************************************************
  * CM_Request_Eject_PC [SETUPAPI.@]
  */
@@ -7601,7 +7408,6 @@ CM_Request_Eject_PC(VOID)
 
     return CM_Request_Eject_PC_Ex(NULL);
 }
-
 
 /***********************************************************************
  * CM_Request_Eject_PC_Ex [SETUPAPI.@]
@@ -7641,7 +7447,6 @@ CM_Request_Eject_PC_Ex(
     return ret;
 }
 
-
 /***********************************************************************
  * CM_Run_Detection [SETUPAPI.@]
  */
@@ -7654,7 +7459,6 @@ CM_Run_Detection(
 
     return CM_Run_Detection_Ex(ulFlags, NULL);
 }
-
 
 /***********************************************************************
  * CM_Run_Detection_Ex [SETUPAPI.@]
@@ -7703,7 +7507,6 @@ CM_Run_Detection_Ex(
     return ret;
 }
 
-
 /***********************************************************************
  * CM_Set_Class_Registry_PropertyA [SETUPAPI.@]
  */
@@ -7722,7 +7525,6 @@ CM_Set_Class_Registry_PropertyA(
 
     return CR_CALL_NOT_IMPLEMENTED;
 }
-
 
 /***********************************************************************
  * CM_Set_Class_Registry_PropertyW [SETUPAPI.@]
@@ -7743,7 +7545,6 @@ CM_Set_Class_Registry_PropertyW(
     return CR_CALL_NOT_IMPLEMENTED;
 }
 
-
 /***********************************************************************
  * CM_Set_DevNode_Problem [SETUPAPI.@]
  */
@@ -7759,7 +7560,6 @@ CM_Set_DevNode_Problem(
 
     return CM_Set_DevNode_Problem_Ex(dnDevInst, ulProblem, ulFlags, NULL);
 }
-
 
 /***********************************************************************
  * CM_Set_DevNode_Problem_Ex [SETUPAPI.@]
@@ -7822,7 +7622,6 @@ CM_Set_DevNode_Problem_Ex(
     return ret;
 }
 
-
 /***********************************************************************
  * CM_Set_DevNode_Registry_PropertyA [SETUPAPI.@]
  */
@@ -7843,7 +7642,6 @@ CM_Set_DevNode_Registry_PropertyA(
                                                 ulFlags, NULL);
 }
 
-
 /***********************************************************************
  * CM_Set_DevNode_Registry_PropertyW [SETUPAPI.@]
  */
@@ -7863,7 +7661,6 @@ CM_Set_DevNode_Registry_PropertyW(
                                                 Buffer, ulLength,
                                                 ulFlags, NULL);
 }
-
 
 /***********************************************************************
  * CM_Set_DevNode_Registry_Property_ExA [SETUPAPI.@]
@@ -7950,7 +7747,6 @@ CM_Set_DevNode_Registry_Property_ExA(
     return ret;
 }
 
-
 /***********************************************************************
  * CM_Set_DevNode_Registry_Property_ExW [SETUPAPI.@]
  */
@@ -8027,7 +7823,6 @@ CM_Set_DevNode_Registry_Property_ExW(
     return ret;
 }
 
-
 /***********************************************************************
  * CM_Set_HW_Prof [SETUPAPI.@]
  */
@@ -8042,7 +7837,6 @@ CM_Set_HW_Prof(
 
     return CM_Set_HW_Prof_Ex(ulHardwareProfile, ulFlags, NULL);
 }
-
 
 /***********************************************************************
  * CM_Set_HW_Prof_Ex [SETUPAPI.@]
@@ -8091,7 +7885,6 @@ CM_Set_HW_Prof_Ex(
     return ret;
 }
 
-
 /***********************************************************************
  * CM_Set_HW_Prof_FlagsA [SETUPAPI.@]
  */
@@ -8110,7 +7903,6 @@ CM_Set_HW_Prof_FlagsA(
                                     ulFlags, NULL);
 }
 
-
 /***********************************************************************
  * CM_Set_HW_Prof_FlagsW [SETUPAPI.@]
  */
@@ -8128,7 +7920,6 @@ CM_Set_HW_Prof_FlagsW(
     return CM_Set_HW_Prof_Flags_ExW(szDevInstName, ulConfig, ulValue,
                                     ulFlags, NULL);
 }
-
 
 /***********************************************************************
  * CM_Set_HW_Prof_Flags_ExA [SETUPAPI.@]
@@ -8162,7 +7953,6 @@ CM_Set_HW_Prof_Flags_ExA(
 
     return ret;
 }
-
 
 /***********************************************************************
  * CM_Set_HW_Prof_Flags_ExW [SETUPAPI.@]
@@ -8216,7 +8006,6 @@ CM_Set_HW_Prof_Flags_ExW(
     return ret;
 }
 
-
 /***********************************************************************
  * CM_Setup_DevNode [SETUPAPI.@]
  */
@@ -8231,7 +8020,6 @@ CM_Setup_DevNode(
 
     return CM_Setup_DevNode_Ex(dnDevInst, ulFlags, NULL);
 }
-
 
 /***********************************************************************
  * CM_Setup_DevNode_Ex [SETUPAPI.@]
@@ -8297,7 +8085,6 @@ CM_Setup_DevNode_Ex(
     return ret;
 }
 
-
 /***********************************************************************
  * CM_Test_Range_Available [SETUPAPI.@]
  */
@@ -8314,7 +8101,6 @@ CM_Test_Range_Available(
     return CR_CALL_NOT_IMPLEMENTED;
 }
 
-
 /***********************************************************************
  * CM_Uninstall_DevNode [SETUPAPI.@]
  */
@@ -8329,7 +8115,6 @@ CM_Uninstall_DevNode(
 
     return CM_Uninstall_DevNode_Ex(dnPhantom, ulFlags, NULL);
 }
-
 
 /***********************************************************************
  * CM_Uninstall_DevNode_Ex [SETUPAPI.@]
@@ -8390,7 +8175,6 @@ CM_Uninstall_DevNode_Ex(
     return ret;
 }
 
-
 /***********************************************************************
  * CM_Unregister_Device_InterfaceA [SETUPAPI.@]
  */
@@ -8407,7 +8191,6 @@ CM_Unregister_Device_InterfaceA(
                                               ulFlags, NULL);
 }
 
-
 /***********************************************************************
  * CM_Unregister_Device_InterfaceW [SETUPAPI.@]
  */
@@ -8423,7 +8206,6 @@ CM_Unregister_Device_InterfaceW(
     return CM_Unregister_Device_Interface_ExW(pszDeviceInterface,
                                               ulFlags, NULL);
 }
-
 
 /***********************************************************************
  * CM_Unregister_Device_Interface_ExA [SETUPAPI.@]
@@ -8455,7 +8237,6 @@ CM_Unregister_Device_Interface_ExA(
 
     return ret;
 }
-
 
 /***********************************************************************
  * CM_Unregister_Device_Interface_ExW [SETUPAPI.@]
@@ -8505,3 +8286,5 @@ CM_Unregister_Device_Interface_ExW(
 
     return ret;
 }
+
+/* EOF */

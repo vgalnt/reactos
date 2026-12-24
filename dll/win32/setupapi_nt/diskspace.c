@@ -18,7 +18,11 @@
  * Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA 02110-1301, USA
  */
 
+/* INCLUDES ******************************************************************/
+
 #include "setupapi_private.h"
+
+/* TYPES *********************************************************************/
 
 typedef struct {
     WCHAR   lpzName[20];
@@ -31,6 +35,7 @@ typedef struct {
     DRIVE_ENTRY Drives[26];
 } DISKSPACELIST, *LPDISKSPACELIST;
 
+/* FUNCTIONS *****************************************************************/
 
 /***********************************************************************
  *      SetupCreateDiskSpaceListW  (SETUPAPI.@)
@@ -81,7 +86,6 @@ HDSKSPC WINAPI SetupCreateDiskSpaceListW(PVOID Reserved1, DWORD Reserved2, UINT 
     }
     return list;
 }
-
 
 /***********************************************************************
  *		SetupCreateDiskSpaceListA  (SETUPAPI.@)
@@ -272,3 +276,5 @@ BOOL WINAPI SetupAddToDiskSpaceListW(HDSKSPC diskspace, PCWSTR targetfile,
     SetLastError(ERROR_CALL_NOT_IMPLEMENTED);
     return FALSE;
 }
+
+/* EOF */

@@ -19,10 +19,13 @@
  * Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA 02110-1301, USA
  */
 
-#include "setupapi_private.h"
+/* INCLUDES ******************************************************************/
 
+#include "setupapi_private.h"
 #include <winsvc.h>
 #include <ndk/cmfuncs.h>
+
+/* TYPES *********************************************************************/
 
 /* Unicode constants */
 static const WCHAR BackSlash[] = {'\\',0};
@@ -125,6 +128,7 @@ static const WCHAR DotSecurity[]     = {'.','S','e','c','u','r','i','t','y',0};
 static const WCHAR WineFakeDlls[]    = {'W','i','n','e','F','a','k','e','D','l','l','s',0};
 #endif
 
+/* FUNCTIONS *****************************************************************/
 
 /***********************************************************************
  *            get_field_string
@@ -149,7 +153,6 @@ static WCHAR *get_field_string( INFCONTEXT *context, DWORD index, WCHAR *buffer,
     return NULL;
 }
 
-
 /***********************************************************************
  *            copy_files_callback
  *
@@ -166,7 +169,6 @@ static BOOL copy_files_callback( HINF hinf, PCWSTR field, void *arg )
     return TRUE;
 }
 
-
 /***********************************************************************
  *            delete_files_callback
  *
@@ -179,7 +181,6 @@ static BOOL delete_files_callback( HINF hinf, PCWSTR field, void *arg )
     return TRUE;
 }
 
-
 /***********************************************************************
  *            rename_files_callback
  *
@@ -191,7 +192,6 @@ static BOOL rename_files_callback( HINF hinf, PCWSTR field, void *arg )
     SetupQueueRenameSectionW( info->queue, hinf, 0, field );
     return TRUE;
 }
-
 
 /***********************************************************************
  *            get_root_key
@@ -213,7 +213,6 @@ static HKEY get_root_key( const WCHAR *name, HKEY def_root )
     if (!strcmpiW( name, HKR )) return def_root;
     return 0;
 }
-
 
 /***********************************************************************
  *            append_multi_sz_value
@@ -259,7 +258,6 @@ static void append_multi_sz_value( HKEY hkey, const WCHAR *value, const WCHAR *s
     HeapFree( GetProcessHeap(), 0, buffer );
 }
 
-
 /***********************************************************************
  *            delete_multi_sz_value
  *
@@ -297,7 +295,6 @@ static void delete_multi_sz_value( HKEY hkey, const WCHAR *value, const WCHAR *s
  done:
     HeapFree( GetProcessHeap(), 0, buffer );
 }
-
 
 /***********************************************************************
  *            do_reg_operation
@@ -413,7 +410,6 @@ static BOOL do_reg_operation( HKEY hkey, const WCHAR *value, INFCONTEXT *context
     }
 }
 
-
 /***********************************************************************
  *            registry_callback
  *
@@ -520,7 +516,6 @@ static BOOL registry_callback( HINF hinf, PCWSTR field, void *arg )
     if (sd) LocalFree( sd );
     return TRUE;
 }
-
 
 /***********************************************************************
  *            do_register_dll
@@ -660,7 +655,6 @@ done:
                                         (UINT_PTR)&status, !info->unregister );
     return TRUE;
 }
-
 
 /***********************************************************************
  *            register_dlls_callback
@@ -1162,7 +1156,6 @@ static BOOL copy_inf_callback( HINF hinf, PCWSTR field, void *arg )
     return TRUE;
 }
 
-
 /***********************************************************************
  *            iterate_section_fields
  *
@@ -1200,7 +1193,6 @@ static BOOL iterate_section_fields( HINF hinf, PCWSTR section, PCWSTR key,
     return ret;
 }
 
-
 /***********************************************************************
  *            SetupInstallFilesFromInfSectionA   (SETUPAPI.@)
  */
@@ -1233,7 +1225,6 @@ BOOL WINAPI SetupInstallFilesFromInfSectionA( HINF hinf, HINF hlayout, HSPFILEQ 
     return ret;
 }
 
-
 /***********************************************************************
  *            SetupInstallFilesFromInfSectionW   (SETUPAPI.@)
  */
@@ -1248,7 +1239,6 @@ BOOL WINAPI SetupInstallFilesFromInfSectionW( HINF hinf, HINF hlayout, HSPFILEQ 
     info.layout     = hlayout;
     return iterate_section_fields( hinf, section, CopyFiles, copy_files_callback, &info );
 }
-
 
 /***********************************************************************
  *            SetupInstallFromInfSectionA   (SETUPAPI.@)
@@ -1284,7 +1274,6 @@ BOOL WINAPI SetupInstallFromInfSectionA( HWND owner, HINF hinf, PCSTR section, U
     return ret;
 }
 
-
 /***********************************************************************
  *            include_callback
  *
@@ -1294,7 +1283,6 @@ static BOOL include_callback( HINF hinf, PCWSTR field, void *arg )
 {
     return SetupOpenAppendInfFileW( field, hinf, NULL );
 }
-
 
 /***********************************************************************
  *            needs_callback
@@ -1319,7 +1307,6 @@ static BOOL needs_callback( HINF hinf, PCWSTR field, void *arg )
             return FALSE;
     }
 }
-
 
 /***********************************************************************
  *            SetupInstallFromInfSectionW   (SETUPAPI.@)
@@ -1454,7 +1441,6 @@ BOOL WINAPI SetupInstallFromInfSectionW( HWND owner, HINF hinf, PCWSTR section, 
 
     return TRUE;
 }
-
 
 /***********************************************************************
  *		InstallHinfSectionW  (SETUPAPI.@)
@@ -1591,7 +1577,6 @@ cleanup:
 #endif
 }
 
-
 /***********************************************************************
  *		InstallHinfSectionA  (SETUPAPI.@)
  */
@@ -1643,7 +1628,6 @@ BOOL WINAPI SetupInstallServicesFromInfSectionExA( HINF hinf, PCSTR sectionname,
     return ret;
 }
 
-
 static BOOL GetLineText( HINF hinf, PCWSTR section_name, PCWSTR key_name, PWSTR *value)
 {
     DWORD required;
@@ -1672,7 +1656,6 @@ static BOOL GetLineText( HINF hinf, PCWSTR section_name, PCWSTR key_name, PWSTR 
     return TRUE;
 }
 
-
 static BOOL GetIntField( HINF hinf, PCWSTR section_name, PCWSTR key_name, INT *value)
 {
     LPWSTR buffer, end;
@@ -1695,7 +1678,6 @@ static BOOL GetIntField( HINF hinf, PCWSTR section_name, PCWSTR key_name, INT *v
         return FALSE;
     }
 }
-
 
 BOOL GetStringField( PINFCONTEXT context, DWORD index, PWSTR *value)
 {
@@ -2071,7 +2053,6 @@ cleanup:
     return ret;
 }
 
-
 /***********************************************************************
  *		SetupInstallServicesFromInfSectionExW  (SETUPAPI.@)
  */
@@ -2188,7 +2169,6 @@ done:
     TRACE("Returning %d\n", ret);
     return ret;
 }
-
 
 /***********************************************************************
  *		SetupCopyOEMInfA  (SETUPAPI.@)
@@ -2562,3 +2542,5 @@ cleanup:
     if (ret) SetLastError(ERROR_SUCCESS);
     return ret;
 }
+
+/* EOF */

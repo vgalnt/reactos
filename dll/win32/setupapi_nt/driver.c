@@ -18,7 +18,11 @@
  * Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA 02110-1301, USA
  */
 
+/* INCLUDES ******************************************************************/
+
 #include "setupapi_private.h"
+
+/* TYPES *********************************************************************/
 
 /* Unicode constants */
 static const WCHAR BackSlash[] = {'\\',0};
@@ -31,6 +35,7 @@ static const WCHAR INF_MANUFACTURER[]  = {'M','a','n','u','f','a','c','t','u','r
 static const WCHAR INF_PROVIDER[]  = {'P','r','o','v','i','d','e','r',0};
 static const WCHAR INF_DRIVER_VER[]  = {'D','r','i','v','e','r','V','e','r',0};
 
+/* FUNCTIONS *****************************************************************/
 
 /***********************************************************************
  *		struct InfFileDetails management
@@ -1347,7 +1352,6 @@ SetupDiEnumDriverInfoA(
     return ret;
 }
 
-
 /***********************************************************************
  *		SetupDiEnumDriverInfoW (SETUPAPI.@)
  */
@@ -2184,3 +2188,5 @@ done:
     TRACE("Returning %d\n", ret);
     return ret;
 }
+
+/* EOF */

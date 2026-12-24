@@ -18,7 +18,11 @@
  * Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA 02110-1301, USA
  */
 
+/* INCLUDES ******************************************************************/
+
 #include "setupapi_private.h"
+
+/* TYPES *********************************************************************/
 
 struct promptdisk_params {
     PCWSTR DialogTitle;
@@ -31,6 +35,8 @@ struct promptdisk_params {
     DWORD PathBufferSize;
     PDWORD PathRequiredSize;
 };
+
+/* FUNCTIONS *****************************************************************/
 
 /* initiates the fields of the SetupPromptForDisk dialog according to the parameters
 */
@@ -279,3 +285,5 @@ UINT WINAPI SetupPromptForDiskW(HWND hwndParent, PCWSTR DialogTitle, PCWSTR Disk
         SetLastError(ERROR_CANCELLED);
     return ret;
 }
+
+/* EOF */

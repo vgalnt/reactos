@@ -23,11 +23,14 @@
  * 
  */
 
-#include "setupapi_private.h"
+/* INCLUDES ******************************************************************/
 
+#include "setupapi_private.h"
 #include <fcntl.h>
 #include <share.h>
 #include <fdi.h>
+
+/* TYPES *********************************************************************/
 
 HINSTANCE hInstance = NULL;
 OSVERSIONINFOEXW OsVersionInfo;
@@ -61,6 +64,8 @@ typedef struct {
   WCHAR most_recent_cabinet_name[MAX_PATH];
   WCHAR most_recent_target[MAX_PATH];
 } SC_HSC_W, *PSC_HSC_W;
+
+/* FUNCTIONS *****************************************************************/
 
 static BOOL LoadCABINETDll(void)
 {
@@ -170,7 +175,6 @@ static UINT CDECL sc_cb_read(INT_PTR hf, void *pv, UINT cb)
   /* TRACE("(hf == %d, pv == ^%p, cb == %u)\n", hf, pv, cb); */
 
   rslt = ReadFile((HANDLE) hf, pv, cb, &num_read, NULL);
-
 
   /* eof and failure both give "-1" return */
   if ((! rslt) || ((cb > 0) && (num_read == 0))) {
@@ -568,7 +572,6 @@ BOOL WINAPI SetupIterateCabinetA(PCSTR CabinetFile, DWORD Reserved,
   return ret;
 }
 
-
 /***********************************************************************
  *		SetupIterateCabinetW (SETUPAPI.@)
  */
@@ -633,7 +636,6 @@ BOOL WINAPI SetupIterateCabinetW(PCWSTR CabinetFile, DWORD Reserved,
   return ret;
 }
 
-
 /***********************************************************************
  * DllMain
  *
@@ -666,3 +668,5 @@ BOOL WINAPI DllMain(HINSTANCE hinstDLL, DWORD fdwReason, LPVOID lpvReserved)
 
     return TRUE;
 }
+
+/* EOF */

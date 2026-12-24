@@ -18,7 +18,11 @@
  * Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA 02110-1301, USA
  */
 
+/* INCLUDES ******************************************************************/
+
 #include "setupapi_private.h"
+
+/* TYPES *********************************************************************/
 
 #define MAX_SYSTEM_DIRID DIRID_PRINTPROCESSOR
 #define MIN_CSIDL_DIRID 0x4000
@@ -35,6 +39,8 @@ static int alloc_user_dirids;  /* number of allocated user dirids */
 static struct user_dirid *user_dirids;
 static const WCHAR *system_dirids[MAX_SYSTEM_DIRID+1];
 static const WCHAR *csidl_dirids[MAX_CSIDL_DIRID-MIN_CSIDL_DIRID+1];
+
+/* FUNCTIONS *****************************************************************/
 
 /* retrieve the string for unknown dirids */
 static const WCHAR *get_unknown_dirid(void)
@@ -219,7 +225,6 @@ static BOOL store_user_dirid( HINF hinf, int id, WCHAR *str )
     return TRUE;
 }
 
-
 /***********************************************************************
  *		SetupSetDirectoryIdA    (SETUPAPI.@)
  */
@@ -249,7 +254,6 @@ BOOL WINAPI SetupSetDirectoryIdA( HINF hinf, DWORD id, PCSTR dir )
     return store_user_dirid( hinf, id, dirW.Buffer );
 }
 
-
 /***********************************************************************
  *		SetupSetDirectoryIdW    (SETUPAPI.@)
  */
@@ -276,3 +280,5 @@ BOOL WINAPI SetupSetDirectoryIdW( HINF hinf, DWORD id, PCWSTR dir )
     memcpy( str, dir, len );
     return store_user_dirid( hinf, id, str );
 }
+
+/* EOF */

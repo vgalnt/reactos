@@ -18,9 +18,12 @@
  * Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA 02110-1301, USA
  */
 
-#include "setupapi_private.h"
+/* INCLUDES ******************************************************************/
 
+#include "setupapi_private.h"
 #include <aclapi.h>
+
+/* TYPES *********************************************************************/
 
 /* Unicode constants */
 static const WCHAR DotSecurity[]     = {'.','S','e','c','u','r','i','t','y',0};
@@ -62,6 +65,7 @@ struct file_queue
     DWORD                flags;
 };
 
+/* FUNCTIONS *****************************************************************/
 
 static inline WCHAR *strdupW( const WCHAR *str )
 {
@@ -141,7 +145,6 @@ static void concat_W( WCHAR *buffer, const WCHAR *src1, const WCHAR *src2, const
         strcpyW( buffer, src3 );
 }
 
-
 /***********************************************************************
  *            build_filepathsW
  *
@@ -177,7 +180,6 @@ static BOOL build_filepathsW( const struct file_op *op, FILEPATHS_W *paths )
     paths->Flags      = 0;
     return TRUE;
 }
-
 
 /***********************************************************************
  *            QUEUE_callback_WtoA
@@ -263,7 +265,6 @@ UINT CALLBACK QUEUE_callback_WtoA( void *context, UINT notification,
     return ret;
 }
 
-
 /***********************************************************************
  *            get_src_file_info
  *
@@ -344,7 +345,6 @@ static void get_src_file_info( HINF hinf, struct file_op *op )
     if (!op->src_root) op->src_root = PARSER_get_src_root(hinf);
 }
 
-
 /***********************************************************************
  *            get_destination_dir
  *
@@ -360,7 +360,6 @@ static WCHAR *get_destination_dir( HINF hinf, const WCHAR *section )
         !SetupFindFirstLineW( hinf, Dest, Def, &context )) return NULL;
     return PARSER_get_dest_dir( &context );
 }
-
 
 #ifndef __REACTOS__
 static void (WINAPI *pExtractFiles)( LPSTR, LPSTR, DWORD, DWORD, DWORD, DWORD );
@@ -486,7 +485,6 @@ static BOOL extract_cabinet_file( const WCHAR *cabinet, const WCHAR *root,
 #endif
 }
 
-
 /***********************************************************************
  *            SetupOpenFileQueue   (SETUPAPI.@)
  */
@@ -498,7 +496,6 @@ HSPFILEQ WINAPI SetupOpenFileQueue(void)
         return INVALID_HANDLE_VALUE;
     return queue;
 }
-
 
 /***********************************************************************
  *            SetupCloseFileQueue   (SETUPAPI.@)
@@ -513,7 +510,6 @@ BOOL WINAPI SetupCloseFileQueue( HSPFILEQ handle )
     HeapFree( GetProcessHeap(), 0, queue );
     return TRUE;
 }
-
 
 /***********************************************************************
  *            SetupQueueCopyIndirectA   (SETUPAPI.@)
@@ -550,7 +546,6 @@ BOOL WINAPI SetupQueueCopyIndirectA( PSP_FILE_COPY_PARAMS_A params )
     queue_file_op( &queue->copy_queue, op );
     return TRUE;
 }
-
 
 /***********************************************************************
  *            SetupQueueCopyIndirectW   (SETUPAPI.@)
@@ -590,7 +585,6 @@ BOOL WINAPI SetupQueueCopyIndirectW( PSP_FILE_COPY_PARAMS_W params )
     return TRUE;
 }
 
-
 /***********************************************************************
  *            SetupQueueCopyA   (SETUPAPI.@)
  */
@@ -614,7 +608,6 @@ BOOL WINAPI SetupQueueCopyA( HSPFILEQ queue, PCSTR src_root, PCSTR src_path, PCS
     params.SecurityDescriptor = NULL;
     return SetupQueueCopyIndirectA( &params );
 }
-
 
 /***********************************************************************
  *            SetupQueueCopyW   (SETUPAPI.@)
@@ -640,7 +633,6 @@ BOOL WINAPI SetupQueueCopyW( HSPFILEQ queue, PCWSTR src_root, PCWSTR src_path, P
     return SetupQueueCopyIndirectW( &params );
 }
 
-
 /***********************************************************************
  *            SetupQueueDefaultCopyA   (SETUPAPI.@)
  */
@@ -663,7 +655,6 @@ BOOL WINAPI SetupQueueDefaultCopyA( HSPFILEQ queue, HINF hinf, PCSTR src_root, P
     params.SecurityDescriptor = NULL;
     return SetupQueueCopyIndirectA( &params );
 }
-
 
 /***********************************************************************
  *            SetupQueueDefaultCopyW   (SETUPAPI.@)
@@ -688,7 +679,6 @@ BOOL WINAPI SetupQueueDefaultCopyW( HSPFILEQ queue, HINF hinf, PCWSTR src_root, 
     return SetupQueueCopyIndirectW( &params );
 }
 
-
 /***********************************************************************
  *            SetupQueueDeleteA   (SETUPAPI.@)
  */
@@ -711,7 +701,6 @@ BOOL WINAPI SetupQueueDeleteA( HSPFILEQ handle, PCSTR part1, PCSTR part2 )
     return TRUE;
 }
 
-
 /***********************************************************************
  *            SetupQueueDeleteW   (SETUPAPI.@)
  */
@@ -733,7 +722,6 @@ BOOL WINAPI SetupQueueDeleteW( HSPFILEQ handle, PCWSTR part1, PCWSTR part2 )
     queue_file_op( &queue->delete_queue, op );
     return TRUE;
 }
-
 
 /***********************************************************************
  *            SetupQueueRenameA   (SETUPAPI.@)
@@ -758,7 +746,6 @@ BOOL WINAPI SetupQueueRenameA( HSPFILEQ handle, PCSTR SourcePath, PCSTR SourceFi
     return TRUE;
 }
 
-
 /***********************************************************************
  *            SetupQueueRenameW   (SETUPAPI.@)
  */
@@ -781,7 +768,6 @@ BOOL WINAPI SetupQueueRenameW( HSPFILEQ handle, PCWSTR SourcePath, PCWSTR Source
     queue_file_op( &queue->rename_queue, op );
     return TRUE;
 }
-
 
 /***********************************************************************
  *            SetupQueueCopySectionA   (SETUPAPI.@)
@@ -812,7 +798,6 @@ BOOL WINAPI SetupQueueCopySectionA( HSPFILEQ queue, PCSTR src_root, HINF hinf, H
     RtlFreeUnicodeString( &sectionW );
     return ret;
 }
-
 
 /***********************************************************************
  *            SetupQueueCopySectionW   (SETUPAPI.@)
@@ -893,7 +878,6 @@ done:
     return ret;
 }
 
-
 /***********************************************************************
  *            SetupQueueDeleteSectionA   (SETUPAPI.@)
  */
@@ -910,7 +894,6 @@ BOOL WINAPI SetupQueueDeleteSectionA( HSPFILEQ queue, HINF hinf, HINF hlist, PCS
     else SetLastError( ERROR_NOT_ENOUGH_MEMORY );
     return ret;
 }
-
 
 /***********************************************************************
  *            SetupQueueDeleteSectionW   (SETUPAPI.@)
@@ -942,7 +925,6 @@ BOOL WINAPI SetupQueueDeleteSectionW( HSPFILEQ queue, HINF hinf, HINF hlist, PCW
     return ret;
 }
 
-
 /***********************************************************************
  *            SetupQueueRenameSectionA   (SETUPAPI.@)
  */
@@ -959,7 +941,6 @@ BOOL WINAPI SetupQueueRenameSectionA( HSPFILEQ queue, HINF hinf, HINF hlist, PCS
     else SetLastError( ERROR_NOT_ENOUGH_MEMORY );
     return ret;
 }
-
 
 /***********************************************************************
  *            SetupQueueRenameSectionW   (SETUPAPI.@)
@@ -991,7 +972,6 @@ BOOL WINAPI SetupQueueRenameSectionW( HSPFILEQ queue, HINF hinf, HINF hlist, PCW
     return ret;
 }
 
-
 /***********************************************************************
  *            SetupCommitFileQueueA   (SETUPAPI.@)
  */
@@ -1004,7 +984,6 @@ BOOL WINAPI SetupCommitFileQueueA( HWND owner, HSPFILEQ queue, PSP_FILE_CALLBACK
     ctx.orig_handler = handler;
     return SetupCommitFileQueueW( owner, queue, QUEUE_callback_WtoA, &ctx );
 }
-
 
 /***********************************************************************
  *            create_full_pathW
@@ -1524,7 +1503,6 @@ BOOL WINAPI SetupCommitFileQueueW( HWND owner, HSPFILEQ handle, PSP_FILE_CALLBAC
         handler( context, SPFILENOTIFY_ENDSUBQUEUE, FILEOP_COPY, 0 );
     }
 
-
     result = TRUE;
 
  done:
@@ -1533,7 +1511,6 @@ BOOL WINAPI SetupCommitFileQueueW( HWND owner, HSPFILEQ handle, PSP_FILE_CALLBAC
     HeapFree( GetProcessHeap(), 0, (void *)paths.Target );
     return result;
 }
-
 
 /***********************************************************************
  *            SetupScanFileQueueA   (SETUPAPI.@)
@@ -1550,7 +1527,6 @@ BOOL WINAPI SetupScanFileQueueA( HSPFILEQ handle, DWORD flags, HWND window,
 
     return SetupScanFileQueueW( handle, flags, window, QUEUE_callback_WtoA, &ctx, result );
 }
-
 
 /***********************************************************************
  *            SetupScanFileQueueW   (SETUPAPI.@)
@@ -1605,7 +1581,6 @@ BOOL WINAPI SetupScanFileQueueW( HSPFILEQ handle, DWORD flags, HWND window,
     return ret;
 }
 
-
 /***********************************************************************
  *            SetupGetFileQueueCount   (SETUPAPI.@)
  */
@@ -1628,7 +1603,6 @@ BOOL WINAPI SetupGetFileQueueCount( HSPFILEQ handle, UINT op, PUINT result )
     return FALSE;
 }
 
-
 /***********************************************************************
  *            SetupGetFileQueueFlags   (SETUPAPI.@)
  */
@@ -1638,7 +1612,6 @@ BOOL WINAPI SetupGetFileQueueFlags( HSPFILEQ handle, PDWORD flags )
     *flags = queue->flags;
     return TRUE;
 }
-
 
 /***********************************************************************
  *            SetupSetFileQueueFlags   (SETUPAPI.@)
@@ -1650,7 +1623,6 @@ BOOL WINAPI SetupSetFileQueueFlags( HSPFILEQ handle, DWORD mask, DWORD flags )
     return TRUE;
 }
 
-
 /***********************************************************************
  *   SetupSetFileQueueAlternatePlatformA  (SETUPAPI.@)
  */
@@ -1659,7 +1631,6 @@ BOOL WINAPI SetupSetFileQueueAlternatePlatformA(HSPFILEQ handle, PSP_ALTPLATFORM
     FIXME("(%p, %p, %s) stub!\n", handle, platform, debugstr_a(catalogfile));
     return FALSE;
 }
-
 
 /***********************************************************************
  *   SetupSetFileQueueAlternatePlatformW  (SETUPAPI.@)
@@ -1670,7 +1641,6 @@ BOOL WINAPI SetupSetFileQueueAlternatePlatformW(HSPFILEQ handle, PSP_ALTPLATFORM
     return FALSE;
 }
 
-
 /***********************************************************************
  *            SetupInitDefaultQueueCallback   (SETUPAPI.@)
  */
@@ -1678,7 +1648,6 @@ PVOID WINAPI SetupInitDefaultQueueCallback( HWND owner )
 {
     return SetupInitDefaultQueueCallbackEx( owner, 0, 0, 0, NULL );
 }
-
 
 /***********************************************************************
  *            SetupInitDefaultQueueCallbackEx   (SETUPAPI.@)
@@ -1697,7 +1666,6 @@ PVOID WINAPI SetupInitDefaultQueueCallbackEx( HWND owner, HWND progress, UINT ms
     return context;
 }
 
-
 /***********************************************************************
  *            SetupTermDefaultQueueCallback   (SETUPAPI.@)
  */
@@ -1705,7 +1673,6 @@ void WINAPI SetupTermDefaultQueueCallback( PVOID context )
 {
     HeapFree( GetProcessHeap(), 0, context );
 }
-
 
 /***********************************************************************
  *            SetupDefaultQueueCallbackA   (SETUPAPI.@)
@@ -1769,7 +1736,6 @@ UINT WINAPI SetupDefaultQueueCallbackA( PVOID context, UINT notification,
     }
     return 0;
 }
-
 
 /***********************************************************************
  *            SetupDefaultQueueCallbackW   (SETUPAPI.@)
@@ -1883,7 +1849,6 @@ UINT WINAPI SetupRenameErrorW( HWND parent, PCWSTR dialogTitle, PCWSTR source,
     return DPROMPT_SKIPFILE;
 }
 
-
 /***********************************************************************
  *            SetupCopyErrorA   (SETUPAPI.@)
  */
@@ -1930,3 +1895,5 @@ BOOL WINAPI pSetupSetQueueFlags( HSPFILEQ handle, DWORD flags )
     queue->flags = flags;
     return TRUE;
 }
+
+/* EOF */

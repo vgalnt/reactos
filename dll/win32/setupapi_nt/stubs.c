@@ -18,7 +18,11 @@
  * Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA 02110-1301, USA
  */
 
+/* INCLUDES ******************************************************************/
+
 #include "setupapi_private.h"
+
+/* FUNCTIONS *****************************************************************/
 
 /***********************************************************************
  *		pSetupRegistryDelnode(SETUPAPI.@)
@@ -74,7 +78,6 @@ BOOL WINAPI SetupSetSourceListW(DWORD flags, PCWSTR *list, UINT count)
     return FALSE;
 }
 
-
 /***********************************************************************
  *      SetupDiRemoveDevice(SETUPAPI.@)
  */
@@ -87,7 +90,6 @@ SetupDiRemoveDevice(
     SetLastError(ERROR_CALL_NOT_IMPLEMENTED);
     return FALSE;
 }
-
 
 /***********************************************************************
  *      SetupDiUnremoveDevice(SETUPAPI.@)
@@ -102,7 +104,6 @@ SetupDiUnremoveDevice(
     return FALSE;
 }
 
-
 /***********************************************************************
  *              SetupDiRemoveDeviceInterface (SETUPAPI.@)
  */
@@ -112,7 +113,6 @@ BOOL WINAPI SetupDiRemoveDeviceInterface(HDEVINFO info, PSP_DEVICE_INTERFACE_DAT
     SetLastError(ERROR_CALL_NOT_IMPLEMENTED);
     return FALSE;
 }
-
 
 WINSETUPAPI BOOL WINAPI SetupDiGetDeviceInterfaceAlias(IN HDEVINFO  DeviceInfoSet, IN PSP_DEVICE_INTERFACE_DATA  DeviceInterfaceData, IN CONST GUID *AliasInterfaceClassGuid, OUT PSP_DEVICE_INTERFACE_DATA  AliasDeviceInterfaceData)
 {
