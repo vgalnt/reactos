@@ -32,7 +32,6 @@ HKR, , Icon,           0, "-27"
 %*PNP0103.DeviceDesc% = NO_DRV,*PNP0103
 %*PNP0200.DeviceDesc% = NO_DRV,*PNP0200
 %*PNP0800.DeviceDesc% = NO_DRV,*PNP0800
-%*PNP0A00.DeviceDesc% = PCI_ISA_Inst,*PNP0A00
 %*PNP0A03.DeviceDesc% = PCI_Inst,*PNP0A03
 %*PNP0A05.DeviceDesc% = NO_DRV,*PNP0A05
 %*PNP0A06.DeviceDesc% = NO_DRV,*PNP0A06
@@ -47,29 +46,61 @@ HKR, , Icon,           0, "-27"
 %*PNP0C0E.DeviceDesc% = NO_DRV,*PNP0C0E
 %*PNP0C0F.DeviceDesc% = NO_DRV,*PNP0C0F
 %*PNP0C15.DeviceDesc% = NO_DRV,*PNP0C15
-;%Root\FTDISK.DeviceDesc% = FTDISK_Inst, Root\FTDISK ; FIXME (? volsnap (STORAGE#Volume))
-%Root\FTDISK.DeviceDesc% = NO_DRV, Root\FTDISK
-%SWENUM.DeviceDesc%  = SWENUM_Inst, ROOT\SWENUM
+%Root\FTDISK.DeviceDesc% = FTDISK_Inst, Root\FTDISK ; FIXME (? volsnap (STORAGE#Volume))
+;%Root\FTDISK.DeviceDesc% = NO_DRV, Root\FTDISK
 
+%ISAPNP\ReadDataPort.DeviceDesc% = ISAPNP_Inst,ISAPNP\ReadDataPort
+;%ISAPNP\ReadDataPort.DeviceDesc% = NO_DRV,ISAPNP\ReadDataPort
+%*PNP0A00.DeviceDesc% = ISAPNP_Inst, *PNP0A00
+%*PNP0A01.DeviceDesc% = ISAPNP_Inst, *PNP0A01
+%*PNP0A04.DeviceDesc% = ISAPNP_Inst, *PNP0A04
+%PCI\CC_0601.DeviceDesc% = ISAPNP_Inst, PCI\CC_0601
+%PCI\CC_0602.DeviceDesc% = ISAPNP_Inst, PCI\CC_0602
+
+%SWENUM.DeviceDesc% = SWENUM_Inst, ROOT\SWENUM
 %ACPI\FixedButton.DeviceDesc% = NO_DRV,ACPI\FixedButton
-%ISAPNP\ReadDataPort.DeviceDesc% = NO_DRV,ISAPNP\ReadDataPort
 %PCI\CC_0500.DeviceDesc% = NO_DRV,PCI\CC_0500
 %PCI\CC_0600.DeviceDesc% = NO_DRV,PCI\CC_0600
-%PCI\CC_0601.DeviceDesc% = PCI_ISA_Inst,PCI\CC_0601
 %PCI\CC_0604.DeviceDesc% = PCI_Inst,PCI\CC_0604
 %*ThermalZone.DeviceDesc% = NO_DRV,*ThermalZone
 %PCI\CC_0C05.DeviceDesc% = NO_DRV,PCI\CC_0C05
 
 [IntelMfg]
 %*INT0800.DeviceDesc% = NO_DRV,*INT0800
+%PCI\VEN_8086&DEV_0482.DeviceDesc% = ISAPNP_Inst, PCI\VEN_8086&DEV_0482
+%PCI\VEN_8086&DEV_0484.DeviceDesc% = ISAPNP_Inst, PCI\VEN_8086&DEV_0484
+%PCI\VEN_8086&DEV_0486.DeviceDesc% = ISAPNP_Inst, PCI\VEN_8086&DEV_0486
+%PCI\VEN_8086&DEV_122E.DeviceDesc% = ISAPNP_Inst, PCI\VEN_8086&DEV_122E
+%PCI\VEN_8086&DEV_1234.DeviceDesc% = ISAPNP_Inst, PCI\VEN_8086&DEV_1234
 %PCI\VEN_8086&DEV_1237.DeviceDesc% = NO_DRV,PCI\VEN_8086&DEV_1237
+%PCI\VEN_8086&DEV_123C.DeviceDesc% = ISAPNP_Inst, PCI\VEN_8086&DEV_123C
 %PCI\VEN_8086&DEV_2413.DeviceDesc% = NO_DRV,PCI\VEN_8086&DEV_2413
-%PCI\VEN_8086&DEV_7000.DeviceDesc% = PCI_ISA_Inst,PCI\VEN_8086&DEV_7000
-%PCI\VEN_8086&DEV_7110.DeviceDesc% = PCI_ISA_Inst,PCI\VEN_8086&DEV_7110
+%PCI\VEN_8086&DEV_2410.DeviceDesc% = ISAPNP_Inst, PCI\VEN_8086&DEV_2410
+%PCI\VEN_8086&DEV_2420.DeviceDesc% = ISAPNP_Inst, PCI\VEN_8086&DEV_2420
+%PCI\VEN_8086&DEV_2440.DeviceDesc% = ISAPNP_Inst, PCI\VEN_8086&DEV_2440
+%PCI\VEN_8086&DEV_244C.DeviceDesc% = ISAPNP_Inst, PCI\VEN_8086&DEV_244C
+%PCI\VEN_8086&DEV_2480.DeviceDesc% = ISAPNP_Inst, PCI\VEN_8086&DEV_2480
+%PCI\VEN_8086&DEV_248C.DeviceDesc% = ISAPNP_Inst, PCI\VEN_8086&DEV_248C
+%PCI\VEN_8086&DEV_24C0.DeviceDesc% = ISAPNP_Inst, PCI\VEN_8086&DEV_24C0
+%PCI\VEN_8086&DEV_24CC.DeviceDesc% = ISAPNP_Inst, PCI\VEN_8086&DEV_24CC
+%PCI\VEN_8086&DEV_24D0.DeviceDesc% = ISAPNP_Inst, PCI\VEN_8086&DEV_24D0
+%PCI\VEN_8086&DEV_24DC.DeviceDesc% = ISAPNP_Inst, PCI\VEN_8086&DEV_24DC
+%PCI\VEN_8086&DEV_25A1.DeviceDesc% = ISAPNP_Inst, PCI\VEN_8086&DEV_25A1
+%PCI\VEN_8086&DEV_2640.DeviceDesc% = ISAPNP_Inst, PCI\VEN_8086&DEV_2640
+%PCI\VEN_8086&DEV_2641.DeviceDesc% = ISAPNP_Inst, PCI\VEN_8086&DEV_2641
+%PCI\VEN_8086&DEV_2642.DeviceDesc% = ISAPNP_Inst, PCI\VEN_8086&DEV_2642
+%PCI\VEN_8086&DEV_7000.DeviceDesc% = ISAPNP_Inst,PCI\VEN_8086&DEV_7000
+%PCI\VEN_8086&DEV_7110_EIO.DeviceDesc% = ISAPNP_Inst, PCI\VEN_8086&DEV_7110&CC_0680
+%PCI\VEN_8086&DEV_7110_ISA.DeviceDesc% = ISAPNP_Inst, PCI\VEN_8086&DEV_7110&CC_0601
+%PCI\VEN_8086&DEV_7110_OLD_EIO.DeviceDesc% = ISAPNP_Inst, PCI\VEN_8086&DEV_7110&REV_01&CC_0680
+%PCI\VEN_8086&DEV_7110_OLD_ISA.DeviceDesc% = ISAPNP_Inst, PCI\VEN_8086&DEV_7110&REV_01&CC_0601
+%PCI\VEN_8086&DEV_7110.DeviceDesc% = ISAPNP_Inst,PCI\VEN_8086&DEV_7110
 %PCI\VEN_8086&DEV_7113.DeviceDesc% = NO_DRV,PCI\VEN_8086&DEV_7113
 %PCI\VEN_8086&DEV_7180.DeviceDesc% = NO_DRV,PCI\VEN_8086&DEV_7180
 %PCI\VEN_8086&DEV_7190.DeviceDesc% = NO_DRV,PCI\VEN_8086&DEV_7190
 %PCI\VEN_8086&DEV_7192.DeviceDesc% = NO_DRV,PCI\VEN_8086&DEV_7192
+%PCI\VEN_8086&DEV_7198.DeviceDesc% = ISAPNP_Inst, PCI\VEN_8086&DEV_7198
+%PCI\VEN_8086&DEV_7600.DeviceDesc% = ISAPNP_Inst, PCI\VEN_8086&DEV_7600
 
 ;---------------------------- NO DRIVER REQ -----------------------------
 
@@ -99,6 +130,30 @@ ServiceBinary  = %12%\ftdisk.sys
 LoadOrderGroup = "System Bus Extender"
 DisplayName    = "Volume Manager Driver"
 
+;--------------------------  PNP ISA Bus Drive -------------------------
+
+[ISAPNP_Inst.NT]
+CopyFiles = ISAPNP_CopyFiles.NT
+AddReg    = ISAPNP_Inst_AddReg
+
+[ISAPNP_CopyFiles.NT]
+isapnp.sys
+
+[ISAPNP_Inst.NT.Services]
+;AddService = isapnp, 0x00000002, ISAPNP_Service_Inst, ISAPNP_EventLog_Inst
+AddService = isapnp, 0x00000002, ISAPNP_Service_Inst
+
+[ISAPNP_Service_Inst]
+ServiceType    = 1
+StartType      = 0
+ErrorControl   = 1
+ServiceBinary  = %12%\isapnp.sys
+LoadOrderGroup = "Boot Bus Extender"
+DisplayName    = "PnP ISA/EISA Bus Driver"
+
+[ISAPNP_Inst_AddReg]
+HKR,,HasBootConfig,0x00010001,0x00000000
+
 ;-------------------------- SWENUM BUS DRIVER --------------------------
 
 [SWENUM_Inst.NT]
@@ -125,25 +180,6 @@ ServiceType    = 1
 StartType      = 0
 ErrorControl   = 3
 ServiceBinary  = %12%\swenum.sys
-LoadOrderGroup = Boot Bus Extender
-
-;-------------------------- PCI-ISA BUS DRIVER --------------------------
-
-[PCI_ISA_Inst.NT]
-CopyFiles = PCI_ISA_CopyFiles.NT
-
-[PCI_ISA_CopyFiles.NT]
-isapnp.sys
-
-[PCI_ISA_Inst.NT.Services]
-;AddService = isapnp, 0x00000002, isapnp_Service_Inst
-AddService = , 0x00000002
-
-[isapnp_Service_Inst]
-ServiceType   = 1
-StartType     = 0
-ErrorControl  = 3
-ServiceBinary = %12%\isapnp.sys
 LoadOrderGroup = Boot Bus Extender
 
 ;---------------------------- PCI BUS DRIVER ----------------------------
@@ -178,6 +214,8 @@ GenericMfg = "(Generic system devices)"
 *PNP0200.DeviceDesc = "DMA controller"
 *PNP0800.DeviceDesc = "System speaker"
 *PNP0A00.DeviceDesc = "ISA bus"
+*PNP0A01.DeviceDesc = "EISA bus"
+*PNP0A04.DeviceDesc = "VL bus"
 *PNP0A03.DeviceDesc = "PCI bus"
 *PNP0A05.DeviceDesc = "Generic ACPI bus"
 *PNP0A06.DeviceDesc = "Extended I/O Bus / Generic container Device"
@@ -197,6 +235,7 @@ ISAPNP\ReadDataPort.DeviceDesc = "ISAPNP read data port"
 PCI\CC_0500.DeviceDesc = "Standard PCI RAM controller"
 PCI\CC_0600.DeviceDesc = "Standard CPU to PCI bridge"
 PCI\CC_0601.DeviceDesc = "Standard PCI to ISA bridge"
+PCI\CC_0602.DeviceDesc = "Standard PCI to EISA bridge"
 PCI\CC_0604.DeviceDesc = "Standard PCI to PCI bridge"
 *ThermalZone.DeviceDesc = "ACPI thermal zone"
 PCI\CC_0C05.DeviceDesc = "SMBus Controller"
@@ -205,14 +244,40 @@ Root\FTDISK.DeviceDesc = "Volume Manager"
 
 IntelMfg = "Intel"
 *INT0800.DeviceDesc = "Intel 82802 Firmware Hub Device"
+PCI\VEN_8086&DEV_0482.DeviceDesc = "Intel PCI V1 PCI to EISA bridge"
+PCI\VEN_8086&DEV_0484.DeviceDesc = "Intel PCI V1 PCI to ISA bridge"
+PCI\VEN_8086&DEV_0486.DeviceDesc = "Intel i486 PCIset with ISA bridge"
+PCI\VEN_8086&DEV_122E.DeviceDesc = "Intel PCI to ISA bridge"
+PCI\VEN_8086&DEV_1234.DeviceDesc = "Intel PCI to ISA bridge"
 PCI\VEN_8086&DEV_1237.DeviceDesc = "Intel 440FX - 82441FX PMC [Natoma]"
+PCI\VEN_8086&DEV_123C.DeviceDesc = "Intel PCI to ISA docking bridge"
+PCI\VEN_8086&DEV_2410.DeviceDesc = "Intel PCI to ISA bridge"
 PCI\VEN_8086&DEV_2413.DeviceDesc = "Intel 82801AA SMBus"
+PCI\VEN_8086&DEV_2420.DeviceDesc = "Intel PCI to ISA bridge"
+PCI\VEN_8086&DEV_2440.DeviceDesc = "Intel PCI to ISA bridge"
+PCI\VEN_8086&DEV_244C.DeviceDesc = "Intel PCI to ISA bridge"
+PCI\VEN_8086&DEV_2480.DeviceDesc = "Intel 82801BA LPC Interface Controller"
+PCI\VEN_8086&DEV_248C.DeviceDesc = "Intel 82801CAM LPC Interface Controller"
+PCI\VEN_8086&DEV_24C0.DeviceDesc = "Intel 82801DB LPC Interface Controller"
+PCI\VEN_8086&DEV_24CC.DeviceDesc = "Intel 82801DB LPC Interface Controller"
+PCI\VEN_8086&DEV_24D0.DeviceDesc = "Intel 82801EB LPC Interface Controller"
+PCI\VEN_8086&DEV_24DC.DeviceDesc = "Intel 82801EB LPC Interface Controller"
+PCI\VEN_8086&DEV_25A1.DeviceDesc = "Intel 6300ESB LPC Interface Controller"
+PCI\VEN_8086&DEV_2640.DeviceDesc = "Intel 82801FB LPC Interface Controller"
+PCI\VEN_8086&DEV_2641.DeviceDesc = "Intel 82801FBM LPC Interface Controller"
+PCI\VEN_8086&DEV_2642.DeviceDesc = "Intel 82801FB LPC Interface Controller"
 PCI\VEN_8086&DEV_7000.DeviceDesc = "Intel 82371SB PIIX3 PCI to ISA Bridge"
+PCI\VEN_8086&DEV_7110_EIO.DeviceDesc = "Intel PIIX4 PCI to ISA bridge (EIO mode)"
+PCI\VEN_8086&DEV_7110_ISA.DeviceDesc = "Intel PIIX4 PCI to ISA bridge (ISA mode)"
+PCI\VEN_8086&DEV_7110_OLD_EIO.DeviceDesc = "Intel PIIX4 PCI to ISA bridge (EIO mode, old)"
+PCI\VEN_8086&DEV_7110_OLD_ISA.DeviceDesc = "Intel PIIX4 PCI to ISA bridge (ISA mode, old)"
 PCI\VEN_8086&DEV_7110.DeviceDesc = "Intel 82371AB/EB PCI to ISA Bridge"
 PCI\VEN_8086&DEV_7113.DeviceDesc = "Intel 82371AB/EB Power Management Controller"
 PCI\VEN_8086&DEV_7180.DeviceDesc = "Intel 82443LX/EX Pentium(R) II CPU to PCI-Bridge"
 PCI\VEN_8086&DEV_7190.DeviceDesc = "Intel 82443BX/ZX/DX Pentium(R) II CPU to PCI-Bridge"
 PCI\VEN_8086&DEV_7192.DeviceDesc = "Intel 82443BX/ZX/DX Pentium(R) II CPU to PCI-Bridge"
+PCI\VEN_8086&DEV_7198.DeviceDesc = "Intel 82440MX ISA Bridge"
+PCI\VEN_8086&DEV_7600.DeviceDesc = "Intel PCI to ISA bridge"
 
 [Strings.0405]
 SystemClassName = "Systémová zařízení"
