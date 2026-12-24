@@ -19,14 +19,20 @@ machine.inf
 monitor.inf
 mshdc.inf
 msmouse.inf
+;msports.inf
 NET_NIC.inf
 ports.inf
 scsi.inf
 unknown.inf
-usbport.inf
-audio.inf
-ks.inf
-c_image.inf
+usb.inf
+;usbport.inf
+;audio.inf
+;ks.inf
+;c_image.inf
+
+;wdmaudio.inf
+;volume.inf
+;volsnap.inf
 
 [Infs.Always]
 syssetup.inf,EarlyPhaseSetup
