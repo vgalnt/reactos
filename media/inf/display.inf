@@ -26,11 +26,14 @@ HKR, , Installer32,     0, "desk.cpl,DisplayClassInstaller"
 [Manufacturer]
 %StdMfg% = StdMfg
 
+[ControlFlags]
+ExcludeFromSelect=*
+
 [StdMfg]
-%VGA.DeviceDesc% = VGA_Inst,PCI\CC_0000
-%VGA.DeviceDesc% = VGA_Inst,PCI\CC_0001
-%VGA.DeviceDesc% = VGA_Inst,PCI\CC_0300
-%VGA.DeviceDesc% = VGA_Inst,PCI\CC_0301
+;%VGA.DeviceDesc% = VGA_Inst,PCI\CC_0000
+;%VGA.DeviceDesc% = VGA_Inst,PCI\CC_0001
+;%VGA.DeviceDesc% = VGA_Inst,PCI\CC_0300
+;%VGA.DeviceDesc% = VGA_Inst,PCI\CC_0301
 
 ;---------------------------- VGA/VBE DRIVER ----------------------------
 
