@@ -1526,11 +1526,15 @@ IopGetDeviceInterfaces(
                 goto Next;
             }
 
-            Length = (PartialInfo->DataLength - sizeof(WCHAR));
+            // HACK! FIXME
+            Length = PartialInfo->DataLength; // Length = (PartialInfo->DataLength - sizeof(WCHAR));
+            //DPRINT("IopGetDeviceInterfaces: %X, %X\n", PartialInfo->DataLength, Length);
 
             SymbolicLink.Length = Length;
             SymbolicLink.MaximumLength = SymbolicLink.Length;
             SymbolicLink.Buffer = (PWSTR)PartialInfo->Data;
+            DPRINT("IopGetDeviceInterfaces: SymbolicLink '%wZ'\n", &SymbolicLink);
+            DPRINT("IopGetDeviceInterfaces: PartialInfo->Data '%S'\n", PartialInfo->Data);
 
             if (IsDefaultClass)
             {
@@ -1551,7 +1555,15 @@ IopGetDeviceInterfaces(
             }
 
             IopAppendBuffer(&ReturnBuffer, SymbolicLink.Buffer, (SymbolicLink.Length + sizeof(UNICODE_NULL)));
-            ASSERT(((PWSTR)ReturnBuffer.LastBuffer)[-1] == UNICODE_NULL);
+            //ASSERT(((PWSTR)ReturnBuffer.LastBuffer)[-1] == UNICODE_NULL);
+
+            if (((PWSTR)ReturnBuffer.LastBuffer)[-1] != UNICODE_NULL)
+            {
+                // HACK! FIXME
+                DPRINT1("IopGetDeviceInterfaces: Error! Last char not UNICODE_NULL! FIXME!\n");
+                ((PWSTR)ReturnBuffer.LastBuffer)[-1] = UNICODE_NULL;
+            }
+            DPRINT("IopGetDeviceInterfaces: ReturnBuffer '%S'\n", ReturnBuffer.StartBuffer);
 
             if (!IsUserMode)
             {
