@@ -24,24 +24,23 @@ HKR, , NoInstallClass, 0, 1
 HKR, , Icon          , 0, "-27"
 
 [Manufacturer]
-%GenericMfg% = GenericMfg
+%GenericMfg% = GenericMfg,NTx86
 
-[GenericMfg]
-;%acpiapic_mp.DeviceDesc% = NO_DRV,acpiapic_mp,acpipic_up
+[GenericMfg.NTx86]
+;%e_isa_up.DeviceDesc% = E_ISA_UP_HAL,e_isa_up,acpipic_up,acpiapic_up
+;%e_isa_up.DeviceDesc% = E_ISA_UP_HAL,e_isa_up,mps_up,mps_mp, acpipic_up,acpiapic_up,acpiapic_mp
 
-%acpiapic_up.DeviceDesc% = NO_DRV,acpiapic_up
-;%acpiapic_up.DeviceDesc% = NO_DRV,acpiapic_up,acpiapic_mp
+;%acpipic_up.DeviceDesc% = ACPIPIC_UP_HAL,acpipic_up,acpiapic_up
+;%acpipic_up.DeviceDesc% = ACPIPIC_UP_HAL,acpipic_up,acpiapic_up,acpiapic_mp
 
-%acpipic_up.DeviceDesc% = NO_DRV,acpipic_up,acpiapic_up
-;%acpipic_up.DeviceDesc% = NO_DRV,acpipic_up,acpiapic_up,acpiapic_mp
+%acpiapic_up.DeviceDesc% = ACPIAPIC_UP_HAL,acpiapic_up,acpiapic_mp
 
-;%mps_mp.DeviceDesc% = NO_DRV,mps_mp,mps_up,acpiapic_mp,acpipic_up
-;%mps_up.DeviceDesc% = NO_DRV,mps_up,acpipic_up
+;%acpiapic_mp.DeviceDesc% = ACPIAPIC_MP_HAL,acpiapic_mp,acpipic_up
 
-%e_isa_up.DeviceDesc% = NO_DRV,e_isa_up,acpipic_up,acpiapic_up
-;%e_isa_up.DeviceDesc% = NO_DRV,e_isa_up,mps_up,mps_mp, acpipic_up,acpiapic_up,acpiapic_mp
+;%mps_up.DeviceDesc% = MPS_UP_HAL,mps_up,acpipic_up
+;%mps_mp.DeviceDesc% = MPS_MP_HAL,mps_mp,mps_up,acpiapic_mp,acpipic_up
 
-%xbox.DeviceDesc% = NO_DRV,xbox
+;%xbox.DeviceDesc% = NO_DRV,xbox
 
 ;------------------------------ NO DRIVER -----------------------------
 
@@ -49,6 +48,37 @@ HKR, , Icon          , 0, "-27"
 
 [NO_DRV.Services]
 AddService = , 0x00000002
+
+
+
+[ACPIAPIC_UP_HAL]
+CopyFiles = ACPIAPIC_UP_HAL.CopyFiles
+CopyFiles = UP.CopyFiles
+Reboot
+
+[ACPIAPIC_UP_HAL.CopyFiles]
+hal.dll, halaacpi.dll,,0x3000
+
+
+
+[ACPIAPIC_MP_HAL]
+CopyFiles = ACPIAPIC_MP_HAL.CopyFiles
+CopyFiles = MP.CopyFiles
+Reboot
+
+[ACPIAPIC_MP_HAL.CopyFiles]
+hal.dll, halaacpi.dll,,0x3000
+
+
+
+[UP.CopyFiles]
+ntoskrnl.exe,,,0x3000
+;ntkrnlpa.exe,,,0x3000
+
+[MP.CopyFiles]
+;ntoskrnl.exe, ntkrnlmp.exe,,0x3000
+;ntkrnlpa.exe, ntkrpamp.exe,,0x3000
+ntoskrnl.exe,,,0x3000
 
 ;-------------------------------- STRINGS -------------------------------
 
@@ -61,7 +91,7 @@ GenericMfg = "(Generic computers)"
 e_isa_up.DeviceDesc = "Standard Uniprocessor PC"
 acpipic_up.DeviceDesc = "ACPI PC"
 acpiapic_up.DeviceDesc = "ACPI Uniprocessor PC"
-;acpiapic_mp.DeviceDesc = "ACPI Multiprocessor PC"
+acpiapic_mp.DeviceDesc = "ACPI Multiprocessor PC"
 ;mps_up.DeviceDesc = "MPS Uniprocessor PC"
 ;mps_mp.DeviceDesc = "MPS Multiprocessor PC"
 xbox.DeviceDesc = "Original Xbox (x86 based)"
