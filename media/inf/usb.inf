@@ -12,6 +12,14 @@ DriverVer  = 10/02/2005,1.00.0.0
 [DestinationDirs]
 DefaultDestDir = 12
 
+[ClassInstall32.NT]
+AddReg = USBClass.NT.AddReg
+
+[USBClass.NT.AddReg]
+HKR, , ,               0, %USBClassName%
+HKR, , Icon,           0, "-20"
+HKR, , NoInstallClass, 0, 1
+
 [Manufacturer]
 %GenericMfg% = GenericMfg
 
@@ -59,6 +67,7 @@ LoadOrderGroup = Base
 
 [Strings]
 ReactOS = "ReactOS Team"
+USBClassName = "Universal Serial Bus controllers"
 
 GenericMfg = "(Generic USB Hubs)"
 USB\COMPOSITE.DeviceDesc = "USB Composite Device"
