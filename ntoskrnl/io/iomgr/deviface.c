@@ -2666,6 +2666,12 @@ IoRegisterDeviceInterface(
     NTSTATUS SymLinkStatus;
     NTSTATUS Status;
 
+    /*
+       See and change code!
+       Call IopOpenOrCreateDeviceInterfaceSubKeys() from it.
+       No call IoCreateSymbolicLink() there!
+    */
+
     PAGED_CODE();
 
     Status = RtlStringFromGUID(InterfaceClassGuid, &GuidString);
@@ -2675,7 +2681,7 @@ IoRegisterDeviceInterface(
         return Status;
     }
 
-    //DPRINT1("IoRegisterDeviceInterface: [%p], Guid '%wZ'\n", PhysicalDeviceObject,  &GuidString);
+    DPRINT1("IoRegisterDeviceInterface: [%p], Guid '%wZ'\n", PhysicalDeviceObject,  &GuidString);
 
     if (ReferenceString && ReferenceString->Buffer)
     {
@@ -2915,7 +2921,7 @@ IoRegisterDeviceInterface(
     SymbolicLinkName->Buffer[SymbolicLinkName->Length / sizeof(WCHAR)] = UNICODE_NULL;
 
     /* Create symbolic link */
-    DPRINT("IoRegisterDeviceInterface(): creating symbolic link %wZ -> %wZ\n", SymbolicLinkName, &PdoNameInfo->Name);
+    DPRINT("IoRegisterDeviceInterface(): creating symbolic link %wZ -> %wZ (%X:%X)\n", SymbolicLinkName, &PdoNameInfo->Name, SymbolicLinkName->Length, SymbolicLinkName->MaximumLength);
     SymLinkStatus = IoCreateSymbolicLink(SymbolicLinkName, &PdoNameInfo->Name);
 
     /* If the symbolic link already exists, return an informational success status */
