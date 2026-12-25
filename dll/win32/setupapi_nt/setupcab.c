@@ -516,6 +516,27 @@ static INT_PTR CDECL sc_FNNOTIFY_W(FDINOTIFICATIONTYPE fdint, PFDINOTIFICATION p
 }
 
 #else
+
+BOOL InitPrivateResource(PPRIVATE_RESOURCE OutRes)
+{
+    OutRes->Event = CreateEventW(NULL, TRUE, FALSE, NULL);
+    if (!OutRes->Event)
+    {
+        ERR("InitPrivateResource: CreateEventW() is failed\n");
+        return FALSE;
+    }
+
+    OutRes->Mutex = CreateMutexW(NULL, FALSE, NULL);
+    if (OutRes->Mutex)
+        return TRUE;
+
+    ERR("InitPrivateResource: CreateMutexW() is failed\n");
+
+    CloseHandle(OutRes->Event);
+
+    return FALSE;
+}
+
 #endif
 
 /***********************************************************************

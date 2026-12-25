@@ -334,6 +334,13 @@ UINT CALLBACK QUEUE_callback_WtoA( void *context, UINT notification, UINT_PTR, U
 #define _S_IREAD  0x0100
 
 #else
+
+typedef struct _PRIVATE_RESOURCE
+{
+    HANDLE Event;
+    HANDLE Mutex;
+} PRIVATE_RESOURCE, *PPRIVATE_RESOURCE;
+
 #endif
 
 /* FUNCTIONS *****************************************************************/
