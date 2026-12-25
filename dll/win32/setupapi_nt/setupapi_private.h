@@ -335,6 +335,13 @@ UINT CALLBACK QUEUE_callback_WtoA( void *context, UINT notification, UINT_PTR, U
 
 #else
 
+/* See the description of the pSetupSetGlobalFlags() function
+   https://msdn.microsoft.com/en-us/library/bb432397(v=vs.85).aspx for more information.
+*/
+#define PSPGF_NO_BACKUP         0x0002
+#define PSPGF_NONINTERACTIVE    0x0004
+#define PSPGF_UNATTENDED_SETUP  0x0020
+
 typedef struct _PRIVATE_RESOURCE
 {
     HANDLE Event;
@@ -453,12 +460,14 @@ LPWSTR WINAPI DuplicateString(LPCWSTR lpSrc);
 BOOL WINAPI IsUserAdmin(VOID);
 LPWSTR WINAPI MultiByteToUnicode(LPCSTR lpMultiByteStr, UINT uCodePage);
 LPSTR WINAPI UnicodeToMultiByte(LPCWSTR lpUnicodeStr, UINT uCodePage);
+LONG WINAPI QueryRegistryValue(HKEY, PCWSTR, PBYTE*, PDWORD, PDWORD);
 
 #else
 
 BOOL WINAPI IsWhitespace(PCWSTR SrcStr);
 BOOL BeginSynchronizedAccess(PPRIVATE_RESOURCE PrivateResource);
 BOOL EndSynchronizedAccess(PPRIVATE_RESOURCE PrivateResource);
+DWORD WINAPI QueryRegistryValue(HKEY Key, LPCWSTR ValueName, PBYTE *OutValue, DWORD *OutType, DWORD *OutSize);
 
 #endif
 

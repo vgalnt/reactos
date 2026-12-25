@@ -2566,6 +2566,52 @@ BOOL EndSynchronizedAccess(PPRIVATE_RESOURCE PrivateResource)
     return ReleaseMutex(PrivateResource->Mutex);
 }
 
+DWORD WINAPI QueryRegistryValue(HKEY Key, LPCWSTR ValueName, PBYTE *OutValue, DWORD *OutType, DWORD *OutSize)
+{
+    PBYTE Value;
+    DWORD Err;
+    DWORD Size = 0;
+
+    ERR("QueryRegistryValue: '%S'\n", ValueName);
+
+    Err = RegQueryValueExW(Key, ValueName, NULL, OutType, NULL, &Size);
+
+    *OutSize = Size;
+
+    if (Err != ERROR_SUCCESS)
+    {
+        ERR("QueryRegistryValue: Err %X\n", Err);
+        return Err;
+    }
+
+    if (!Size)
+    {
+        *OutValue = NULL;
+        return ERROR_SUCCESS;
+    }
+
+    Size += 4; // ? (2 * sizeof(WCHAR))
+
+    *OutValue = Value = MyMalloc(Size);//pSetupMalloc
+    if (!Value)
+    {
+        ERR("QueryRegistryValue: ERROR_NOT_ENOUGH_MEMORY\n");
+        return ERROR_NOT_ENOUGH_MEMORY;
+    }
+
+    Err = RegQueryValueExW(Key, ValueName, NULL, OutType, Value, OutSize);
+    if (Err != ERROR_SUCCESS)
+    {
+        ERR("QueryRegistryValue: Err %X\n", Err);
+        MyFree(*OutValue);//pSetupFree
+        return Err;
+    }
+
+    *(PDWORD)&Value[*OutSize] = 0; // ? (2 * sizeof(WCHAR))
+
+    return Err;
+}
+
 #endif
 
 /* EOF */
