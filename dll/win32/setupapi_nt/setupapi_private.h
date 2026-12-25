@@ -447,6 +447,9 @@ LPWSTR WINAPI MultiByteToUnicode(LPCSTR lpMultiByteStr, UINT uCodePage);
 LPSTR WINAPI UnicodeToMultiByte(LPCWSTR lpUnicodeStr, UINT uCodePage);
 
 #else
+
+BOOL WINAPI IsWhitespace(PCWSTR SrcStr);
+
 #endif
 
 /* parser.c */

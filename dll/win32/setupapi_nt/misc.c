@@ -124,6 +124,24 @@ FreeFunctionPointer(
        return GetLastError();
 }
 
+#if !NT_API
+#else
+
+BOOL WINAPI IsWhitespace(PCWSTR SrcStr)
+{
+    BOOL Result = FALSE;
+    WORD CharType;
+
+    if (GetStringTypeExW(0x800, 1, SrcStr, 1, &CharType))
+    {
+        Result = ((CharType & 8) != 0);
+    }
+
+    return Result;
+}
+
+#endif
+
 /**************************************************************************
  * MyFree [SETUPAPI.@]
  *
