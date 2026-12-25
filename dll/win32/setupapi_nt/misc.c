@@ -311,6 +311,7 @@ LPWSTR WINAPI pSetupDuplicateString(LPCWSTR lpSrc)
 }
 #endif
 
+#if !NT_API // not export
 /**************************************************************************
  * QueryRegistryValue [SETUPAPI.@]
  *
@@ -336,7 +337,6 @@ LONG WINAPI QueryRegistryValue(HKEY hKey,
                                LPBYTE  *lpData,
                                LPDWORD lpType,
                                LPDWORD lpcbData)
-#if !NT_API
 {    LONG lError;
 
     TRACE("%p %s %p %p %p\n",
@@ -361,11 +361,6 @@ LONG WINAPI QueryRegistryValue(HKEY hKey,
     return lError;
 }
 #else
-{
-    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
-    ASSERT(0);
-    return 0;
-}
 #endif
 
 /**************************************************************************

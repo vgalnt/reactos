@@ -757,6 +757,257 @@ Finish:
     return Count;
 }
 
+DWORD WINAPI MultiSzFromSearchControl(DWORD SearchControl, PWCHAR SearchPath, DWORD ListLength, DWORD* OutSize)
+{
+    PCWSTR Path1;
+    PCWSTR Path2;
+    PWCHAR TempPath;
+    HKEY Key;
+    DWORD Length1;
+    DWORD Length2;
+    DWORD RegType;
+    DWORD Length;
+    DWORD Count;
+    DWORD Size;
+    DWORD Err;
+    BOOL IsNoDevicePath;
+
+    if (!SearchPath)
+    {
+        ERR("MultiSzFromSearchControl: ERROR_INVALID_PARAMETER\n");
+        return ERROR_INVALID_PARAMETER;
+    }
+
+    ERR("MultiSzFromSearchControl: [%X] '%S' (%d)\n", SearchControl, SearchPath, ListLength);
+
+    Err = ERROR_SUCCESS;
+    IsNoDevicePath = FALSE;
+
+    if (SearchControl == INFINFO_INF_PATH_LIST_SEARCH)
+    {
+        if (RegOpenKeyExW(HKEY_LOCAL_MACHINE, L"Software\\Microsoft\\Windows\\CurrentVersion", 0, KEY_READ, &Key) != ERROR_SUCCESS)
+        {
+            IsNoDevicePath = TRUE;
+        }
+        else
+        {
+            TempPath = NULL;
+
+            _SEH2_TRY
+            {
+                Size = (ListLength * sizeof(WCHAR));
+                Err = RegQueryValueExW(Key, L"DevicePath", NULL, &RegType, (LPBYTE)SearchPath, &Size);
+                Length = (Size / sizeof(WCHAR));
+
+                if (Err != ERROR_SUCCESS)
+                {
+                    if (Err == ERROR_MORE_DATA)
+                    {
+                        ERR("MultiSzFromSearchControl: ERROR_INSUFFICIENT_BUFFER\n");
+                        Err = ERROR_INSUFFICIENT_BUFFER;
+                    }
+                    else
+                    {
+                        IsNoDevicePath = TRUE;
+                    }
+
+                    goto Finish;
+                }
+
+                if (Length >= ListLength)
+                {
+                    ERR("MultiSzFromSearchControl: ERROR_INSUFFICIENT_BUFFER\n");
+                    Err = ERROR_INSUFFICIENT_BUFFER;
+                    Length++;
+                    goto Finish;
+                }
+
+                if (RegType != REG_SZ && RegType != REG_EXPAND_SZ)
+                {
+                    IsNoDevicePath = TRUE;
+                    goto Finish;
+                }
+
+                Count = DelimStringToMultiSz(SearchPath, Length, ';');
+
+                TempPath = MyMalloc((Count * 520) + sizeof(WCHAR));//MyDebugMalloc
+                if (!TempPath)
+                {
+                    ERR("MultiSzFromSearchControl: ERROR_INSUFFICIENT_BUFFER\n");
+                    Err = ERROR_NOT_ENOUGH_MEMORY;
+                    goto Finish;
+                }
+
+                Length = 0;
+
+                for (Path1 = SearchPath; *Path1; Path1 += (lstrlenW(Path1) + 1))
+                {
+                    if (RegType == REG_EXPAND_SZ)
+                    {
+                        Length += ExpandEnvironmentStringsW(Path1, &TempPath[Length], 260);
+                    }
+                    else
+                    {
+                        lstrcpyW(&TempPath[Length], Path1);
+                        Length += (lstrlenW(Path1) + 1);
+                    }
+
+                    if (*CharPrevW(TempPath, &TempPath[Length - 1]) == '\\')
+                    {
+                        TempPath[Length - 2] = 0;
+                        Length--;
+                    }
+                }
+
+                TempPath[Length] = 0;
+                Length++;
+
+                if (Length <= ListLength)
+                {
+                    CopyMemory(SearchPath, TempPath, (Length * sizeof(WCHAR)));
+                }
+                else
+                {
+                    ERR("MultiSzFromSearchControl: ERROR_INSUFFICIENT_BUFFER\n");
+                    Err = ERROR_INSUFFICIENT_BUFFER;
+                }
+
+                MyFree(TempPath);//pSetupFree
+                TempPath = NULL;
+Finish: ;
+            }
+            _SEH2_EXCEPT(EXCEPTION_EXECUTE_HANDLER)
+            {
+                IsNoDevicePath = TRUE;
+
+                if (TempPath)
+                    MyFree(TempPath);//pSetupFree
+            }
+            _SEH2_END;
+
+            RegCloseKey(Key);
+        }
+    }
+
+    if (IsNoDevicePath)
+    {
+        Length = (lstrlenW(InfDirectory) + 2);
+
+        if (Length > ListLength)
+        {
+            ERR("MultiSzFromSearchControl: ERROR_INSUFFICIENT_BUFFER\n");
+            Err = ERROR_INSUFFICIENT_BUFFER;
+        }
+        else
+        {
+            Err = ERROR_SUCCESS;
+            CopyMemory(SearchPath, InfDirectory, ((Length - 1) * sizeof(WCHAR)));
+            SearchPath[Length - 1] = 0;
+        }
+
+        goto Exit;
+    }
+
+    if (Err != ERROR_SUCCESS)
+    {
+        goto Exit;
+    }
+
+    if (SearchControl == INFINFO_INF_PATH_LIST_SEARCH)
+    {
+        goto Exit;
+    }
+
+    switch (SearchControl)
+    {
+        case INFINFO_DEFAULT_SEARCH:
+            Path1 = InfDirectory;
+            Path2 = SystemDirectory;
+            break;
+
+        case INFINFO_REVERSE_DEFAULT_SEARCH:
+            Path1 = SystemDirectory;
+            Path2 = InfDirectory;
+            break;
+
+        default:
+            ERR("MultiSzFromSearchControl: FIXME\n");
+            ASSERT(0);
+            return ERROR_INVALID_PARAMETER;
+    }
+
+    Length1 = (lstrlenW(Path1) + 1);
+    Length2 = (lstrlenW(Path2) + 1);
+
+    Length = (Length1 + Length2 + 1);
+    if (Length > ListLength)
+    {
+        ERR("MultiSzFromSearchControl: ERROR_INSUFFICIENT_BUFFER\n");
+        Err = ERROR_INSUFFICIENT_BUFFER;
+        goto Exit;
+    }
+
+    CopyMemory(SearchPath, Path1, Length1 * sizeof(WCHAR));
+    CopyMemory(&SearchPath[Length1], Path2, Length2 * sizeof(WCHAR));
+
+    SearchPath[Length - 1] = 0;
+    ERR("MultiSzFromSearchControl: '%S' (%d)\n", SearchPath, Length);
+
+Exit:
+
+    if (Err == ERROR_SUCCESS || Err == ERROR_INSUFFICIENT_BUFFER)
+    {
+        if (OutSize)
+            *OutSize = Length;
+    }
+    else
+    {
+        ERR("MultiSzFromSearchControl: Err %X\n", Err);
+    }
+
+    return Err;
+}
+
+PWCHAR GetSystemSourcePath(VOID)
+{
+    PWCHAR Path;
+    PBYTE Value;
+    HKEY SubKey;
+    DWORD ValueSize;
+    DWORD Type;
+    DWORD Err;
+    DWORD Size = sizeof(L"Software\\Microsoft\\Windows\\CurrentVersion\\Setup");
+    WCHAR SubKeyNameBuffer[Size];
+
+    //SetTrackFileAndLine();
+
+    CopyMemory(SubKeyNameBuffer, L"Software\\Microsoft\\Windows\\CurrentVersion\\Setup", Size);
+
+    Err = RegOpenKeyExW(HKEY_LOCAL_MACHINE, SubKeyNameBuffer, 0, KEY_READ, &SubKey);
+    if (Err == ERROR_SUCCESS)
+    {
+        Err = QueryRegistryValue(SubKey, L"SourcePath", &Value, &Type, &ValueSize);//TrackedQueryRegistryValue
+        ERR("CommonProcessAttach: Err %X\n", Err);
+        RegCloseKey(SubKey);
+    }
+
+    if (Err == ERROR_SUCCESS && Value)
+        Path = (PWCHAR)Value;
+    else if (Err == ERROR_NOT_ENOUGH_MEMORY)
+        Path = NULL;
+    else
+      #ifndef __REACTOS__
+        Path = pSetupDuplicateString(L"A:\\");//TrackedDuplicateString
+      #else
+        Path = pSetupDuplicateString(L"C:\\");//TrackedDuplicateString
+      #endif
+
+    //ClrTrackFileAndLine();
+
+    ERR("GetSystemSourcePath: Path '%S'\n", Path);
+    return Path;
+}
+
 #endif
 
 /***********************************************************************
