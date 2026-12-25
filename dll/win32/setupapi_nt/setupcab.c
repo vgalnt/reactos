@@ -588,6 +588,29 @@ BOOL pGetGuiSetupInProgress(VOID)
     return FALSE;
 }
 
+BOOL IsInteractiveWindowStation()
+{
+    USEROBJECTFLAGS Flags;
+    HWINSTA WindowStation;
+    DWORD LengthNeeded;
+
+    WindowStation = GetProcessWindowStation();
+    if (!WindowStation)
+    {
+        return TRUE;
+    }
+
+    if (!GetUserObjectInformationW(WindowStation, 1, &Flags, sizeof(Flags), &LengthNeeded))
+        return TRUE;
+
+    if (!(Flags.dwFlags & 1))
+    {
+        ERR("IsInteractiveWindowStation: ret FALSE\n");
+    }
+
+    return ((Flags.dwFlags & 1) == 1);
+}
+
 #endif
 
 /***********************************************************************
