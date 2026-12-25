@@ -537,6 +537,23 @@ BOOL InitPrivateResource(PPRIVATE_RESOURCE OutRes)
     return FALSE;
 }
 
+BOOL DestroyPrivateResource(PPRIVATE_RESOURCE PrivateResource)
+{
+    HANDLE Mutex;
+    HANDLE Event;
+
+    Mutex = PrivateResource->Mutex;
+    Event = PrivateResource->Event;
+
+    PrivateResource->Mutex = NULL;
+    PrivateResource->Event = NULL;
+
+    CloseHandle(Mutex);
+    SetEvent(Event);
+
+    return CloseHandle(Event);
+}
+
 #endif
 
 /***********************************************************************
