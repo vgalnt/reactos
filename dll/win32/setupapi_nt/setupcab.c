@@ -611,6 +611,118 @@ BOOL IsInteractiveWindowStation()
     return ((Flags.dwFlags & 1) == 1);
 }
 
+DWORD WINAPI DelimStringToMultiSz(PWCHAR String, DWORD NumSymbols, WCHAR Separator)
+{
+    PWCHAR CurrentStart;
+    PWCHAR CurrentEnd = NULL;
+    PWCHAR CurrentChar;
+    PWCHAR StringEnd;
+    PWCHAR pChar;
+    WCHAR Char;
+    DWORD Count = 0;
+    BOOL IsStartQuotes;
+
+    ERR("DelimStringToMultiSz: '%S'\n", String);
+
+    pChar = String;
+    CurrentStart = String;
+    StringEnd = &String[NumSymbols];
+
+    for (pChar = String; pChar < StringEnd; pChar++)
+    {
+        if (pChar[0] == 0)
+            goto Finish;
+
+        if (!IsWhitespace(pChar))
+            break;
+    }
+
+    IsStartQuotes = FALSE;
+    CurrentChar = String;
+
+    for (; pChar < StringEnd; pChar++)
+    {
+        Char = pChar[0];
+
+        if (Char == '"')
+        {
+            IsStartQuotes = (IsStartQuotes == FALSE);
+            continue;
+        }
+
+        if (Char && (IsStartQuotes || Char != Separator))
+        {
+            if (!IsWhitespace(&Char))
+                CurrentEnd = CurrentChar;
+
+            *CurrentChar = Char;
+            CurrentChar++;
+
+            continue;
+        }
+
+        if (CurrentEnd)
+        {
+            CurrentEnd[1] = 0;
+            CurrentChar = (CurrentEnd + 2);
+            CurrentStart = CurrentChar;
+            Count++;
+            CurrentEnd = 0;
+        }
+        else
+        {
+            CurrentChar = CurrentStart;
+        }
+
+        if (Char)
+        {
+            pChar++;
+            if (pChar >= StringEnd)
+                break;
+
+            while (TRUE)
+            {
+                Char = pChar[0];
+                if (!Char)
+                    break;
+
+                if (!IsWhitespace(&Char))
+                {
+                    pChar--;
+                    break;
+                }
+
+                pChar++;
+                if (pChar >= StringEnd)
+                    break;
+            }
+        }
+
+        if (pChar >= StringEnd || !Char)
+            break;
+    }
+
+Finish:
+
+    if (CurrentEnd)
+    {
+        CurrentStart = (CurrentEnd + 1);
+        *CurrentStart = 0;
+        CurrentStart++;
+        Count++;
+    }
+    else if (CurrentStart == String)
+    {
+        *CurrentStart = 0;
+        CurrentStart++;
+        Count++;
+    }
+
+    *CurrentStart = 0;
+
+    return Count;
+}
+
 #endif
 
 /***********************************************************************
