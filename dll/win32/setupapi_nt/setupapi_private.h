@@ -449,6 +449,8 @@ LPSTR WINAPI UnicodeToMultiByte(LPCWSTR lpUnicodeStr, UINT uCodePage);
 #else
 
 BOOL WINAPI IsWhitespace(PCWSTR SrcStr);
+BOOL BeginSynchronizedAccess(PPRIVATE_RESOURCE PrivateResource);
+BOOL EndSynchronizedAccess(PPRIVATE_RESOURCE PrivateResource);
 
 #endif
 

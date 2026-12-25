@@ -2553,4 +2553,19 @@ BOOL WINAPI SetupLogErrorW(LPCWSTR message, LogSeverity severity)
 }
 #endif
 
+#if !NT_API
+#else
+
+BOOL BeginSynchronizedAccess(PPRIVATE_RESOURCE PrivateResource)
+{
+    return (WaitForMultipleObjects(2, (HANDLE*)PrivateResource, 0, 0xFFFFFFFF) == 1);
+}
+
+BOOL EndSynchronizedAccess(PPRIVATE_RESOURCE PrivateResource)
+{
+    return ReleaseMutex(PrivateResource->Mutex);
+}
+
+#endif
+
 /* EOF */
