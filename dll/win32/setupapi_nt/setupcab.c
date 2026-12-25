@@ -30,7 +30,7 @@
 #include <share.h>
 #include <fdi.h>
 
-/* TYPES *********************************************************************/
+/* GLOBALS *******************************************************************/
 
 #if !NT_API
 
@@ -38,6 +38,17 @@ HINSTANCE hInstance = NULL;
 OSVERSIONINFOEXW OsVersionInfo;
 
 static HINSTANCE CABINET_hInstance = NULL;
+
+#else
+
+PDRV_SEARCH_DATA GlobalDrvSearchInProgressList;
+PRIVATE_RESOURCE GlobalDrvSearchLock;
+
+#endif
+
+/* TYPES *********************************************************************/
+
+#if !NT_API
 
 static HFDI (__cdecl *sc_FDICreate)(PFNALLOC, PFNFREE, PFNOPEN,
                 PFNREAD, PFNWRITE, PFNCLOSE, PFNSEEK, int, PERF);
@@ -554,6 +565,29 @@ BOOL DestroyPrivateResource(PPRIVATE_RESOURCE PrivateResource)
     return CloseHandle(Event);
 }
 
+BOOL InitDrvSearchInProgressList(VOID)
+{
+    GlobalDrvSearchInProgressList = NULL;
+    return InitPrivateResource(&GlobalDrvSearchLock);
+}
+
+BOOL DestroyDrvSearchInProgressList(VOID)
+{
+    PDRV_SEARCH_DATA Entry;
+
+    if (!BeginSynchronizedAccess(&GlobalDrvSearchLock))
+    {
+        return FALSE;
+    }
+
+    for (Entry = GlobalDrvSearchInProgressList; Entry; Entry = Entry->Next)
+        SetEvent(Entry->Event);
+
+    DestroyPrivateResource(&GlobalDrvSearchLock);
+
+    return TRUE;
+}
+
 BOOL pGetGuiSetupInProgress(VOID)
 {
     DWORD Err;
@@ -588,7 +622,7 @@ BOOL pGetGuiSetupInProgress(VOID)
     return FALSE;
 }
 
-BOOL IsInteractiveWindowStation()
+BOOL IsInteractiveWindowStation(VOID)
 {
     USEROBJECTFLAGS Flags;
     HWINSTA WindowStation;

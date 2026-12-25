@@ -341,6 +341,14 @@ typedef struct _PRIVATE_RESOURCE
     HANDLE Mutex;
 } PRIVATE_RESOURCE, *PPRIVATE_RESOURCE;
 
+typedef struct _DRV_SEARCH_DATA
+{
+    struct _DRV_SEARCH_DATA* Next;
+    HDEVINFO DeviceInfoSet;
+    BOOL IsWait;
+    HANDLE Event;
+} DRV_SEARCH_DATA, *PDRV_SEARCH_DATA;
+
 #endif
 
 /* FUNCTIONS *****************************************************************/
