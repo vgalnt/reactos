@@ -153,16 +153,31 @@ BOOL WINAPI IsWhitespace(PCWSTR SrcStr)
  * RETURNS
  *     None
  */
-VOID WINAPI MyFree(LPVOID lpMem)
 #if !NT_API
-{    TRACE("%p\n", lpMem);
+VOID WINAPI MyFree(LPVOID lpMem)
+{
+    TRACE("%p\n", lpMem);
     HeapFree(GetProcessHeap(), 0, lpMem);
 }
 #else
+
+  #if 0
+/*
+   FIXME
+   NT use it: export MyFree ->- OldMyFree, ...
+*/
+HLOCAL WINAPI OldMyFree(HLOCAL hMem)
 {
-    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
-    ASSERT(0);
+    return LocalFree(hMem);
 }
+  #else
+VOID WINAPI MyFree(LPVOID lpMem)
+{
+    TRACE("%p\n", lpMem);
+    HeapFree(GetProcessHeap(), 0, lpMem);
+}
+  #endif
+
 #endif
 
 /**************************************************************************
@@ -177,17 +192,33 @@ VOID WINAPI MyFree(LPVOID lpMem)
  *     Success: pointer to allocated memory block
  *     Failure: NULL
  */
-LPVOID WINAPI MyMalloc(DWORD dwSize)
 #if !NT_API
-{    TRACE("%lu\n", dwSize);
+LPVOID WINAPI MyMalloc(DWORD dwSize)
+{
+    TRACE("%lu\n", dwSize);
     return HeapAlloc(GetProcessHeap(), 0, dwSize);
 }
 #else
+
+  #if 0
+/*
+   FIXME
+   NT use it: export MyMalloc ->- OldMyMalloc,
+   and for internal use pSetupMalloc()
+   (if DBG version: MyDebugMalloc() and for CM_ use pSetupMalloc() ->- pSetupDebugMallocWithTag)
+*/
+HLOCAL WINAPI OldMyMalloc(SIZE_T uBytes)
 {
-    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
-    ASSERT(0);
-    return 0;
+    return LocalAlloc(0x40, uBytes);
 }
+  #else
+LPVOID WINAPI MyMalloc(DWORD dwSize)
+{
+    TRACE("%lu\n", dwSize);
+    return HeapAlloc(GetProcessHeap(), 0, dwSize);
+}
+  #endif
+
 #endif
 
 /**************************************************************************
@@ -208,9 +239,10 @@ LPVOID WINAPI MyMalloc(DWORD dwSize)
  *     If lpSrc is a NULL-pointer, then MyRealloc allocates a memory
  *     block like MyMalloc.
  */
-LPVOID WINAPI MyRealloc(LPVOID lpSrc, DWORD dwSize)
 #if !NT_API
-{    TRACE("%p %lu\n", lpSrc, dwSize);
+LPVOID WINAPI MyRealloc(LPVOID lpSrc, DWORD dwSize)
+{
+    TRACE("%p %lu\n", lpSrc, dwSize);
 
     if (lpSrc == NULL)
         return HeapAlloc(GetProcessHeap(), 0, dwSize);
@@ -218,11 +250,28 @@ LPVOID WINAPI MyRealloc(LPVOID lpSrc, DWORD dwSize)
     return HeapReAlloc(GetProcessHeap(), 0, lpSrc, dwSize);
 }
 #else
+
+  #if 0
+/*
+   FIXME
+   NT use it: export MyRealloc ->- OldMyRealloc, ...
+*/
+HLOCAL WINAPI OldMyRealloc(HLOCAL hMem, SIZE_T uBytes)
 {
-    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
-    ASSERT(0);
-    return 0;
+    return LocalReAlloc(hMem, uBytes, 0);
 }
+  #else
+LPVOID WINAPI MyRealloc(LPVOID lpSrc, DWORD dwSize)
+{
+    TRACE("%p %lu\n", lpSrc, dwSize);
+
+    if (lpSrc == NULL)
+        return HeapAlloc(GetProcessHeap(), 0, dwSize);
+
+    return HeapReAlloc(GetProcessHeap(), 0, lpSrc, dwSize);
+}
+  #endif
+
 #endif
 
 /**************************************************************************
