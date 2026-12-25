@@ -291,7 +291,8 @@ LPVOID WINAPI MyRealloc(LPVOID lpSrc, DWORD dwSize)
  */
 LPWSTR WINAPI pSetupDuplicateString(LPCWSTR lpSrc)
 #if !NT_API
-{    LPWSTR lpDst;
+{
+    LPWSTR lpDst;
 
     TRACE("%s\n", debugstr_w(lpSrc));
 
@@ -305,9 +306,30 @@ LPWSTR WINAPI pSetupDuplicateString(LPCWSTR lpSrc)
 }
 #else
 {
-    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
-    ASSERT(0);
-    return 0;
+    PWSTR Destination;
+
+    ERR("pSetupDuplicateString: '%s'\n", debugstr_w(lpSrc));
+
+    Destination = MyMalloc((wcslen(lpSrc) + 1) * sizeof(WCHAR));//pSetupDebugMalloc
+    if (Destination)
+    {
+        _SEH2_TRY
+        {
+            wcscpy(Destination, lpSrc);
+        }
+        _SEH2_FINALLY
+        {
+            if (_SEH2_AbnormalTermination())
+            {
+                ERR("pSetupDuplicateString: Error for '%s'\n", debugstr_w(lpSrc));
+                MyFree(Destination);//pSetupFree
+                Destination = NULL;
+            }
+        }
+        _SEH2_END;
+    }
+
+    return Destination;
 }
 #endif
 
