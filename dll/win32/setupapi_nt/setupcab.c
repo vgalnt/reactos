@@ -554,6 +554,40 @@ BOOL DestroyPrivateResource(PPRIVATE_RESOURCE PrivateResource)
     return CloseHandle(Event);
 }
 
+BOOL pGetGuiSetupInProgress(VOID)
+{
+    DWORD Err;
+    DWORD Type;
+    DWORD InProgress;
+    DWORD DataSize = sizeof(InProgress);
+    HKEY Key;
+
+    if (RegOpenKeyExW(HKEY_LOCAL_MACHINE, L"System\\Setup", 0, KEY_READ, &Key) != ERROR_SUCCESS)
+    {
+        ERR("pGetGuiSetupInProgress: ret FALSE\n");
+        return FALSE;
+    }
+
+    Err = RegQueryValueExW(Key, L"SystemSetupInProgress", 0, &Type, (LPBYTE)&InProgress, &DataSize);
+
+    RegCloseKey(Key);
+
+    if (Err != ERROR_SUCCESS)
+    {
+        ERR("pGetGuiSetupInProgress: ret FALSE\n");
+        return FALSE;
+    }
+
+    if (InProgress)
+    {
+        ERR("pGetGuiSetupInProgress: InProgress is TRUE\n");
+        return TRUE;
+    }
+
+    ERR("pGetGuiSetupInProgress: ret FALSE\n");
+    return FALSE;
+}
+
 #endif
 
 /***********************************************************************
