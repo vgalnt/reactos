@@ -60,10 +60,11 @@ typedef struct _STRING_TABLE
  *     Success: Handle to the string table
  *     Failure: NULL
  */
-HSTRING_TABLE WINAPI
+PVOID WINAPI
 pSetupStringTableInitialize(VOID)
 #if !NT_API
-{    PSTRING_TABLE pStringTable;
+{
+    PSTRING_TABLE pStringTable;
 
     TRACE("\n");
 
@@ -95,9 +96,23 @@ pSetupStringTableInitialize(VOID)
 }
 #else
 {
-    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
-    ASSERT(0);
-    return 0;
+    PSTRING_TABLE StringTable;
+
+    StringTable = _pSpUtilsStringTableInitialize(0);
+    if (!StringTable)
+    {
+        ERR("pSetupStringTableInitialize: StringTable is NULL\n");
+        return NULL;
+    }
+
+    if (!InitPrivateResource(&StringTable->PrivateResource))
+    {
+        ERR("pSetupStringTableInitialize: InitPrivateResource() failed\n");
+        _pSpUtilsStringTableDestroy(StringTable);
+        return NULL;
+    }
+
+    return StringTable;
 }
 #endif
 
@@ -114,11 +129,12 @@ pSetupStringTableInitialize(VOID)
  *     Success: Handle to the string table
  *     Failure: NULL
  */
-HSTRING_TABLE WINAPI
+PVOID WINAPI
 pSetupStringTableInitializeEx(DWORD dwMaxExtraDataSize,
                               DWORD dwReserved)
 #if !NT_API
-{    PSTRING_TABLE pStringTable;
+{
+    PSTRING_TABLE pStringTable;
 
     TRACE("\n");
 
@@ -146,9 +162,29 @@ pSetupStringTableInitializeEx(DWORD dwMaxExtraDataSize,
 }
 #else
 {
-    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
-    ASSERT(0);
-    return 0;
+    PSTRING_TABLE StringTable;
+
+    if (dwReserved)
+    {
+        ERR("pSetupStringTableInitializeEx: dwReserved not 0\n");
+        return NULL;
+    }
+
+    StringTable = _pSpUtilsStringTableInitialize(dwMaxExtraDataSize);
+    if (!StringTable)
+    {
+        ERR("pSetupStringTableInitializeEx: StringTable is NULL\n");
+        return NULL;
+    }
+
+    if (!InitPrivateResource(&StringTable->PrivateResource))
+    {
+        ERR("pSetupStringTableInitializeEx: InitPrivateResource() failed\n");
+        _pSpUtilsStringTableDestroy(StringTable);
+        return NULL;
+    }
+
+    return StringTable;
 }
 #endif
 
