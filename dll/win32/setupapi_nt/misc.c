@@ -585,7 +585,8 @@ BOOL WINAPI DoesUserHavePrivilege(LPCWSTR lpPrivilegeName)
  */
 BOOL WINAPI pSetupEnablePrivilege(LPCWSTR lpPrivilegeName, BOOL bEnable)
 #if !NT_API
-{    TOKEN_PRIVILEGES Privileges;
+{
+    TOKEN_PRIVILEGES Privileges;
     HANDLE hToken;
     BOOL bResult;
 
@@ -612,9 +613,35 @@ BOOL WINAPI pSetupEnablePrivilege(LPCWSTR lpPrivilegeName, BOOL bEnable)
 }
 #else
 {
-    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
-    ASSERT(0);
-    return 0;
+    TOKEN_PRIVILEGES Privileges;
+    HANDLE Token;
+    LUID Luid;
+    BOOL Result;
+
+    ERR("pSetupEnablePrivilege: '%s' (%X)\n", debugstr_w(lpPrivilegeName), bEnable);
+
+    if (!OpenProcessToken(GetCurrentProcess(), TOKEN_ADJUST_PRIVILEGES, &Token))
+    {
+        ERR("pSetupEnablePrivilege: OpenProcessToken() failed\n");
+        return FALSE;
+    }
+
+    if (!LookupPrivilegeValueW(NULL, lpPrivilegeName, &Luid))
+    {
+        ERR("pSetupEnablePrivilege: Not founded privilege\n");
+        CloseHandle(Token);
+        return FALSE;
+    }
+
+    Privileges.PrivilegeCount = 1;
+    Privileges.Privileges[0].Luid = Luid;
+    Privileges.Privileges[0].Attributes = (bEnable ? SE_PRIVILEGE_ENABLED : 0);
+
+    Result = AdjustTokenPrivileges(Token, FALSE, &Privileges, 0, NULL, NULL);
+
+    CloseHandle(Token);
+
+    return Result;
 }
 #endif
 
