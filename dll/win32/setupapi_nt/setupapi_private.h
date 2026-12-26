@@ -356,6 +356,16 @@ typedef struct _DRV_SEARCH_DATA
     HANDLE Event;
 } DRV_SEARCH_DATA, *PDRV_SEARCH_DATA;
 
+typedef struct _STRING_TABLE
+{
+    PVOID DataBlock;
+    DWORD CurrentDataSize;
+    DWORD MaxDataBlockSize;
+    PRIVATE_RESOURCE PrivateResource;
+    DWORD ExtraDataSize;
+    LCID Locale;
+} STRING_TABLE, *PSTRING_TABLE;
+
 #endif
 
 /* FUNCTIONS *****************************************************************/
@@ -490,6 +500,15 @@ BOOL WINAPI pSetupFileExists(LPCWSTR FileName, WIN32_FIND_DATAW* OutFindData);
 #else
 
 PCWSTR AllocAndReturnDriverSearchList(DWORD SearchControl);
+
+#endif
+
+/* stringtable.c */
+
+#if !NT_API
+#else
+
+PSTRING_TABLE WINAPI _pSpUtilsStringTableInitializeFromMemoryMappedFile(PVOID DataBlock, DWORD BlockSize, LCID Locale, DWORD ExtraDataCount);
 
 #endif
 
