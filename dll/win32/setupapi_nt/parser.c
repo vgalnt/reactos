@@ -2552,6 +2552,30 @@ BOOL MergeDuplicateSection(PINF_PARSE_DATA InfParse)
     return TRUE;
 }
 
+VOID SkipLine(PINF_PARSE_DATA Context, PWCHAR* OutCurrentLine)
+{
+    PWCHAR NextLine;
+
+    if (*OutCurrentLine >= Context->SectionEnd)
+        return;
+
+    do
+    {
+        if (**OutCurrentLine == '\n')
+            break;
+
+        NextLine = (*OutCurrentLine + 1);
+        *OutCurrentLine = NextLine;
+    }
+    while (NextLine < Context->SectionEnd);
+
+    if (*OutCurrentLine < Context->SectionEnd)
+    {
+        Context->ErrorLineNumber++;
+        (*OutCurrentLine)++;
+    }
+}
+
 #endif
 
 /***********************************************************************
