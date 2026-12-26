@@ -1105,6 +1105,126 @@ WCHAR *PARSER_get_dest_dir( INFCONTEXT *context )
 }
 
 #else
+
+BOOL WINAPI pAToI(PWCHAR IntFieldString, INT* OutValue)
+{
+    PWCHAR pChar;
+    WCHAR Char;
+    UINT HexCount;
+    UINT Number;
+    INT TestValue;
+    INT Value;
+    INT Base;
+    BOOL IsNegative;
+
+    if (!IntFieldString)
+    {
+        ERR("pAToI: ERROR_INVALID_PARAMETER\n");
+        SetLastError(ERROR_INVALID_PARAMETER);
+        return FALSE;
+    }
+
+    pChar = IntFieldString;
+
+    IsNegative = FALSE;
+    if (pChar[0] == '-')
+    {
+        IsNegative = TRUE;
+        pChar++;
+    }
+    else if (pChar[0] == '+')
+    {
+        pChar++;
+    }
+
+    if (pChar[0] == '0' && (pChar[1] == 'x' || pChar[1] == 'X'))
+    {
+        Base = 16;
+        pChar += 2;
+    }
+    else
+    {
+        Base = 10;
+    }
+
+    Value = 0;
+    TestValue = 0;
+    HexCount = 0;
+
+    while (TRUE)
+    {
+        if (pChar[0] == 0)
+            break;
+
+        Char = pChar[0];
+
+        if (Char >= '0' && Char <= '9')
+        {
+            Number = (Char - 0x30);
+        }
+        else
+        {
+            if (Base != 16)
+            {
+                break;
+            }
+
+            if (Char >= 0x61 && Char <= 0x66)
+            {
+                Number = (Char - 0x57);
+            }
+            else if (Char >= 0x41 && Char <= 0x46)
+            {
+                Number = (Char - 0x37);
+            }
+            else
+            {
+                ERR("pAToI: IntFieldString %X, %X, %X, %X, %X\n", IntFieldString, IntFieldString[0], IntFieldString[1], IntFieldString[2], IntFieldString[3]);
+                break;
+            }
+        }
+
+        Value = ((Base * Value) + Number);
+
+        if (Base == 16)
+        {
+            HexCount++;
+
+            if (HexCount > 8)
+            {
+                ERR("pAToI: Value %X, HexCount %X\n", Value, HexCount);
+                break;
+            }
+        }
+        else
+        {
+            if (Value < TestValue)
+            {
+                ERR("pAToI: Value %X, TestValue %X\n", Value, TestValue);
+                break;
+            }
+
+            TestValue = Value;
+        }
+
+        pChar++;
+    }
+
+    if (pChar[0])
+    {
+        ERR("pAToI: ERROR_INVALID_DATA\n");
+        SetLastError(ERROR_INVALID_DATA);
+        return FALSE;
+    }
+
+    if (IsNegative)
+        Value = -Value;
+
+    *OutValue = Value;
+
+    return TRUE;
+}
+
 #endif
 
 /***********************************************************************
