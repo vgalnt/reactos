@@ -1851,10 +1851,10 @@ BOOL WINAPI SetupIterateCabinetW(PCWSTR CabinetFile, DWORD Reserved,
  *     Success: TRUE
  *     Failure: FALSE
  */
-
 BOOL WINAPI DllMain(HINSTANCE hinstDLL, DWORD fdwReason, LPVOID lpvReserved)
 #if !NT_API
-{    switch (fdwReason) {
+{
+    switch (fdwReason) {
     case DLL_PROCESS_ATTACH:
         DisableThreadLibraryCalls(hinstDLL);
         OsVersionInfo.dwOSVersionInfoSize = sizeof(OsVersionInfo);
@@ -1873,9 +1873,39 @@ BOOL WINAPI DllMain(HINSTANCE hinstDLL, DWORD fdwReason, LPVOID lpvReserved)
 }
 #else
 {
-    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
-    ASSERT(0);
-    return 0;
+    BOOL Result = TRUE;
+
+    InInitialization = TRUE;
+
+    if (fdwReason == DLL_PROCESS_ATTACH)
+    {
+        ERR("DllMain: DLL_PROCESS_ATTACH\n");
+
+        Result = ProcessAttach(hinstDLL, 1, lpvReserved);
+        if (!Result)
+        {
+            ERR("DllMain: Result is FALSE\n");
+            ProcessDetach(hinstDLL, 3, 0);
+        }
+    }
+    else if (fdwReason == DLL_PROCESS_DETACH)
+    {
+        ERR("DllMain: DLL_PROCESS_DETACH\n");
+        ProcessDetach(hinstDLL, 0, lpvReserved);
+    }
+    else if (fdwReason == DLL_THREAD_DETACH)
+    {
+        ERR("DllMain: FIXME ThreadTlsInitialize(0)\n");
+        //ThreadTlsInitialize(0);
+    }
+    else
+    {
+        ERR("DllMain: fdwReason %X\n", fdwReason);
+    }
+
+    InInitialization = FALSE;
+
+    return Result;
 }
 #endif
 
