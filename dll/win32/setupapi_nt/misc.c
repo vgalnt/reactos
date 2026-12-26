@@ -804,13 +804,14 @@ DWORD WINAPI pSetupCaptureAndConvertAnsiArg(LPCSTR pSrc, LPWSTR *pDst)
  * NOTE
  *     Call UnmapAndCloseFile to release the file.
  */
+#if !NT_API
 DWORD WINAPI pSetupOpenAndMapFileForRead(LPCWSTR lpFileName,
                                          LPDWORD lpSize,
                                          LPHANDLE lpFile,
                                          LPHANDLE lpMapping,
                                          LPVOID *lpBuffer)
-#if !NT_API
-{    DWORD dwError;
+{
+    DWORD dwError;
 
     TRACE("%s %p %p %p %p\n",
           debugstr_w(lpFileName), lpSize, lpFile, lpMapping, lpBuffer);
@@ -849,10 +850,28 @@ DWORD WINAPI pSetupOpenAndMapFileForRead(LPCWSTR lpFileName,
     return ERROR_SUCCESS;
 }
 #else
+DWORD WINAPI pSetupOpenAndMapFileForRead(LPCWSTR FileName, LPDWORD OutFileSize, LPHANDLE OutFile, LPHANDLE OutMapping, LPVOID* OutFileViewBase)
 {
-    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
-    ASSERT(0);
-    return 0;
+    DWORD Err;
+
+    ERR("pSetupOpenAndMapFileForRead: '%S'\n", FileName);
+
+    *OutFile = CreateFileW(FileName, GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING, 0, NULL);
+    if (*OutFile == INVALID_HANDLE_VALUE)
+    {
+        Err = GetLastError();
+        ERR("pSetupOpenAndMapFileForRead: Err %X\n", Err);
+        return Err;
+    }
+
+    Err = pSetupMapFileForRead(*OutFile, OutFileSize, OutMapping, OutFileViewBase);
+    if (Err != ERROR_SUCCESS)
+    {
+        ERR("pSetupOpenAndMapFileForRead: Err %X\n", Err);
+        CloseHandle(*OutFile);
+    }
+
+    return Err;
 }
 #endif
 
@@ -2647,6 +2666,48 @@ DWORD WINAPI QueryRegistryValue(HKEY Key, LPCWSTR ValueName, PBYTE *OutValue, DW
     }
 
     *(PDWORD)&Value[*OutSize] = 0; // ? (2 * sizeof(WCHAR))
+
+    return Err;
+}
+
+DWORD WINAPI pSetupMapFileForRead(HANDLE File, DWORD* OutFileSize, HANDLE* OutMapping, LPVOID* OutFileViewBase)
+{
+    DWORD FileSize;
+    DWORD Err;
+
+    ERR("pSetupMapFileForRead: %X\n", File);
+
+    FileSize = GetFileSize(File, 0);
+
+    *OutFileSize = FileSize;
+
+    if (FileSize == INVALID_FILE_SIZE)
+    {
+        Err = GetLastError();
+        ERR("pSetupMapFileForRead: Err %X\n", Err);
+        return Err;
+    }
+
+    *OutMapping = CreateFileMappingW(File, NULL, PAGE_READONLY, 0, FileSize, NULL);
+    if (!*OutMapping)
+    {
+        Err = GetLastError();
+        ERR("pSetupMapFileForRead: Err %X\n", Err);
+        return Err;
+    }
+
+    *OutFileViewBase = MapViewOfFile(*OutMapping, FILE_MAP_READ, 0, 0, *OutFileSize);
+    if (*OutFileViewBase)
+        return ERROR_SUCCESS;
+
+    Err = GetLastError();
+
+    CloseHandle(*OutMapping);
+
+    if (Err != ERROR_SUCCESS)
+    {
+        ERR("pSetupMapFileForRead: Err %X\n", Err);
+    }
 
     return Err;
 }

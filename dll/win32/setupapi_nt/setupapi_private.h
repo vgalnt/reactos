@@ -506,6 +506,8 @@ BOOL WINAPI IsWhitespace(PCWSTR SrcStr);
 BOOL BeginSynchronizedAccess(PPRIVATE_RESOURCE PrivateResource);
 BOOL EndSynchronizedAccess(PPRIVATE_RESOURCE PrivateResource);
 DWORD WINAPI QueryRegistryValue(HKEY Key, LPCWSTR ValueName, PBYTE *OutValue, DWORD *OutType, DWORD *OutSize);
+DWORD WINAPI pSetupMapFileForRead(HANDLE File, DWORD* OutFileSize, HANDLE* OutMapping, LPVOID* OutFileViewBase);
+DWORD WINAPI pSetupOpenAndMapFileForRead(LPCWSTR FileName, LPDWORD OutFileSize, LPHANDLE OutFile, LPHANDLE OutMapping, LPVOID* OutFileViewBase);
 
 #endif
 
