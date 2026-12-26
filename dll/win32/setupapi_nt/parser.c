@@ -39,7 +39,10 @@ static const WCHAR InfFileSpecification[] = {'*','.','i','n','f',0};
 
 #else
 
+extern LPCWSTR SystemDirectory;
 extern LPCWSTR InfSearchPaths;
+extern LPCWSTR InfDirectory;
+extern LPCWSTR OsDirectory; // WindowsDirectory
 
 #endif
 
@@ -1353,6 +1356,55 @@ DWORD WINAPI SearchForInfFile(PCWSTR FileName, PWIN32_FIND_DATAW FindData, DWORD
     CopyMemory(OutInfName, InfFilePath, (PathSize * sizeof(WCHAR)));
 
     return ERROR_SUCCESS;
+}
+
+BOOL WINAPI pSetupInfIsFromOemLocation(LPCWSTR InfPath, BOOL IsInfDirectory)
+{
+    LPCWSTR FileName;
+    LPCWSTR PrevChar;
+    LPCWSTR Paths;
+    DWORD PathLength;
+    DWORD DirLength;
+
+    FileName = pSetupGetFileTitle(InfPath);
+    PrevChar = CharPrevW(InfPath, FileName);
+
+    if (*PrevChar == '\\')
+    {
+        if (((((DWORD_PTR)PrevChar - (DWORD_PTR)InfPath) & 0xFFFFFFFE) != (2 * sizeof(WCHAR)) ||
+            *CharNextW(InfPath) != ':'))
+        {
+            FileName = PrevChar;
+        }
+    }
+
+    DirLength = (FileName - InfPath);
+
+    if (IsInfDirectory)
+        Paths = InfDirectory;
+    else
+        Paths = InfSearchPaths;
+
+    while (TRUE)
+    {
+        PathLength = lstrlenW(Paths);
+
+        if (DirLength == PathLength && !_wcsnicmp(Paths, InfPath, PathLength))
+        {
+            TRACE("pSetupInfIsFromOemLocation: ret FALSE\n");
+            return FALSE;
+        }
+
+        if (IsInfDirectory)
+            break;
+
+        Paths += (PathLength + 1);
+        if (!Paths[0])
+            break;
+    }
+
+    ERR("pSetupInfIsFromOemLocation: ret TRUE for '%S'\n", InfPath);
+    return TRUE;
 }
 
 #endif
