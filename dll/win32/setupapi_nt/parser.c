@@ -2465,6 +2465,24 @@ Finish:
     Inf->Tag = 0;
 }
 
+VOID SkipWhitespace(PWCHAR* OutCurrentLine, PWCHAR End)
+{
+    WCHAR Char;
+
+    while (*OutCurrentLine < End)
+    {
+        Char = **OutCurrentLine;
+
+        if (Char == '\n')
+            break;
+
+        if (Char != 0 && !IsWhitespace(*OutCurrentLine))
+            break;
+
+        (*OutCurrentLine)++;
+    }
+}
+
 #endif
 
 /***********************************************************************
