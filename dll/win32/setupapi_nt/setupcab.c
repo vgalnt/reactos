@@ -43,6 +43,30 @@ static HINSTANCE CABINET_hInstance = NULL;
 
 PDRV_SEARCH_DATA GlobalDrvSearchInProgressList;
 PRIVATE_RESOURCE GlobalDrvSearchLock;
+OSVERSIONINFOEXW OsVersionInfo; // OSVERSIONINFOEX OSVersionInfo
+CRITICAL_SECTION ImageHlpMutex;
+HANDLE MyDllModuleHandle;
+LPCWSTR SystemSourcePath = NULL;
+LPCWSTR DriversDirectory = NULL;
+LPCWSTR SystemDirectory = NULL;
+LPCWSTR InfSearchPaths = NULL;
+LPCWSTR InfDirectory = NULL;
+LPCWSTR OsDirectory = NULL; // WindowsDirectory
+DWORD GlobalSetupFlagsOverride = 0xC0;
+DWORD GlobalSetupFlags = 0;
+DWORD DoneInitialization = 0;
+DWORD DoneCleanup = 0;
+BOOL DoneCriticalSections = FALSE;
+BOOL GuiSetupInProgress = FALSE;
+BOOL InInitialization = FALSE;
+
+DWORD ExcludeFromSelectListUb;
+WCHAR pszExcludeFromSelectList[3][32] =
+{
+    L"ExcludeFromSelect",
+    L"ExcludeFromSelect",
+    L"ExcludeFromSelect"
+};
 
 #endif
 
@@ -1055,6 +1079,439 @@ PWCHAR GetSystemSourcePath(VOID)
 
     ERR("GetSystemSourcePath: Path '%S'\n", Path);
     return Path;
+}
+
+BOOL CommonProcessAttach(BOOL IsAttach)
+{
+    UINT PathSize;
+    PWCHAR EndPath;
+    BOOL Result;
+    DWORD ix;
+    WCHAR Buffer[260 + 32];//292
+
+    ERR("CommonProcessAttach: IsAttach %X\n", IsAttach);
+
+    Result = (IsAttach == FALSE);
+
+    if (!IsAttach)
+    {
+        //DestroyMiniIconList();
+        DestroyDrvSearchInProgressList();
+        //DestroyDrvSignPolicyList();
+
+        //ERR("CommonProcessAttach: FIXME\n");
+        //ASSERT(0);
+        if (DoneCriticalSections)
+        {
+            //DeleteCriticalSection(&InitMutex);
+            DeleteCriticalSection(&ImageHlpMutex);
+            //DeleteCriticalSection(&DelayedComponentMutex);
+            //DeleteCriticalSection(&PlatformPathOverrideCritSect);
+            //DeleteCriticalSection(&LogUseCountCs);
+            //DeleteCriticalSection(&MruCritSect);
+            //DeleteCriticalSection(&NetConnectionListCritSect);
+        }
+
+      #if 0
+        if (GlobalNoDriverPromptsEventFlag)
+            CloseHandle(GlobalNoDriverPromptsEventFlag);
+      #endif
+
+        ERR("CommonProcessAttach: Result %X\n", Result);
+        goto Exit;
+    }
+
+    /* Attach */
+
+    //_SEH2_TRY
+
+    //InitializeCriticalSection(&InitMutex);
+    InitializeCriticalSection(&ImageHlpMutex);
+    //InitializeCriticalSection(&DelayedComponentMutex);
+    //InitializeCriticalSection(&PlatformPathOverrideCritSect);
+    //InitializeCriticalSection(&LogUseCountCs);
+    //InitializeCriticalSection(&MruCritSect);
+    //InitializeCriticalSection(&NetConnectionListCritSect);
+
+    DoneCriticalSections = 1;
+
+    //_SEH2_EXCEPT
+    //_SEH2_END;
+
+    //_SEH2_TRY
+
+  #if 0
+    IsWow64 = GetIsWow64();
+  #endif
+
+    GuiSetupInProgress = pGetGuiSetupInProgress();
+
+    if (!IsInteractiveWindowStation())
+    {
+        GlobalSetupFlagsOverride |= 4;
+        GlobalSetupFlags |= 4; // PSPGF_NONINTERACTIVE
+    }
+
+  #if 0
+    if (IsNoDriverPrompts())
+    {
+        GlobalSetupFlagsOverride |= 0x20;
+        GlobalSetupFlags |= 0x20; // PSPGF_UNATTENDED_SETUP
+    }
+  #endif
+
+  #if 0
+    GlobalSetupFlags |= GetEmbeddedFlags();
+    Seed = GetSeed();
+    pSetupInitNetConnectionList(1);
+    pSetupInitPlatformPathOverrideSupport(1);
+    OsLoaderRelativePath = pSetupGetOsLoaderPath();
+    OsSystemPartitionRoot = pSetupGetSystemPartitionRoot();
+  #endif
+
+  #if 0
+    ProcessFileName = pSetupGetProcessPath();
+    if (!ProcessFileName)
+    {
+        goto Finish;
+    }
+  #endif
+
+    PathSize = GetSystemWindowsDirectoryW(Buffer, 260);
+    if (!PathSize)
+    {
+        goto Finish;
+    }
+
+    if (PathSize > 260)
+    {
+        goto Finish;
+    }
+
+    EndPath = &Buffer[PathSize];
+
+    OsDirectory = pSetupDuplicateString(Buffer);//WindowsDirectory = TrackedDuplicateString()
+    if (!OsDirectory)
+    {
+        goto Finish;
+    }
+
+    ERR("CommonProcessAttach: OsDirectory '%S'\n", OsDirectory);
+
+    *EndPath = 0;
+
+    if (!pSetupConcatenatePaths(Buffer, L"INF", 260, 0))
+    {
+        goto Finish;
+    }
+
+    InfDirectory = pSetupDuplicateString(Buffer);//TrackedDuplicateString
+    if (!InfDirectory)
+    {
+        goto Finish;
+    }
+
+    ERR("CommonProcessAttach: InfDirectory '%S'\n", InfDirectory);
+
+    *EndPath = 0;
+
+  #if 0
+    if (!pSetupConcatenatePaths(Buffer, L"SYSTEM", 260, 0))
+    {
+        goto Finish;
+    }
+
+    System16Directory = pSetupDuplicateString(Buffer);//TrackedDuplicateString
+    if (!System16Directory)
+    {
+        goto Finish;
+    }
+
+    *EndPath = 0;
+  #endif
+
+  #if 0
+    if (!pSetupConcatenatePaths(Buffer, L"LastGood", 260, 0))
+    {
+        goto Finish;
+    }
+
+    LastGoodDirectory = pSetupDuplicateString(Buffer);//TrackedDuplicateString
+    if (!LastGoodDirectory)
+    {
+        goto Finish;
+    }
+  #endif
+
+    PathSize = GetSystemDirectoryW(Buffer, 260);
+    if (!PathSize)
+    {
+        goto Finish;
+    }
+
+    if (PathSize > 260)
+    {
+        goto Finish;
+    }
+
+    EndPath = &Buffer[PathSize];
+
+    SystemDirectory = pSetupDuplicateString(Buffer);//TrackedDuplicateString
+    if (!SystemDirectory)
+    {
+        goto Finish;
+    }
+
+    ERR("CommonProcessAttach: SystemDirectory '%S'\n", SystemDirectory);
+
+    *EndPath = 0;
+
+  #if 0
+    if (!pSetupConcatenatePaths(Buffer, L"ReinstallBackups", 260, 0))
+    {
+        goto Finish;
+    }
+
+    WindowsBackupDirectory = pSetupDuplicateString(Buffer);//TrackedDuplicateString
+    if (!WindowsBackupDirectory)
+    {
+        goto Finish;
+    }
+
+    *EndPath = 0;
+  #endif
+
+  #if 0
+    if (!pSetupConcatenatePaths(Buffer, L"CONFIG", 260, 0))
+    {
+        goto Finish;
+    }
+
+    ConfigDirectory = pSetupDuplicateString(Buffer);//TrackedDuplicateString
+    if (!ConfigDirectory)
+    {
+        goto Finish;
+    }
+
+    *EndPath = 0;
+  #endif
+
+    if (!pSetupConcatenatePaths(Buffer, L"DRIVERS", 260, 0))
+    {
+        goto Finish;
+    }
+
+    DriversDirectory = pSetupDuplicateString(Buffer);//TrackedDuplicateString
+    if (!DriversDirectory)
+    {
+        goto Finish;
+    }
+
+    ERR("CommonProcessAttach: DriversDirectory '%S'\n", DriversDirectory);
+
+    SystemSourcePath = GetSystemSourcePath();
+    if (!SystemSourcePath)
+    {
+        goto Finish;
+    }
+
+  #if 0
+    ServicePackSourcePath = GetServicePackSourcePath();
+    ServicePackCachePath = GetServicePackCachePath();
+    DriverCacheSourcePath = GetDriverCacheSourcePath();
+  #endif
+
+    InfSearchPaths = AllocAndReturnDriverSearchList(INFINFO_INF_PATH_LIST_SEARCH);
+    if (!InfSearchPaths)
+    {
+        goto Finish;
+    }
+
+    ERR("CommonProcessAttach: InfSearchPaths '%S'\n", InfSearchPaths);
+
+  #if 0
+    if (!InitMiniIconList())
+    {
+        goto Finish;
+    }
+  #endif
+
+    if (!InitDrvSearchInProgressList())
+    {
+        ERR("%s: FIXME\n", __FUNCTION__);
+        ASSERT(0);
+        //DestroyMiniIconList();
+        goto Finish;
+    }
+
+  #if 0
+    if (!InitDrvSignPolicyList())
+    {
+        DestroyMiniIconList();
+        DestroyDrvSearchInProgressList();
+        goto Finish;
+    }
+  #endif
+
+    ZeroMemory(&OsVersionInfo, sizeof(OsVersionInfo));
+    OsVersionInfo.dwOSVersionInfoSize = sizeof(OsVersionInfo);
+
+    if (!GetVersionExW((LPOSVERSIONINFOW)&OsVersionInfo))
+    {
+        OsVersionInfo.dwOSVersionInfoSize = sizeof(OSVERSIONINFOW);
+
+        if (!GetVersionExW((LPOSVERSIONINFOW)&OsVersionInfo))
+        {
+            ERR("%s: FIXME\n", __FUNCTION__);
+            ASSERT(0);
+            //DestroyMiniIconList();
+            //DestroyDrvSearchInProgressList();
+            //DestroyDrvSignPolicyList();
+            goto Finish;
+        }
+    }
+
+    if (OsVersionInfo.dwPlatformId == 2)
+    {
+        lstrcatW(pszExcludeFromSelectList[1], L".NT");
+        lstrcatW(pszExcludeFromSelectList[2], L".NTx86");
+        ExcludeFromSelectListUb = 3;
+        ERR("CommonProcessAttach: ExcludeFromSelectListUb %X\n", ExcludeFromSelectListUb);
+    }
+    else
+    {
+        lstrcatW(pszExcludeFromSelectList[1], L".Win");
+        ExcludeFromSelectListUb = 2;
+        ERR("CommonProcessAttach: ExcludeFromSelectListUb %X\n", ExcludeFromSelectListUb);
+    }
+
+    for (ix = 0; ix < ExcludeFromSelectListUb; ix++)
+        CharLowerW(pszExcludeFromSelectList[ix]);
+
+    Result = TRUE;
+
+Finish:
+    //_SEH2_EXCEPT
+    //_SEH2_END;
+
+    if (Result)
+    {
+        ERR("CommonProcessAttach: ret TRUE\n");
+        return TRUE;
+    }
+
+Exit:
+
+  #if 0
+    if (InfSearchPaths)
+    {
+        pSetupFree((PVOID)InfSearchPaths);
+        InfSearchPaths = 0;
+    }
+
+    if (DriverCacheSourcePath)
+    {
+        pSetupFree((PVOID)DriverCacheSourcePath);
+        DriverCacheSourcePath = 0;
+    }
+
+    if (ServicePackCachePath)
+    {
+        pSetupFree((PVOID)ServicePackCachePath);
+        ServicePackCachePath = 0;
+    }
+
+    if (ServicePackSourcePath)
+    {
+        pSetupFree(ServicePackSourcePath);
+        ServicePackSourcePath = 0;
+    }
+
+    if (SystemSourcePath)
+    {
+        pSetupFree(SystemSourcePath);
+        SystemSourcePath = 0;
+    }
+  #endif
+
+    if (SystemDirectory)
+    {
+        MyFree((PVOID)SystemDirectory);//pSetupFree
+        SystemDirectory = NULL;
+
+      #if 0
+        if (WindowsBackupDirectory)
+        {
+            pSetupFree((PVOID)WindowsBackupDirectory);
+            WindowsBackupDirectory = 0;
+        }
+
+        if (ConfigDirectory)
+        {
+            pSetupFree(ConfigDirectory);
+            ConfigDirectory = 0;
+        }
+      #endif
+
+        if (DriversDirectory)
+        {
+            MyFree((PVOID)DriversDirectory);//pSetupFree
+            DriversDirectory = NULL;
+        }
+    }
+
+    if (OsDirectory)
+    {
+        MyFree((PVOID)OsDirectory);//pSetupFree
+        OsDirectory = NULL;
+
+        if (InfDirectory)
+        {
+            MyFree((PVOID)InfDirectory);//pSetupFree
+            InfDirectory = NULL;
+        }
+
+      #if 0
+        if (System16Directory)
+        {
+            pSetupFree((PVOID)System16Directory);
+            System16Directory = 0;
+        }
+
+        if (LastGoodDirectory)
+            pSetupFree((PVOID)LastGoodDirectory);
+
+        LastGoodDirectory = 0;
+      #endif
+    }
+
+  #if 0
+    if (ProcessFileName)
+    {
+        pSetupFree((PVOID)ProcessFileName);
+        ProcessFileName = 0;
+    }
+
+    if (OsLoaderRelativePath)
+    {
+        pSetupFree((PVOID)OsLoaderRelativePath);
+        OsLoaderRelativePath = 0;
+    }
+
+    if (OsSystemPartitionRoot)
+    {
+        pSetupFree((PVOID)OsSystemPartitionRoot);
+        OsSystemPartitionRoot = 0;
+    }
+  #endif
+
+    //ERR("%s: FIXME\n", __FUNCTION__);
+    //ASSERT(0);
+    //pSetupInitNetConnectionList(0);
+    //pSetupInitPlatformPathOverrideSupport(0);
+
+    ERR("CommonProcessAttach: ret %X\n", Result);
+    return Result;
 }
 
 #endif
