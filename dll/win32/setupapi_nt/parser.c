@@ -2421,6 +2421,50 @@ PINF_FILE WINAPI AllocateLoadedInfDescriptor(DWORD SectionCount, DWORD LineCount
     return Inf;
 }
 
+VOID FreeInfOrPnfStructures(PINF_FILE Inf)
+{
+    if (Inf->File != INVALID_HANDLE_VALUE)
+    {
+        pSetupUnmapAndCloseFile(Inf->File, Inf->MapFile, Inf->FileViewBase);
+        _pSpUtilsStringTableDestroy(Inf->StringTable);
+        goto Finish;
+    }
+
+    MyFree(Inf->ValueBlock);//pSetupFree
+    MyFree(Inf->LineBlock);
+    MyFree(Inf->SectionBlock);
+
+    _pSpUtilsStringTableDestroy(Inf->StringTable);
+
+    if (Inf->VersionBlock.DataBlock)
+        MyFree(Inf->VersionBlock.DataBlock);//pSetupFreeWithTag('dbvL')
+
+    if (Inf->SubstListHead)
+    {
+        MyFree(Inf->SubstListHead);
+        Inf->SubstListHead = NULL;
+    }
+
+    if (Inf->OsLoaderPath)
+        MyFree(Inf->OsLoaderPath);
+
+    if (Inf->SourcePath)
+        MyFree(Inf->SourcePath);
+
+    if (Inf->OriginalInfName)
+        MyFree(Inf->OriginalInfName);
+
+Finish:
+
+    if (Inf->UserDirIdList.Head)
+        MyFree(Inf->UserDirIdList.Head);
+
+    //DeleteLogContext(Inf->LogContext);
+    Inf->LogContext = NULL;
+
+    Inf->Tag = 0;
+}
+
 #endif
 
 /***********************************************************************
