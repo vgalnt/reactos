@@ -1254,7 +1254,8 @@ DWORD WINAPI GetSetFileTimestamp(LPCWSTR lpFileName,
 LPWSTR WINAPI
 pSetupGetFileTitle(LPCWSTR lpFileName)
 #if !NT_API
-{    LPWSTR ptr;
+{
+    LPWSTR ptr;
     LPWSTR ret;
     WCHAR c;
 
@@ -1278,9 +1279,26 @@ pSetupGetFileTitle(LPCWSTR lpFileName)
 }
 #else
 {
-    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
-    ASSERT(0);
-    return 0;
+    LPCWSTR FileTitle;
+    WCHAR  Char;
+
+    TRACE("%s\n", debugstr_w(lpFileName));
+
+    FileTitle = lpFileName;
+
+    while (TRUE)
+    {
+        Char = *lpFileName;
+        if (!Char)
+            break;
+
+        lpFileName = CharNext(lpFileName);
+
+        if (Char == (WCHAR)'\\' || Char == (WCHAR)'/' || Char == (WCHAR)':')
+            FileTitle = lpFileName;
+    }
+
+    return (LPWSTR)FileTitle;
 }
 #endif
 
