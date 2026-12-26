@@ -881,6 +881,14 @@ pSetupStringTableStringFromIdEx(HSTRING_TABLE hStringTable,
 #if !NT_API
 #else
 
+VOID WINAPI _pSpUtilsStringTableDestroy(PSTRING_TABLE StringTable)
+{
+    if (StringTable->MaxDataBlockSize)
+        MyFree(StringTable->DataBlock);
+
+    MyFree(StringTable);
+}
+
 PSTRING_TABLE WINAPI _pSpUtilsStringTableInitializeFromMemoryMappedFile(PVOID DataBlock, DWORD BlockSize, LCID Locale, DWORD ExtraDataCount)
 {
     PSTRING_TABLE StringTable;

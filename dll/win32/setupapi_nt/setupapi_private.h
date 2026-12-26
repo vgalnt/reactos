@@ -538,6 +538,7 @@ PCWSTR AllocAndReturnDriverSearchList(DWORD SearchControl);
 #if !NT_API
 #else
 
+VOID WINAPI _pSpUtilsStringTableDestroy(PSTRING_TABLE StringTable);
 PSTRING_TABLE WINAPI _pSpUtilsStringTableInitializeFromMemoryMappedFile(PVOID DataBlock, DWORD BlockSize, LCID Locale, DWORD ExtraDataCount);
 
 #endif
