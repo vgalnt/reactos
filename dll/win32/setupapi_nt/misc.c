@@ -1292,14 +1292,13 @@ pSetupConcatenatePaths(LPWSTR lpPath,
                        LPCWSTR lpAppend,
                        DWORD dwBufferSize,
                        LPDWORD lpRequiredSize)
-#if !NT_API
-{    DWORD dwPathSize;
+{
+    DWORD dwPathSize;
     DWORD dwAppendSize;
     DWORD dwTotalSize;
     BOOL bBackslash = FALSE;
 
-    TRACE("%s %s %lu %p\n", debugstr_w(lpPath), debugstr_w(lpAppend),
-          dwBufferSize, lpRequiredSize);
+    ERR("pSetupConcatenatePaths: '%s', '%s', %X\n", debugstr_w(lpPath), debugstr_w(lpAppend), dwBufferSize);
 
     dwPathSize = lstrlenW(lpPath);
 
@@ -1325,30 +1324,23 @@ pSetupConcatenatePaths(LPWSTR lpPath,
     {
         if (dwPathSize < dwBufferSize)
         {
-            lpPath[dwPathSize - 1] = (WCHAR)'\\';
+            lpPath[dwPathSize] = (WCHAR)'\\';
             dwPathSize++;
         }
     }
 
-    if (dwPathSize + dwAppendSize < dwBufferSize)
+    if (dwPathSize < dwBufferSize)
     {
         lstrcpynW(&lpPath[dwPathSize],
                   lpAppend,
-                  dwAppendSize);
+                  (dwBufferSize - dwPathSize));
     }
 
-    if (dwBufferSize >= dwTotalSize)
+    if (dwBufferSize)
         lpPath[dwTotalSize - 1] = 0;
 
     return (dwBufferSize >= dwTotalSize);
 }
-#else
-{
-    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
-    ASSERT(0);
-    return 0;
-}
-#endif
 
 /**************************************************************************
  * pSetupCenterWindowRelativeToParent [SETUPAPI.@]
