@@ -2483,6 +2483,75 @@ VOID SkipWhitespace(PWCHAR* OutCurrentLine, PWCHAR End)
     }
 }
 
+BOOL MergeDuplicateSection(PINF_PARSE_DATA InfParse)
+{
+    PINF_SECTION InfSection;
+    PINF_SECTION LastInfSection;
+    PINF_LINE LineBuffer;
+    PINF_LINE EndLines1;
+    PINF_FILE InfFile;
+    DWORD SizeBuffer;
+    DWORD Count1;
+    DWORD Count2;
+    DWORD Size;
+
+    InfFile = InfParse->Inf;
+
+    if (InfFile->SectionCount < 2)
+        return TRUE;
+
+    InfSection = InfFile->SectionBlock;
+    LastInfSection = &InfSection[InfFile->SectionCount - 1];
+
+    while (InfSection < LastInfSection)
+    {
+        if (InfSection->Id == LastInfSection->Id)
+            break;
+
+        InfSection++;
+    }
+
+    if (InfSection == LastInfSection)
+        return TRUE;
+
+    Count1 = InfSection->LinesInSection;
+    Count2 = LastInfSection->LinesInSection;
+
+    EndLines1 = &InfFile->LineBlock[InfSection->OffsetToLineBlock + Count1];
+
+    SizeBuffer = (Count2 * sizeof(INF_LINE));
+    LineBuffer = MyMalloc(SizeBuffer);//MyDebugMalloc
+    if (!LineBuffer)
+    {
+        ERR("MergeDuplicateSection: MyMalloc() failed\n");
+        return FALSE;
+    }
+
+    CopyMemory(LineBuffer, &InfFile->LineBlock[LastInfSection->OffsetToLineBlock], SizeBuffer);
+
+    Size = (InfParse->LineBlockCount - (InfSection->OffsetToLineBlock + Count1) - Count2) * sizeof(INF_LINE);
+    MoveMemory((EndLines1 + Count2), EndLines1, Size);
+
+    CopyMemory(&InfFile->LineBlock[Count1] + InfSection->OffsetToLineBlock, LineBuffer, SizeBuffer);
+
+    MyFree(LineBuffer);//pSetupFree
+
+    Count1 += Count2;
+
+    while (TRUE)
+    {
+        InfSection++;
+        if (InfSection >= LastInfSection)
+            break;
+
+        InfSection->OffsetToLineBlock += Count2;
+    }
+
+    InfFile->SectionCount--;
+
+    return TRUE;
+}
+
 #endif
 
 /***********************************************************************

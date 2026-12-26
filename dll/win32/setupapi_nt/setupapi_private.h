@@ -490,6 +490,23 @@ typedef struct _PREPROCESS_INF_DATA
     DWORD StringsSectionEndLine;
 } PREPROCESS_INF_DATA, *PPREPROCESS_INF_DATA;
 
+typedef struct _INF_PARSE_DATA
+{
+    PWCHAR SectionEnd;
+    UINT ErrorLineNumber;
+    DWORD LineBlockCount;
+    DWORD ValueBlockCount;
+    DWORD SectionCount;
+    DWORD LineCount;
+    DWORD ValueCount;
+    BOOL IsSection;
+    PINF_FILE Inf;
+    BOOL IsVolatileDirIds;
+    PWCHAR InfPath;
+    PWCHAR OsLoaderPath;
+    WCHAR Buffer[0x1001];
+} INF_PARSE_DATA, *PINF_PARSE_DATA;
+
 #endif
 
 /* FUNCTIONS *****************************************************************/
