@@ -366,6 +366,34 @@ typedef struct _STRING_TABLE
     LCID Locale;
 } STRING_TABLE, *PSTRING_TABLE;
 
+typedef struct _PNF_HEADER
+{
+    WORD Ver;
+    WORD InfStyle;
+    DWORD Flags;
+    DWORD OffsetToSubstList;
+    WORD SubstValueCount;
+    WORD DatumCount;
+    DWORD InfVersionDataSize;
+    DWORD OffsetToVersionDataBlock;
+    FILETIME FileTime;
+    DWORD OffsetToStringTableDataBlock;
+    DWORD StringTableBlockSize;
+    DWORD SectionCount;
+    DWORD OffsetToSectionBlock;
+    DWORD InfSectionBlockSize;
+    DWORD OffsetToLineBlock;
+    DWORD InfLineBlockSize;
+    DWORD OffsetToValueBlock;
+    DWORD InfValueBlockSize;
+    DWORD OffsetToOsPath;
+    DWORD OsLoaderPathLen;
+    WORD HashArraySize;
+    WORD Locale;
+    DWORD SourcePathLen;
+    DWORD OriginalInfNameLen;
+} PNF_HEADER, *PPNF_HEADER;
+
 #endif
 
 /* FUNCTIONS *****************************************************************/

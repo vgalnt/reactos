@@ -1459,6 +1459,14 @@ VOID WINAPI InfSourcePathFromFileName(LPCWSTR FileName, PWSTR* OutInfSourcePath,
     *OutInfSourcePath = pSetupDuplicateString(Buffer);//TrackedDuplicateString
 }
 
+PSTRING_TABLE WINAPI InitializeStringTableFromPNF(PPNF_HEADER PnfHeader, DWORD Locale)
+{
+    return _pSpUtilsStringTableInitializeFromMemoryMappedFile(Add2Ptr(PnfHeader, PnfHeader->OffsetToStringTableDataBlock),
+                                                              PnfHeader->StringTableBlockSize,
+                                                              Locale,
+                                                              0);
+}
+
 #endif
 
 /***********************************************************************
