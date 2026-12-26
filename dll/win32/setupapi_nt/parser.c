@@ -2023,6 +2023,319 @@ Finish:
     return Result;
 }
 
+DWORD WINAPI PreprocessInf(PWCHAR FileImage, DWORD* OutCharCount, BOOL IsFindClassGuidName, PWCHAR ClassGuidName, DWORD Locale,
+                           PVOID LogContext, PCWSTR Filename, BOOL* OutIsWindows95Inf, PPREPROCESS_INF_DATA PreprocessData)
+{
+    PWCHAR NullGuid = L"{00000000-0000-0000-0000-000000000000}";
+    PWCHAR FileImageEnd;
+    PWCHAR Strings[5];
+    PWCHAR StringsEnd[5];
+    PWCHAR VersionEnd;
+    PWCHAR EndPtr;
+    PWCHAR pChar;
+    DWORD LocaleFromStrings;
+    DWORD StringsLine[5];
+    DWORD StringsEndLine[5];
+    DWORD StartLocale;
+    //DWORD locale = 0;
+    DWORD StrCounter = 1;
+    DWORD Err = ERROR_SUCCESS;
+    DWORD Idx = 0;
+    DWORD ix;
+    BOOL IsWindows95Inf = FALSE;
+    BOOL IsVersion = FALSE;
+    BOOL IsLocale = FALSE;
+    WCHAR Char;
+
+    pChar = FileImage;
+    VersionEnd = FileImageEnd = &FileImage[*OutCharCount];
+
+    ERR("PreprocessInf: %X-%X (%X), CharCount %X (%d)\n", FileImage, FileImageEnd, ((DWORD_PTR)FileImageEnd - (DWORD_PTR)FileImage), *OutCharCount, *OutCharCount);
+
+    ZeroMemory(Strings, sizeof(Strings));
+    ZeroMemory(StringsEnd, sizeof(StringsEnd));
+
+    StartLocale = (Locale & 0x3FF);
+
+    //_SEH2_TRY
+
+    while (TRUE)
+    {
+        if (pChar >= FileImageEnd || *pChar == 0x1A)
+            break;
+
+        Char = *pChar;
+        do
+        {
+            if (Char == '\n')
+                StrCounter++;
+            else if (!IsWhitespace(pChar))
+                break;
+
+            pChar++;
+
+            if (pChar >= FileImageEnd)
+                goto Finish;
+
+            Char = *pChar;
+        }
+        while (Char != 0x1A);
+
+        if (pChar >= FileImageEnd || Char == 0x1A)
+            break;
+
+        if (Char == '[')
+        {
+            if (Idx)
+            {
+                StringsEnd[Idx] = pChar;
+                StringsEndLine[Idx] = StrCounter;
+                Idx = 0;
+            }
+
+            pChar++;
+            IsVersion = FALSE;
+
+            if (pChar < (FileImageEnd - 7) && pChar[7] == ']')
+            {
+                if (!_wcsnicmp(pChar, L"Version", 7))
+                {
+                    IsVersion = 1;
+                    pChar += 8;
+                    VersionEnd = (FileImageEnd - 9);
+                }
+                else if (!Strings[4] && !_wcsnicmp(pChar, L"Strings", 7))
+                {
+                    Idx = 4;
+                    Strings[Idx] = (pChar - 1);
+                    StringsLine[Idx] = StrCounter;
+                    pChar += 8;
+                }
+            }
+            else if (Locale)
+            {
+                if (!Strings[1] &&
+                    pChar < (FileImageEnd - 12) &&
+                    pChar[12] == ']' &&
+                    pChar[7] == '.' &&
+                    !_wcsnicmp(pChar, L"Strings", 7))
+                {
+                    LocaleFromStrings = wcstoul((pChar + 8), &EndPtr, 16);
+
+                    if (EndPtr == (pChar + 12))
+                    {
+                        IsLocale = TRUE;
+                        //locale = Locale;
+
+                        if (LocaleFromStrings == Locale)
+                        {
+                            Idx = 1;
+                        }
+                        else
+                        {
+                            //locale = StartLocale;
+
+                            if (LocaleFromStrings == StartLocale)
+                            {
+                                if (!Strings[2])
+                                    Idx = 2;
+                            }
+                            else if ((LocaleFromStrings & 0x3FF) == StartLocale && !Strings[3])
+                            {
+                                Idx = 3;
+
+                                //if (!Strings[2])
+                                //    locale = LocaleFromStrings;
+                            }
+                        }
+
+                        if (Idx)
+                        {
+                            Strings[Idx] = (pChar - 1);
+                            StringsLine[Idx] = StrCounter;
+                        }
+
+                        pChar += 13;
+                        break;
+                    }
+                }
+            }
+        }
+        else if (IsVersion && pChar < VersionEnd)
+        {
+            if (!IsWindows95Inf && !_wcsnicmp(pChar, L"Signature", 9))
+            {
+                pChar += 9;
+
+                while (pChar <= FileImageEnd - 9)
+                {
+                    Char = *pChar;
+                    if (Char == 0x1A || Char == '\n')
+                        break;
+
+                    pChar++;
+
+                    if (Char == '$')
+                    {
+                        if (!_wcsnicmp(pChar, L"Chicago$", 8))
+                        {
+                            pChar += 8;
+                            IsWindows95Inf = TRUE;
+                        }
+                        else if ((pChar + 11) <= FileImageEnd)
+                        {
+                            if (!_wcsnicmp(pChar, L"Windows NT$", 11) ||
+                                !_wcsnicmp(pChar, L"Windows 95$", 11))
+                            {
+                                pChar += 11;
+                                IsWindows95Inf = TRUE;
+                            }
+                        }
+
+                        break;
+                    }
+                }
+            }
+            else
+            {
+                if (IsFindClassGuidName && !_wcsnicmp(pChar, L"ClassGUID", 9))
+                {
+                    pChar += 9;
+
+                    if (!ClassGuidName)
+                        ClassGuidName = NullGuid;
+
+                    while (pChar <= (FileImageEnd - 38))
+                    {
+                        Char = *pChar;
+                        if (Char == 0x1A || Char == '\n')
+                            break;
+
+                        pChar++;
+
+                        if (Char == '{')
+                        {
+                            if (pChar[36] != '}' || _wcsnicmp(pChar, ClassGuidName + 1, '$'))
+                            {
+                                if (ClassGuidName == NullGuid)
+                                    IsFindClassGuidName = FALSE;
+                            }
+                            else if (ClassGuidName != NullGuid)
+                            {
+                                IsFindClassGuidName = FALSE;
+                            }
+
+                            pChar += 37;
+                            break;
+                        }
+                    }
+
+                    if (IsFindClassGuidName)
+                    {
+                        ERR("PreprocessInf: ERROR_CLASS_MISMATCH\n");
+                        Err = ERROR_CLASS_MISMATCH;
+                        break;
+                    }
+                }
+            }
+        }
+
+        while (TRUE)
+        {
+            if (pChar >= FileImageEnd || *pChar == 0x1A || *pChar == '\n')
+                break;
+
+            pChar++;
+        }
+    }
+
+Finish:
+    //_SEH2_EXCEPT
+    //_SEH2_END;
+
+    if (Err != ERROR_SUCCESS)
+    {
+        ERR("PreprocessInf: Err %X\n", Err);
+        return Err;
+    }
+
+    ASSERT(pChar <= FileImageEnd);
+
+    if (pChar < FileImageEnd)
+        *OutCharCount = (pChar - FileImage);
+
+    if (PreprocessData)
+    {
+        if (Idx)
+        {
+            StringsEnd[Idx] = pChar;
+            StringsEndLine[Idx] = StrCounter;
+        }
+
+        ix = 1;
+        do
+        {
+            if (Strings[ix])
+                break;
+
+            ix++;
+        }
+        while (ix < 5);
+
+        if (LogContext && IsWindows95Inf)
+        {
+            if (ix >= 5)
+            {
+                // pSetupWriteLogEntry(LogContext, 64, 0xEFCC, 0, Locale, StartLocale, locale, Filename);
+                ERR("PreprocessInf: No [STRINGS.%04X], [STRINGS.%04X] or [STRINGS] section in '%S'.\n", Locale, StartLocale, Filename);
+            }
+
+            if (IsLocale && ix > 2)
+            {
+                if (ix > 3)
+                {
+                    //pSetupWriteLogEntry(LogContext, 32, 0xEFCD, 0, Locale, StartLocale, locale, Filename);
+                    ERR("PreprocessInf: No [STRINGS.%04X] or [STRINGS.%04X] section in '%S', using [STRINGS] instead.\n", Locale, StartLocale, Filename);
+                }
+                else
+                {
+                    ERR("PreprocessInf: FIXME 'locale'\n");
+                    //pSetupWriteLogEntry(LogContext, 32, 0xEFCE, 0, Locale, StartLocale, locale, Filename);
+                    //ERR("PreprocessInf: No [STRINGS.%04X] or [STRINGS.%04X] section in '%S', using [STRINGS.%04X] instead.\n", Locale, StartLocale, locale, Filename);
+                }
+            }
+        }
+
+        if (IsWindows95Inf && ix < 5)
+        {
+            PreprocessData->StringsSection = Strings[ix];
+            PreprocessData->StringsSectionEnd = StringsEnd[ix];
+            PreprocessData->StringsSectionLine = StringsLine[ix];
+            PreprocessData->StringsSectionEndLine = StringsEndLine[ix];
+
+            ERR("PreprocessInf: %X-%X, %d-%d\n", Strings[ix], StringsEnd[ix], StringsLine[ix], StringsEndLine[ix]);
+        }
+        else
+        {
+            ZeroMemory(PreprocessData, sizeof(*PreprocessData));
+        }
+    }
+
+  #if 0
+    ix = 1;
+    do
+    {
+        ERR("PreprocessInf: [%d] %X-%X, %d-%d\n", ix, Strings[ix], StringsEnd[ix], StringsLine[ix], StringsEndLine[ix]);
+        ix++;
+    }
+    while (ix < 5);
+  #endif
+
+    *OutIsWindows95Inf = IsWindows95Inf;
+
+    return Err;
+}
+
 #endif
 
 /***********************************************************************

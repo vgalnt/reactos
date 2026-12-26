@@ -482,6 +482,14 @@ typedef struct _READ_TEXT_FILE_CONTEXT
     PVOID FileViewBase;
 } READ_TEXT_FILE_CONTEXT, *PREAD_TEXT_FILE_CONTEXT;
 
+typedef struct _PREPROCESS_INF_DATA
+{
+    PWCHAR StringsSection;
+    PWCHAR StringsSectionEnd;
+    DWORD StringsSectionLine;
+    DWORD StringsSectionEndLine;
+} PREPROCESS_INF_DATA, *PPREPROCESS_INF_DATA;
+
 #endif
 
 /* FUNCTIONS *****************************************************************/
