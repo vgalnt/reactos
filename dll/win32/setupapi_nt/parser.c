@@ -2336,6 +2336,91 @@ Finish:
     return Err;
 }
 
+PINF_FILE WINAPI AllocateLoadedInfDescriptor(DWORD SectionCount, DWORD LineCount, DWORD ValueCount, PVOID LogContext)
+{
+    PINF_FILE Inf;
+
+    ERR("AllocateLoadedInfDescriptor: %d, %d, %d\n", SectionCount, LineCount, ValueCount);
+
+    Inf = MyMalloc(sizeof(*Inf));//MyDebugMalloc 'fniL'
+    if (!Inf)
+    {
+        ERR("AllocateLoadedInfDescriptor: Inf is NULL\n");
+        return NULL;
+    }
+    ZeroMemory(Inf, sizeof(*Inf));
+
+    Inf->SectionBlock = MyMalloc(sizeof(INF_SECTION) * SectionCount);//MyDebugMalloc
+    if (!Inf->SectionBlock)
+    {
+        ERR("AllocateLoadedInfDescriptor: SectionBlock is NULL\n");
+        MyFree(Inf);//pSetupFreeWithTag, 'fniL'
+        return NULL;
+    }
+
+    Inf->LineBlock = MyMalloc(sizeof(INF_LINE) * LineCount);//MyDebugMalloc
+    if (!Inf->LineBlock)
+    {
+        ERR("AllocateLoadedInfDescriptor: LineBlock is NULL\n");
+        MyFree(Inf->SectionBlock);//pSetupFree
+        MyFree(Inf);//pSetupFreeWithTag, 'fniL'
+        return NULL;
+    }
+
+    Inf->ValueBlock = MyMalloc(4 * ValueCount);//MyDebugMalloc
+    if (!Inf->ValueBlock)
+    {
+        ERR("AllocateLoadedInfDescriptor: ValueBlock is NULL\n");
+        MyFree(Inf->LineBlock);
+        MyFree(Inf->SectionBlock);
+        MyFree(Inf);//pSetupFreeWithTag, 'fniL'
+        return NULL;
+    }
+
+    Inf->StringTable = _pSpUtilsStringTableInitialize(0);
+    if (!Inf->StringTable)
+    {
+        ERR("AllocateLoadedInfDescriptor: StringTable is NULL\n");
+        MyFree(Inf->ValueBlock);
+        MyFree(Inf->LineBlock);
+        MyFree(Inf->SectionBlock);
+        MyFree(Inf);//pSetupFreeWithTag, 'fniL'
+    }
+
+    //Inf->LogContext = NULL;
+
+#if 0
+    if (InheritLogContext(LogContext, &Inf->LogContext))
+    {
+        ERR("AllocateLoadedInfDescriptor: Error!\n");
+        _pSpUtilsStringTableDestroy(Inf->StringTable);
+        MyFree(Inf->ValueBlock);
+        MyFree(Inf->LineBlock);
+        MyFree(Inf->SectionBlock);
+        MyFree(Inf);//pSetupFreeWithTag, 'fniL'
+        return NULL;
+    }
+#endif
+
+    if (!InitPrivateResource(&Inf->PrivateResource))
+    {
+        ERR("AllocateLoadedInfDescriptor: InitPrivateResource() failed!\n");
+        //DeleteLogContext(Inf->LogContext);
+        _pSpUtilsStringTableDestroy(Inf->StringTable);
+        MyFree(Inf->ValueBlock);
+        MyFree(Inf->LineBlock);
+        MyFree(Inf->SectionBlock);
+        MyFree(Inf);//pSetupFreeWithTag, 'fniL'
+        return NULL;
+    }
+
+    Inf->MapFile = INVALID_HANDLE_VALUE;
+    Inf->File = INVALID_HANDLE_VALUE;
+    Inf->Tag = '$fnI';
+
+    return Inf;
+}
+
 #endif
 
 /***********************************************************************
