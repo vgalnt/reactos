@@ -778,8 +778,6 @@ DWORD WINAPI MultiSzFromSearchControl(DWORD SearchControl, PWCHAR SearchPath, DW
         return ERROR_INVALID_PARAMETER;
     }
 
-    ERR("MultiSzFromSearchControl: [%X] '%S' (%d)\n", SearchControl, SearchPath, ListLength);
-
     Err = ERROR_SUCCESS;
     IsNoDevicePath = FALSE;
 
@@ -808,6 +806,7 @@ DWORD WINAPI MultiSzFromSearchControl(DWORD SearchControl, PWCHAR SearchPath, DW
                     }
                     else
                     {
+                        ERR("MultiSzFromSearchControl: Err %X\n", Err);
                         IsNoDevicePath = TRUE;
                     }
 
@@ -824,6 +823,7 @@ DWORD WINAPI MultiSzFromSearchControl(DWORD SearchControl, PWCHAR SearchPath, DW
 
                 if (RegType != REG_SZ && RegType != REG_EXPAND_SZ)
                 {
+                    ERR("MultiSzFromSearchControl: RegType %X\n", RegType);
                     IsNoDevicePath = TRUE;
                     goto Finish;
                 }
@@ -910,6 +910,7 @@ Finish: ;
 
     if (Err != ERROR_SUCCESS)
     {
+        ERR("MultiSzFromSearchControl: Err %X\n", Err);
         goto Exit;
     }
 
@@ -965,7 +966,55 @@ Exit:
         ERR("MultiSzFromSearchControl: Err %X\n", Err);
     }
 
+    ERR("MultiSzFromSearchControl: [%X] '%S' (%d) Err %X\n", SearchControl, SearchPath, ListLength, Err);
+
     return Err;
+}
+
+PCWSTR AllocAndReturnDriverSearchList(DWORD SearchControl)
+{
+    PCWSTR NewSearchList;
+    PCWSTR SearchList;
+    DWORD ListLength = 260;
+    DWORD AllocSize;
+    DWORD Err;
+
+    ERR("AllocAndReturnDriverSearchList: %X\n", SearchControl);
+
+    while (TRUE)
+    {
+        AllocSize = ((ListLength + 2) * sizeof(WCHAR));
+
+        SearchList = MyMalloc(AllocSize);//MyDebugMalloc
+        if (!SearchList)
+        {
+            ERR("AllocAndReturnDriverSearchList: MyMalloc() failed (%X)\n", AllocSize);
+            return NULL;
+        }
+
+        Err = MultiSzFromSearchControl(SearchControl, (PWCHAR)SearchList, ListLength, &ListLength);
+        if (Err == ERROR_SUCCESS)
+        {
+            break;
+        }
+
+        MyFree((PVOID)SearchList);//pSetupFree
+
+        if (Err != ERROR_INSUFFICIENT_BUFFER)
+        {
+            ERR("AllocAndReturnDriverSearchList: Err %X\n", Err);
+            return NULL;
+        }
+    }
+
+    NewSearchList = MyRealloc((PVOID)SearchList, ((ListLength + 2) * sizeof(WCHAR)));//pSetupRealloc
+    if (!NewSearchList)
+    {
+        ERR("AllocAndReturnDriverSearchList: MyMalloc() failed (%X)\n", AllocSize);
+        return SearchList;
+    }
+
+    return NewSearchList;
 }
 
 PWCHAR GetSystemSourcePath(VOID)
