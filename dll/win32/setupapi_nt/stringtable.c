@@ -881,6 +881,50 @@ pSetupStringTableStringFromIdEx(HSTRING_TABLE hStringTable,
 #if !NT_API
 #else
 
+PSTRING_TABLE WINAPI _pSpUtilsStringTableInitialize(DWORD ExtraDataSize)
+{
+    PSTRING_TABLE StringTable;
+    USHORT Locale;
+    DWORD ix;
+
+    ERR("_pSpUtilsStringTableInitialize: ExtraDataSize %X\n", ExtraDataSize);
+
+    StringTable = MyMalloc(sizeof(STRING_TABLE));
+    if (!StringTable)
+    {
+        ERR("_pSpUtilsStringTableInitialize: MyMalloc is failed (%X)\n", sizeof(STRING_TABLE));
+        return NULL;
+    }
+    ZeroMemory(StringTable, sizeof(STRING_TABLE));
+
+    StringTable->ExtraDataSize = ExtraDataSize;
+
+    Locale = GetThreadLocale();
+
+    if ((Locale & 0x3FF) == 0x01F)
+        StringTable->Locale = 0x409;
+    else
+        StringTable->Locale = Locale;
+
+    StringTable->DataBlock = MyMalloc(0x1800); // 6144
+    if (!StringTable->DataBlock)
+    {
+        MyFree(StringTable);
+        return NULL;
+    }
+
+    StringTable->MaxDataBlockSize = 0x1800;
+
+    for (ix = 0; ix < 509; ix++) // 0x1FD
+    {
+        *((PDWORD)StringTable->DataBlock + ix) = 0xFFFFFFFF;
+    }
+
+    StringTable->CurrentDataSize = (509 * sizeof(DWORD)); // 0x7F4 (2036)
+
+    return StringTable;
+}
+
 VOID WINAPI _pSpUtilsStringTableDestroy(PSTRING_TABLE StringTable)
 {
     if (StringTable->MaxDataBlockSize)
