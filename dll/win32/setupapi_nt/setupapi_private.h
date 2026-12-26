@@ -335,6 +335,10 @@ UINT CALLBACK QUEUE_callback_WtoA( void *context, UINT notification, UINT_PTR, U
 
 #else
 
+#ifndef Add2Ptr
+  #define Add2Ptr(P,I) ((PVOID)((PUCHAR)(P) + (I)))
+#endif
+
 /* See the description of the pSetupSetGlobalFlags() function
    https://msdn.microsoft.com/en-us/library/bb432397(v=vs.85).aspx for more information.
 */
@@ -365,6 +369,81 @@ typedef struct _STRING_TABLE
     DWORD ExtraDataSize;
     LCID Locale;
 } STRING_TABLE, *PSTRING_TABLE;
+
+typedef struct _VERSION_NODE
+{
+    FILETIME FileTime;
+    DWORD FilenameSize;
+    PWCHAR DataBlock;
+    DWORD DataSize;
+    WORD DatumCount;
+    WCHAR Filename[260];
+} VERSION_NODE, *PVERSION_NODE;
+
+typedef struct _INF_LINE
+{
+    WORD NumberOfValues;
+    WORD Flags;
+    DWORD OffsetToValueBlock;
+} INF_LINE, *PINF_LINE;
+
+typedef struct _INF_SECTION
+{
+    LONG Id;
+    DWORD LinesInSection;
+    DWORD OffsetToLineBlock;
+} INF_SECTION, *PINF_SECTION;
+
+typedef struct _STRINGSUBST_NODE
+{
+    DWORD OffsetToValue;
+    LONG Id;
+    BOOL IsNotIgnoreCase;
+} STRINGSUBST_NODE, *PSTRINGSUBST_NODE;
+
+typedef struct _USER_DIRID
+{
+    DWORD DirId;
+    WCHAR DirectoryId[260];
+} USER_DIRID, *PUSER_DIRID;
+
+typedef struct _USER_DIRID_LIST
+{
+    PUSER_DIRID Head;
+    DWORD Count;
+} USER_DIRID_LIST, *PUSER_DIRID_LIST;
+
+typedef struct _INF_FILE
+{
+    DWORD Tag;
+    HANDLE File;
+    HANDLE MapFile;
+    PVOID FileViewBase;
+    PSTRING_TABLE StringTable;
+    DWORD SectionCount;
+    PINF_SECTION SectionBlock;
+    PINF_LINE LineBlock;
+    PDWORD ValueBlock; // 64 bit?
+    VERSION_NODE VersionBlock;
+    BOOL HasStrings;
+    PWSTR OsLoaderPath;
+    DWORD MediaType;
+    PWCHAR SourcePath;
+    PWCHAR OriginalInfName;
+    PSTRINGSUBST_NODE SubstListHead;
+    WORD SubstValueCount;
+    WORD InfStyle;
+    DWORD SectionBlockSize;
+    DWORD LineBlockSize;
+    DWORD ValueBlockSize;
+    DWORD Locale;
+    USER_DIRID_LIST UserDirIdList;
+    PRIVATE_RESOURCE PrivateResource;
+    PVOID LogContext;
+    DWORD Flags;
+    struct _INF_FILE* Prev;
+    struct _INF_FILE* Next;
+} INF_FILE, *PINF_FILE;
 
 typedef struct _PNF_HEADER
 {
@@ -529,6 +608,8 @@ BOOL WINAPI pSetupFileExists(LPCWSTR FileName, WIN32_FIND_DATAW* OutFindData);
 #if !NT_API
 #else
 
+BOOL InitPrivateResource(PPRIVATE_RESOURCE OutRes);
+BOOL DestroyPrivateResource(PPRIVATE_RESOURCE PrivateResource);
 PCWSTR AllocAndReturnDriverSearchList(DWORD SearchControl);
 
 #endif

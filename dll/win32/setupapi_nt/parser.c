@@ -39,6 +39,7 @@ static const WCHAR InfFileSpecification[] = {'*','.','i','n','f',0};
 
 #else
 
+extern OSVERSIONINFOEXW OsVersionInfo; // OSVERSIONINFOEX OSVersionInfo
 extern LPCWSTR SystemDirectory;
 extern LPCWSTR InfSearchPaths;
 extern LPCWSTR InfDirectory;
@@ -1465,6 +1466,561 @@ PSTRING_TABLE WINAPI InitializeStringTableFromPNF(PPNF_HEADER PnfHeader, DWORD L
                                                               PnfHeader->StringTableBlockSize,
                                                               Locale,
                                                               0);
+}
+
+BOOL WINAPI pSetupApplyExtension(PWCHAR ShortFileName, PWCHAR Extension, PWCHAR* OutFileName)
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    return 0;
+}
+
+BOOL WINAPI LoadPrecompiledInf(PCWSTR FileName, PFILETIME FileTime, PWCHAR OsLoaderPath, DWORD Locale, DWORD Flags, PVOID LogContext,
+                               PINF_FILE* OutInfFile, PWCHAR* InfSourcePathToMigrate, DWORD* InfSourcePathToMigrateMediaType, PWCHAR* InfOriginalNameToMigrate)
+{
+    PSP_ALTPLATFORM_INFO_V2 AltPlatformInfo;
+    PPNF_HEADER PnfHeader;
+    PPNF_HEADER FileBase;
+    PINF_FILE InfFile;
+    PWCHAR EndFileTitle;
+    PCWSTR FileTitle;
+    PWCHAR ShortFileName;
+    PWCHAR pChar;
+    PWCHAR CatFileName;
+    WCHAR Buffer[260];
+    HANDLE MapFile;
+    HANDLE File;
+    PCHAR OriginalInfName;
+    PCHAR SourcePath;
+    PCHAR EndFile;
+    LONG CompareResult;
+    DWORD Offset;
+    DWORD FilenameSize;
+    DWORD FileSize;
+    DWORD Len;
+    DWORD Err;
+    BOOL IsSyncAccess;
+    BOOL MinorVer1FieldsAvailable;
+    BOOL Result = FALSE;
+
+    ERR("LoadPrecompiledInf: '%S', '%S', %X, %X\n", FileName, OsLoaderPath, Locale, Flags);
+
+    ASSERT((InfSourcePathToMigrate && InfSourcePathToMigrateMediaType && InfOriginalNameToMigrate) ||
+          !(InfSourcePathToMigrate || InfSourcePathToMigrateMediaType || InfOriginalNameToMigrate));
+
+    if (InfSourcePathToMigrate)
+    {
+        *InfSourcePathToMigrateMediaType = 0;
+        *InfSourcePathToMigrate = NULL;
+        *InfOriginalNameToMigrate = NULL;
+    }
+
+    lstrcpynW(Buffer, FileName, 260);
+
+    FileTitle = pSetupGetFileTitle(Buffer);
+    EndFileTitle = wcsrchr(FileTitle, '.');
+
+    if (!EndFileTitle)
+        EndFileTitle = &Buffer[lstrlenW(Buffer)];
+
+    lstrcpynW(EndFileTitle, L".PNF", 260 - (EndFileTitle - Buffer));
+
+    Err = pSetupOpenAndMapFileForRead(Buffer, &FileSize, &File, &MapFile, (LPVOID *)&FileBase);
+    if (Err != ERROR_SUCCESS)
+    {
+        ERR("LoadPrecompiledInf: Err %X\n", Err);
+        SetLastError(Err);
+        return FALSE;
+    }
+
+    InfFile = NULL;
+    IsSyncAccess = FALSE;
+    MinorVer1FieldsAvailable = TRUE;
+    PnfHeader = FileBase;
+    EndFile = Add2Ptr(FileBase, FileSize);
+
+    //_SEH2_TRY
+
+    if ((BYTE)HIBYTE(FileBase->Ver) != 1)
+    {
+        ERR("LoadPrecompiledInf: Error. (%X)\n", (BYTE)HIBYTE(FileBase->Ver));
+
+        //if (LogContext)
+        //    pSetupWriteLogEntry(LogContext, 32, 0xEFC2, 0, FileTitle, 1, (BYTE)HIBYTE(FileBase->Ver));
+
+        goto Finish;
+    }
+
+    if (LOBYTE(FileBase->Ver) != 1)
+    {
+        ERR("LoadPrecompiledInf: MinorVer %X\n", LOBYTE(FileBase->Ver));
+
+        //if (LogContext)
+        //    pSetupWriteLogEntry(LogContext, 32, 0xEFC3, 0, FileTitle, 1, LOBYTE(FileBase->Ver));
+
+        if (LOBYTE(PnfHeader->Ver) < 1)
+            MinorVer1FieldsAvailable = 0;
+    }
+
+    CompareResult = CompareFileTime(FileTime, &PnfHeader->FileTime);
+    if (CompareResult != 0 && !(Flags & 0x40))
+    {
+        ERR("LoadPrecompiledInf: Error. (%X)\n", CompareResult);
+        //pSetupWriteLogEntry(LogContext, 0x20, 0xEFC4, 0, FileTitle);
+        goto Finish;
+    }
+
+    if (!(PnfHeader->Flags & 1))
+    {
+        //pSetupWriteLogEntry(LogContext, 32, 0xEFC5, 0, FileTitle);
+
+        if (!MinorVer1FieldsAvailable)
+        {
+            ERR("LoadPrecompiledInf: MinorVer1FieldsAvailable is 0\n");
+            goto Finish;
+        }
+
+        if (!InfSourcePathToMigrate)
+        {
+            ERR("LoadPrecompiledInf: InfSourcePathToMigrate is NULL\n");
+            goto Finish;
+        }
+
+        if (PnfHeader->OriginalInfNameLen)
+        {
+            OriginalInfName = Add2Ptr(FileBase, PnfHeader->OriginalInfNameLen);
+
+            if ((DWORD_PTR)EndFile < ((DWORD_PTR)(OriginalInfName + (strlen(OriginalInfName + 1)))))
+            {
+                ERR("LoadPrecompiledInf: Error. (%X %X %X)\n", EndFile, OriginalInfName, (strlen(OriginalInfName + 1)));
+                goto Finish;
+            }
+
+            *InfOriginalNameToMigrate = pSetupMultiByteToUnicode(OriginalInfName, 0);
+            if (!*InfOriginalNameToMigrate)
+            {
+                ERR("LoadPrecompiledInf: *InfOriginalNameToMigrate is NULL\n");
+                goto Finish;
+            }
+        }
+
+        if (PnfHeader->SourcePathLen)
+        {
+            SourcePath = Add2Ptr(FileBase, PnfHeader->SourcePathLen);
+            if ((DWORD_PTR)EndFile < ((DWORD_PTR)(SourcePath + (strlen(SourcePath + 1)))))
+            {
+                ERR("LoadPrecompiledInf: Error. (%X %X %X)\n", EndFile, SourcePath, (strlen(SourcePath + 1)));
+                goto Finish;
+            }
+
+            *InfSourcePathToMigrate = pSetupMultiByteToUnicode(SourcePath, 0);
+            if (*InfSourcePathToMigrate)
+                *InfSourcePathToMigrateMediaType = ((PnfHeader->Flags & 4) ? 2: 1);
+        }
+        else
+        {
+            if (PnfHeader->Flags & 4)
+                *InfSourcePathToMigrateMediaType = 2;
+        }
+
+        goto Finish;
+    }
+
+    if (PnfHeader->SubstValueCount)
+    {
+        Offset = (PnfHeader->OffsetToSubstList + (PnfHeader->SubstValueCount * sizeof(STRINGSUBST_NODE)));
+    }
+    else if (MinorVer1FieldsAvailable)
+    {
+        if (PnfHeader->OriginalInfNameLen)
+        {
+            Len = (wcslen((PWCHAR)((DWORD_PTR)FileBase + PnfHeader->OriginalInfNameLen)) + 1);
+            Offset = (PnfHeader->OriginalInfNameLen + (Len * sizeof(WCHAR)));
+        }
+        else if (PnfHeader->SourcePathLen)
+        {
+            Len = (wcslen((PWCHAR)((DWORD_PTR)FileBase + PnfHeader->SourcePathLen)) + 1);
+            Offset = (PnfHeader->SourcePathLen + (Len * sizeof(WCHAR)));
+        }
+        else
+        {
+            Offset = (PnfHeader->OffsetToValueBlock + PnfHeader->InfValueBlockSize);
+        }
+    }
+    else
+    {
+        Offset = (PnfHeader->OffsetToValueBlock + PnfHeader->InfValueBlockSize);
+    }
+
+    if ((DWORD_PTR)EndFile < ((DWORD_PTR)FileBase + Offset))
+    {
+        ERR("LoadPrecompiledInf: Error. (%X %X %X)\n", EndFile, FileBase, Offset);
+        //pSetupWriteLogEntry(LogContext, 0x10, 0xEFC1, 0, FileTitle);
+        goto Finish;
+    }
+
+    if (CompareResult != 0)
+    {
+        ERR("LoadPrecompiledInf: Error. (%X)\n", CompareResult);
+        ASSERT(Flags & 0x40);//LDINF_FLAG_ALWAYS_GET_SRCPATH
+        //pSetupWriteLogEntry(LogContext, 48, 0xEFC6, 0, FileTitle);
+        goto Verify;
+    }
+
+    if (!(Flags & 8) && PnfHeader->Locale != Locale)
+    {
+        ERR("LoadPrecompiledInf: Error. (%X %X)\n", PnfHeader->Locale, Locale);
+        //pSetupWriteLogEntry(LogContext, 32, 61383, 0, FileTitle, Locale, (DWORD_PTR)PnfHeader->Locale);
+        goto Verify;
+    }
+
+    if (lstrcmpiW((PWCHAR)((DWORD_PTR)FileBase + PnfHeader->OffsetToOsPath), OsDirectory))//WindowsDirectory
+    {
+        ERR("LoadPrecompiledInf: Error\n");
+        //pSetupWriteLogEntry(LogContext, 32, 61384, 0, FileTitle, WindowsDirectory, (DWORD_PTR)FileBase + PnfHeader->OffsetToOsPath);
+        goto Verify;
+    }
+
+    if (PnfHeader->OsLoaderPathLen && !(Flags & 4))
+    {
+        if (!OsLoaderPath)
+        {
+            ERR("LoadPrecompiledInf: FIXME\n");
+            ASSERT(0);
+          #if 0
+            if (pSetupGetOsLoaderDriveAndPath(0, Buffer, 260, 0))
+            {
+                //pSetupWriteLogEntry(LogContext, 32, 61385, 0, FileTitle, L"?", (DWORD_PTR)FileBase + PnfHeader->OsLoaderPathLen);
+                goto Verify;
+            }
+          #endif
+
+            OsLoaderPath = Buffer;
+        }
+
+        if (lstrcmpiW((PWCHAR)((DWORD_PTR)FileBase + PnfHeader->OsLoaderPathLen), OsLoaderPath))
+        {
+            ERR("LoadPrecompiledInf: Error\n");
+            //pSetupWriteLogEntry(LogContext, 32, 61385, 0, FileTitle, OsLoaderPath, (DWORD_PTR)FileBase + PnfHeader->OsLoaderPathLen);
+            goto Verify;
+        }
+    }
+
+    if (!(PnfHeader->Flags & 0x100))
+    {
+        ERR("LoadPrecompiledInf: '%S' migrate: Signature needs to be checked for ranking\n", FileTitle);
+        //pSetupWriteLogEntry(LogContext, 48, 0xEFCA, 0, FileTitle);
+        goto Verify;
+    }
+
+    if (OsVersionInfo.dwPlatformId != VER_PLATFORM_WIN32_NT) // OSVersionInfo
+    {
+        if (PnfHeader->Flags & 0x80)
+        {
+            ERR("LoadPrecompiledInf: '%S' migrate: Product suite changed.\n", FileTitle);
+           //pSetupWriteLogEntry(LogContext, 48, 0xEFDB, 0, FileTitle);
+            goto Verify;
+        }
+    }
+    else
+    {
+        // (OsVersionInfo.dwPlatformId == VER_PLATFORM_WIN32_NT)
+
+        if (!(PnfHeader->Flags & 0x80) || HIWORD(PnfHeader->Flags) != OsVersionInfo.wSuiteMask)
+        {
+            ERR("LoadPrecompiledInf: '%S' migrate: Product suite changed.\n", FileTitle);
+            //pSetupWriteLogEntry(LogContext, 48, 0xEFDB, 0, FileTitle);
+            goto Verify;
+        }
+    }
+
+    if (PnfHeader->HashArraySize != 509)
+    {
+        ERR("LoadPrecompiledInf: '%S' migrate: String hash bucket count changed from 509 to %d\n", FileTitle, PnfHeader->HashArraySize);
+        //pSetupWriteLogEntry(LogContext, 32, 0xEFCB, 0, FileTitle, 509, (DWORD_PTR)PnfHeader->HashArraySize);
+        goto Verify;
+    }
+
+    InfFile = MyMalloc(sizeof(*InfFile));//MyDebugMalloc('fniL')
+    if (!InfFile)
+    {
+        ERR("LoadPrecompiledInf: MyMalloc() is failed\n");
+        goto Verify;
+    }
+    ZeroMemory(InfFile, sizeof(*InfFile));
+
+    InfFile->StringTable = InitializeStringTableFromPNF(PnfHeader, Locale);
+    if (!InfFile->StringTable)
+    {
+        ERR("LoadPrecompiledInf: StringTable is NULL\n");
+        goto Verify;
+    }
+
+  #if 0
+    InfFile->LogContext = 0;
+    if (InheritLogContext(LogContext, &InfFile->LogContext))
+    {
+        goto Verify;
+    }
+  #endif
+
+    if (!InitPrivateResource(&InfFile->PrivateResource))
+    {
+        ERR("LoadPrecompiledInf: InitPrivateResource() is failed\n");
+        goto Verify;
+    }
+
+    IsSyncAccess = TRUE;
+
+    InfFile->Tag = '$fnI';
+    InfFile->File = File;
+    InfFile->MapFile = MapFile;
+    InfFile->FileViewBase = FileBase;
+
+    InfFile->SectionCount = PnfHeader->SectionCount;
+
+    InfFile->SectionBlockSize = PnfHeader->InfSectionBlockSize;
+    InfFile->SectionBlock = Add2Ptr(FileBase, PnfHeader->OffsetToSectionBlock);
+
+    InfFile->LineBlockSize = PnfHeader->InfLineBlockSize;
+    InfFile->LineBlock = Add2Ptr(FileBase, PnfHeader->OffsetToLineBlock);
+
+    InfFile->ValueBlockSize = PnfHeader->InfValueBlockSize;
+    InfFile->ValueBlock = Add2Ptr(FileBase, PnfHeader->OffsetToValueBlock);
+
+    InfFile->InfStyle = PnfHeader->InfStyle;
+    InfFile->HasStrings = (PnfHeader->Flags & 2);
+
+    if (PnfHeader->Flags & 8)
+        InfFile->Flags |= 1;
+
+    if (PnfHeader->Flags & 0x20)
+        InfFile->Flags |= 2;
+
+    if (PnfHeader->Flags & 0x40)
+        InfFile->Flags |= 4;
+
+    InfFile->Locale = PnfHeader->Locale;
+
+    InfFile->VersionBlock.FileTime = *FileTime;
+    InfFile->VersionBlock.DatumCount = PnfHeader->DatumCount;
+    InfFile->VersionBlock.DataSize = PnfHeader->InfVersionDataSize;
+    InfFile->VersionBlock.DataBlock = Add2Ptr(FileBase, PnfHeader->OffsetToVersionDataBlock);
+
+    FilenameSize = ((lstrlenW(FileName) + 1) * sizeof(WCHAR));
+    InfFile->VersionBlock.FilenameSize = FilenameSize;
+
+    CopyMemory(InfFile->VersionBlock.Filename, FileName, FilenameSize);
+
+    if (PnfHeader->OsLoaderPathLen)
+        InfFile->OsLoaderPath = Add2Ptr(FileBase, PnfHeader->OsLoaderPathLen);
+
+    ASSERT(MinorVer1FieldsAvailable);
+
+    InfFile->MediaType = 1;
+
+    if (PnfHeader->SourcePathLen)
+        InfFile->SourcePath = Add2Ptr(FileBase, PnfHeader->SourcePathLen);
+
+    if (PnfHeader->Flags & 4)
+        InfFile->MediaType = 2;
+
+    if (PnfHeader->OriginalInfNameLen)
+        InfFile->OriginalInfName = Add2Ptr(FileBase, PnfHeader->OriginalInfNameLen);
+
+    if (PnfHeader->SubstValueCount)
+    {
+        InfFile->SubstValueCount = PnfHeader->SubstValueCount;
+        InfFile->SubstListHead = Add2Ptr(FileBase, PnfHeader->OffsetToSubstList);
+    }
+
+    Result = TRUE;
+
+Verify:
+
+    if (Result)
+        goto Finish;
+
+    if (!InfSourcePathToMigrate)
+    {
+        ERR("LoadPrecompiledInf: InfSourcePathToMigrate is NULL\n");
+        goto Finish;
+    }
+
+    if (!MinorVer1FieldsAvailable)
+    {
+        ERR("LoadPrecompiledInf: MinorVer1FieldsAvailable is 0\n");
+        goto Finish;
+    }
+
+    ASSERT(OsVersionInfo.dwPlatformId == VER_PLATFORM_WIN32_NT); // 2
+
+    if ((Flags & 0x40) &&
+        !(PnfHeader->Flags & 0x80) &&
+        !PnfHeader->OriginalInfNameLen &&
+        !PnfHeader->SourcePathLen &&
+        !pSetupInfIsFromOemLocation(FileName, 1))
+    {
+        CatFileName = 0;
+        AltPlatformInfo = 0;
+
+        pChar = ShortFileName = (PWCHAR)pSetupGetFileTitle(FileName);
+
+        if (_wcsnicmp(pChar, L"OEM", 3))
+        {
+            goto Finish;
+        }
+
+        pChar += 3;
+
+        if (*pChar == '.')
+        {
+            goto Finish;
+        }
+
+        while (*pChar >= '0' && *pChar <= '9')
+            pChar++;
+
+        if ((pChar - ShortFileName) > 7)
+        {
+            goto Finish;
+        }
+
+        if (_wcsicmp(pChar, L".INF"))
+        {
+            goto Finish;
+        }
+
+        //pSetupWriteLogEntry(LogContext, 48, 0xEFDC, 0, FileTitle);
+        ERR("LoadPrecompiledInf: '%S' has no source information, checking to see if it has a catalog.\n", FileTitle);
+
+        if (!pSetupApplyExtension(ShortFileName, L".CAT", &CatFileName))
+            CatFileName = 0;
+
+        AltPlatformInfo = MyMalloc(sizeof(*AltPlatformInfo));//MyDebugMalloc()
+        if (!AltPlatformInfo)
+        {
+            ERR("LoadPrecompiledInf: MyMalloc() is failed\n");
+            goto Finish;
+        }
+        ZeroMemory(AltPlatformInfo, sizeof(*AltPlatformInfo));
+
+        AltPlatformInfo->cbSize = sizeof(*AltPlatformInfo);
+        AltPlatformInfo->Platform = 2;
+        AltPlatformInfo->Flags = 1;
+        AltPlatformInfo->MajorVersion = 5;
+        AltPlatformInfo->MinorVersion = 1;
+        AltPlatformInfo->ProcessorArchitecture = 0;
+        AltPlatformInfo->FirstValidatedMajorVersion = 0;
+        AltPlatformInfo->FirstValidatedMinorVersion = 0;
+
+        ERR("LoadPrecompiledInf: FIXME\n");
+        ASSERT(0);
+      #if 0
+        Err = _VerifyFile(LogContext,
+                          0,
+                          0,
+                          CatFileName,
+                          0,
+                          0,
+                          ShortFileName,
+                          FileName,
+                          0,
+                          0,
+                          0,
+                          AltPlatformInfo,
+                          0x13,
+                          0,
+                          0,
+                          0,
+                          0);
+
+        FlushWVTCache();
+      #endif
+
+        if (CatFileName)
+            MyFree(CatFileName);//pSetupFree
+
+        MyFree(AltPlatformInfo);//pSetupFree
+
+        if (Err != ERROR_SUCCESS)
+        {
+            ERR("LoadPrecompiledInf: Err %X\n", Err);
+            goto Finish;
+        }
+
+        *InfSourcePathToMigrate = pSetupDuplicateString(L"A:\\");//TrackedDuplicateString
+        if (*InfSourcePathToMigrate)
+        {
+            *InfOriginalNameToMigrate = pSetupDuplicateString(L"OEM.INF");//TrackedDuplicateString
+            if (*InfOriginalNameToMigrate)
+            {
+                *InfSourcePathToMigrateMediaType = 1;
+                //pSetupWriteLogEntry(LogContext, 32, 0xEFDD, 0, FileTitle);
+            }
+            else
+            {
+                MyFree(*InfSourcePathToMigrate);//pSetupFree
+                *InfSourcePathToMigrate = 0;
+            }
+        }
+
+        goto Finish;
+    }
+
+    if (PnfHeader->OriginalInfNameLen)
+    {
+        *InfOriginalNameToMigrate = pSetupDuplicateString((PWCHAR)((DWORD_PTR)FileBase + PnfHeader->OriginalInfNameLen));//TrackedDuplicateString
+        if (*InfOriginalNameToMigrate == 0)
+        {
+            ERR("LoadPrecompiledInf: *InfOriginalNameToMigrate is NULL\n");
+            goto Finish;
+        }
+    }
+
+    if (PnfHeader->SourcePathLen)
+    {
+        *InfSourcePathToMigrate = pSetupDuplicateString((PWCHAR)((DWORD_PTR)FileBase + PnfHeader->SourcePathLen));//TrackedDuplicateString
+        if (*InfSourcePathToMigrate)
+            *InfSourcePathToMigrateMediaType = ((PnfHeader->Flags & 4) ? 2 : 1);
+
+        goto Finish;
+    }
+
+    if (PnfHeader->Flags & 4)
+        *InfSourcePathToMigrateMediaType = 2;
+
+Finish:
+    //_SEH2_EXCEPT
+    //_SEH2_END;
+
+    if (Result)
+    {
+        *OutInfFile = InfFile;
+        return Result;
+    }
+
+    if (InfFile)
+    {
+        if (IsSyncAccess)
+        {
+            if (BeginSynchronizedAccess(&InfFile->PrivateResource))
+                DestroyPrivateResource(&InfFile->PrivateResource);
+        }
+
+        if (InfFile->StringTable)
+            _pSpUtilsStringTableDestroy(InfFile->StringTable);
+
+      #if 0
+        if (InfFile->LogContext)
+            DeleteLogContext((PVOID)InfFile->LogContext);
+      #endif
+
+        MyFree(InfFile);//pSetupFreeWithTag('fniL')
+    }
+
+    pSetupUnmapAndCloseFile(File, MapFile, FileBase);
+
+    return Result;
 }
 
 #endif
