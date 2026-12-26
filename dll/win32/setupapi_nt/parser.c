@@ -1407,6 +1407,58 @@ BOOL WINAPI pSetupInfIsFromOemLocation(LPCWSTR InfPath, BOOL IsInfDirectory)
     return TRUE;
 }
 
+VOID WINAPI InfSourcePathFromFileName(LPCWSTR FileName, PWSTR* OutInfSourcePath, BOOL* OutIsCacheEnabled)
+{
+    WCHAR Buffer[260];
+    PWCHAR pChar;
+
+    ERR("InfSourcePathFromFileName: '%S'\n", FileName);
+
+    if (OutInfSourcePath)
+        *OutInfSourcePath = NULL;
+
+    if (!pSetupInfIsFromOemLocation(FileName, FALSE))
+    {
+        *OutIsCacheEnabled = TRUE;
+        return;
+    }
+
+    *OutIsCacheEnabled = FALSE;
+
+    if (!OutInfSourcePath)
+        return;
+
+    lstrcpy(Buffer, FileName);
+    pChar = (PWCHAR)pSetupGetFileTitle(Buffer);
+
+    //ERR("InfSourcePathFromFileName: '%S', '%S' (%X)\n", Buffer, pChar, (pChar - Buffer));
+
+    if ((pChar - Buffer) == 3 && Buffer[1] == ':')
+    {
+        *pChar = 0;
+    }
+    else
+    {
+        if (pChar > Buffer)
+        {
+            if (*CharPrev(Buffer, pChar) == '\\')
+                pChar--;
+        }
+
+        *pChar = 0;
+    }
+
+    if (!lstrcmpi(Buffer, OsDirectory) || //WindowsDirectory
+        !lstrcmpi(Buffer, InfDirectory) ||
+        !lstrcmpi(Buffer, SystemDirectory)) /* ||
+        !lstrcmpi(Buffer, System16Directory))*/
+    {
+        return;
+    }
+
+    *OutInfSourcePath = pSetupDuplicateString(Buffer);//TrackedDuplicateString
+}
+
 #endif
 
 /***********************************************************************
