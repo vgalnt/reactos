@@ -1514,6 +1514,96 @@ Exit:
     return Result;
 }
 
+BOOL WINAPI ProcessAttach(HINSTANCE hinstDLL, DWORD fdwReason, LPVOID lpvReserved)
+{
+    ERR("ProcessAttach: %X, %X, %X\n", hinstDLL, fdwReason, lpvReserved);
+
+    if (DoneCleanup)
+    {
+        ASSERT(!DoneCleanup);
+        DoneInitialization &= ~DoneCleanup;
+        DoneCleanup = 0;
+    }
+
+    ASSERT(!DoneInitialization);
+
+    MyDllModuleHandle = hinstDLL; // hInstance
+
+  #if 0
+    TlsIndex = TlsAlloc();
+    if (TlsIndex == -1)
+    {
+        return FALSE;
+    }
+  #endif
+
+    DoneInitialization |= 1;
+
+  #if 0
+    if (!pSetupInitializeUtils())
+    {
+        return FALSE;
+    }
+  #endif
+
+    DoneInitialization |= 2;
+
+  #if 0
+    if (!MemoryInitializeEx(1))
+    {
+        return FALSE;
+    }
+  #endif
+
+    DoneInitialization |= 4;
+
+  #if 0
+    if (spFusionInitialize())
+        DoneInitialization |= 0x10;
+  #endif
+
+  #if 0
+    InitializeStubFnPtrs();
+  #endif
+
+    DoneInitialization |= 0x20;
+
+    if (!CommonProcessAttach(TRUE))
+    {
+        ERR("ProcessAttach: ret FALSE\n");
+        return FALSE;
+    }
+
+    DoneInitialization |= 0x40;
+
+  #if 0
+    if (!DiamondProcessAttach(1))
+    {
+        return FALSE;
+    }
+  #endif
+
+    DoneInitialization |= 0x80;
+
+  #if 0
+    if (!InitializeContextLogging(1))
+    {
+        return FALSE;
+    }
+  #endif
+
+    DoneInitialization |= 0x100;
+
+  #if 0
+    if (CfgmgrEntry(hinstDLL, fdwReason, lpvReserved))
+        DoneInitialization |= 0x200;
+  #endif
+
+    DoneInitialization |= 0x08000000;
+
+    return TRUE;
+}
+
 #endif
 
 /***********************************************************************
