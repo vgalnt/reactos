@@ -484,6 +484,15 @@ BOOL WINAPI pSetupFileExists(LPCWSTR FileName, WIN32_FIND_DATAW* OutFindData);
 
 #endif
 
+/* setupcab.c */
+
+#if !NT_API
+#else
+
+PCWSTR AllocAndReturnDriverSearchList(DWORD SearchControl);
+
+#endif
+
 #endif /* __SETUPAPI_PRIVATE_H */
 
 /* EOF */

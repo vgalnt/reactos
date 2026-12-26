@@ -26,7 +26,7 @@
 #include "setupapi_private.h"
 #include <ndk/obfuncs.h>
 
-/* TYPES *********************************************************************/
+/* GLOBALS *******************************************************************/
 
 #if !NT_API
 
@@ -36,6 +36,16 @@ static const WCHAR Class[]  = {'C','l','a','s','s',0};
 static const WCHAR ClassGUID[]  = {'C','l','a','s','s','G','U','I','D',0};
 static const WCHAR InfDirectory[] = {'i','n','f','\\',0};
 static const WCHAR InfFileSpecification[] = {'*','.','i','n','f',0};
+
+#else
+
+extern LPCWSTR InfSearchPaths;
+
+#endif
+
+/* TYPES *********************************************************************/
+
+#if !NT_API
 
 #define CONTROL_Z  '\x1a'
 #define MAX_SECTION_NAME_LEN  255
@@ -1255,6 +1265,94 @@ Exit:
 
     SetLastError(Err);
     return (Err == ERROR_SUCCESS);
+}
+
+DWORD WINAPI SearchForInfFile(PCWSTR FileName, PWIN32_FIND_DATAW FindData, DWORD SearchType, PWCHAR OutInfName, DWORD MaxPathSize, DWORD* OutPathSize)
+{
+    WCHAR NameBuffer[MAX_PATH];
+    PWSTR InfFilePath;
+    LPCWSTR SearchList;
+    LPCWSTR Current;
+    DWORD PathSize;
+    DWORD Err;
+    BOOL IsFree;
+
+    ERR("SearchForInfFile: '%S', %X, %X\n", FileName, SearchType, MaxPathSize);
+
+    if (SearchType == INFINFO_INF_PATH_LIST_SEARCH)
+    {
+        SearchList = InfSearchPaths;
+        IsFree = FALSE;
+    }
+    else
+    {
+        SearchList = AllocAndReturnDriverSearchList(SearchType);
+        if (!SearchList)
+        {
+            ERR("SearchForInfFile: ERROR_NOT_ENOUGH_MEMORY\n");
+            return ERROR_NOT_ENOUGH_MEMORY;
+        }
+
+        IsFree = TRUE;
+    }
+
+    InfFilePath = NULL;
+    Err = ERROR_SUCCESS;
+
+    for (Current = SearchList; *Current; Current += (lstrlenW(Current) + 1))
+    {
+        lstrcpyW(NameBuffer, Current);
+        pSetupConcatenatePaths(NameBuffer, FileName, 260, &PathSize);
+
+        if (pSetupFileExists(NameBuffer, FindData))
+        {
+            if (!(FindData->dwFileAttributes & 0x10))
+            {
+                InfFilePath = NameBuffer;
+                break;
+            }
+
+            continue;
+        }
+
+        Err = GetLastError();
+
+        if (Err != ERROR_NO_MORE_FILES && Err != ERROR_FILE_NOT_FOUND && Err != ERROR_PATH_NOT_FOUND)
+        {
+            ERR("SearchForInfFile: Err %X\n", Err);
+            break;
+        }
+
+        Err = ERROR_SUCCESS;
+    }
+
+    if (IsFree)
+        MyFree((PVOID)SearchList);//pSetupFree
+
+    if (Err != ERROR_SUCCESS)
+    {
+        ERR("SearchForInfFile: Err %X\n", Err);
+        return Err;
+    }
+
+    if (!InfFilePath)
+    {
+        ERR("SearchForInfFile: ERROR_FILE_NOT_FOUND\n");
+        return ERROR_FILE_NOT_FOUND;
+    }
+
+    if (OutPathSize)
+        *OutPathSize = PathSize;
+
+    if (PathSize > MaxPathSize)
+    {
+        ERR("SearchForInfFile: ERROR_INSUFFICIENT_BUFFER\n");
+        return ERROR_INSUFFICIENT_BUFFER;
+    }
+
+    CopyMemory(OutInfName, InfFilePath, (PathSize * sizeof(WCHAR)));
+
+    return ERROR_SUCCESS;
 }
 
 #endif
