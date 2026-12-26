@@ -25,7 +25,7 @@
 #include <winver.h>
 #include <lzexpand.h>
 
-/* TYPES *********************************************************************/
+/* GLOBALS *******************************************************************/
 
 #if !NT_API
 
@@ -45,7 +45,12 @@ static CRITICAL_SECTION_DEBUG critsect_debug =
 };
 static CRITICAL_SECTION setupapi_cs = { &critsect_debug, -1, 0, 0, 0, 0 };
 
+
 #else
+
+extern DWORD GlobalSetupFlagsOverride;
+extern DWORD GlobalSetupFlags;
+
 #endif
 
 /* FUNCTIONS *****************************************************************/
@@ -1039,77 +1044,64 @@ DWORD WINAPI RetreiveFileSecurity(LPCWSTR lpFileName,
 }
 #endif
 
-/*
- * See: https://msdn.microsoft.com/en-us/library/bb432397(v=vs.85).aspx
- * for more information.
- */
-DWORD GlobalSetupFlags = 0;
-
 /***********************************************************************
  *		pSetupGetGlobalFlags  (SETUPAPI.@)
  */
-DWORD WINAPI pSetupGetGlobalFlags(void)
-#if !NT_API
-{    return GlobalSetupFlags;
-}
-#else
+DWORD WINAPI pSetupGetGlobalFlags(VOID)
 {
-    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
-    ASSERT(0);
-    return 0;
+    return GlobalSetupFlags;
 }
-#endif
 
 /***********************************************************************
  *		pSetupModifyGlobalFlags  (SETUPAPI.@)
  */
-void WINAPI pSetupModifyGlobalFlags( DWORD mask, DWORD flags )
 #if !NT_API
-{    FIXME( "stub\n" );
+void WINAPI pSetupModifyGlobalFlags( DWORD mask, DWORD flags )
+{
+    FIXME( "stub\n" );
     GlobalSetupFlags = (GlobalSetupFlags & ~mask) | (flags & mask);
 }
 #else
+VOID WINAPI pSetupModifyGlobalFlags(DWORD Mask, DWORD Flags)
 {
-    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
-    ASSERT(0);
+    ERR("pSetupModifyGlobalFlags: %X, %X, (%X, %X)\n", Mask, Flags, GlobalSetupFlags, GlobalSetupFlagsOverride);
+
+    Mask &= ~GlobalSetupFlagsOverride;
+
+    if ((Mask & 0x10) && !(Flags & 0x10) && (GlobalSetupFlags & 0x10))
+    {
+        ERR("pSetupModifyGlobalFlags: FIXME\n");
+        ASSERT(0);
+        //Seed = GetSeed()
+    }
+
+    GlobalSetupFlags = ((Flags & Mask) | (GlobalSetupFlags & ~Mask));
+    ERR("pSetupModifyGlobalFlags: GlobalSetupFlags %X\n", GlobalSetupFlags);
 }
 #endif
 
 /***********************************************************************
  *		pSetupSetGlobalFlags  (SETUPAPI.@)
  */
-void WINAPI pSetupSetGlobalFlags( DWORD flags )
-#if !NT_API
-{    pSetupModifyGlobalFlags(0xFFFFFFFF, flags);
-}
-#else
+VOID WINAPI pSetupSetGlobalFlags( DWORD Flags )
 {
-    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
-    ASSERT(0);
+    pSetupModifyGlobalFlags(0xFFFFFFFF, Flags);
 }
-#endif
 
 /***********************************************************************
  *		SetupGetNonInteractiveMode  (SETUPAPI.@)
  */
 BOOL WINAPI SetupGetNonInteractiveMode(VOID)
-#if !NT_API
-{    return (GlobalSetupFlags & PSPGF_NONINTERACTIVE);
-}
-#else
 {
-    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
-    ASSERT(0);
-    return 0;
+    return (GlobalSetupFlags & PSPGF_NONINTERACTIVE);
 }
-#endif
 
 /***********************************************************************
  *		SetupSetNonInteractiveMode  (SETUPAPI.@)
  */
 BOOL WINAPI SetupSetNonInteractiveMode(BOOL NonInteractiveFlag)
-#if !NT_API
-{    BOOL OldValue;
+{
+    BOOL OldValue;
 
     OldValue = (GlobalSetupFlags & PSPGF_NONINTERACTIVE);
     pSetupModifyGlobalFlags(PSPGF_NONINTERACTIVE,
@@ -1117,13 +1109,6 @@ BOOL WINAPI SetupSetNonInteractiveMode(BOOL NonInteractiveFlag)
 
     return OldValue;
 }
-#else
-{
-    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
-    ASSERT(0);
-    return 0;
-}
-#endif
 
 /***********************************************************************
  *              AssertFail  (SETUPAPI.@)
