@@ -1225,6 +1225,38 @@ BOOL WINAPI pAToI(PWCHAR IntFieldString, INT* OutValue)
     return TRUE;
 }
 
+BOOL WINAPI pSetupFileExists(LPCWSTR FileName, WIN32_FIND_DATAW* OutFindData)
+{
+    WIN32_FIND_DATAW FindData;
+    HANDLE Handle;
+    DWORD Err;
+    UINT Mode = SetErrorMode(1);
+
+    Handle = FindFirstFileW(FileName, &FindData);
+    if (Handle == INVALID_HANDLE_VALUE)
+    {
+        Err = GetLastError();
+        ERR("pSetupFileExists: Err %X for '%S'\n", Err, FileName);
+        goto Exit;
+    }
+
+    FindClose(Handle);
+
+    if (OutFindData)
+        CopyMemory(OutFindData, &FindData, sizeof(*OutFindData));
+
+    Err = ERROR_SUCCESS;
+
+Exit:
+
+    SetErrorMode(Mode);
+
+    ERR("pSetupFileExists: ret %X for '%S'\n", (Err == ERROR_SUCCESS), FileName);
+
+    SetLastError(Err);
+    return (Err == ERROR_SUCCESS);
+}
+
 #endif
 
 /***********************************************************************
