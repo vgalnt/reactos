@@ -1604,6 +1604,97 @@ BOOL WINAPI ProcessAttach(HINSTANCE hinstDLL, DWORD fdwReason, LPVOID lpvReserve
     return TRUE;
 }
 
+VOID WINAPI ProcessDetach(HINSTANCE hinstDLL, DWORD fdwReason, LPVOID lpvReserved)
+{
+    DWORD DoneFlags;
+
+    ERR("ProcessDetach: fdwReason %X\n", fdwReason);
+
+    DoneFlags = (DoneInitialization & ~DoneCleanup);
+    if (!DoneFlags)
+    {
+        return;
+    }
+
+    if (DoneFlags & 0x8000000)
+        DoneCleanup |= 0x8000000;
+
+  #if 0
+    if ((DoneInitialization & 1) && !lpvReserved)
+        DestroySetupTlsData();
+
+    if (DoneFlags & 1)
+    {
+        TlsFree(TlsIndex);
+        TlsIndex = 0xFFFFFFFF;
+
+        DoneCleanup |= 1;
+    }
+  #endif
+
+  #if 0
+    if (DoneFlags & 0x200)
+    {
+        CfgmgrEntry(hinstDLL, fdwReason, lpvReserved);
+        DoneCleanup |= 0x200;
+    }
+  #endif
+
+  #if 0
+    if (DoneFlags & 0x80)
+    {
+        DiamondProcessAttach(0);
+        DoneCleanup |= 0x80;
+    }
+  #endif
+
+  #if 0
+    if (DoneFlags & 0x10)
+    {
+        spFusionUninitialize(lpvReserved == 0);
+        DoneCleanup |= 0x10;
+    }
+  #endif
+
+    if (DoneFlags & 0x40)
+    {
+        CommonProcessAttach(FALSE);
+        DoneCleanup |= 0x40;
+    }
+
+  #if 0
+    if (DoneFlags & 0x20)
+    {
+        CleanUpStubFns();
+        DoneCleanup |= 0x20;
+    }
+  #endif
+
+  #if 0
+    if (DoneFlags & 0x100)
+    {
+        InitializeContextLogging(0);
+        DoneCleanup |= 0x100;
+    }
+  #endif
+
+  #if 0
+    if (DoneFlags & 4)
+    {
+        MemoryInitializeEx(0);
+        DoneCleanup |= 4;
+    }
+  #endif
+
+  #if 0
+    if (DoneFlags & 2)
+    {
+        pSetupUninitializeUtils();
+        DoneCleanup |= 2;
+    }
+  #endif
+}
+
 #endif
 
 /***********************************************************************
