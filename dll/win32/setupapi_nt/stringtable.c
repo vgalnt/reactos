@@ -969,6 +969,40 @@ VOID WINAPI _pSpUtilsStringTableDestroy(PSTRING_TABLE StringTable)
     MyFree(StringTable);
 }
 
+VOID WINAPI GetHash(LPWSTR String, DWORD* OutNumChars, DWORD Flags, DWORD* OutHash)
+{
+    PWCHAR Ptr;
+    DWORD Hash = 0;
+
+    if ((Flags & 0x80000002) == 2)
+    {
+        CharLowerW(String);
+        Flags |= 0x80000000;
+    }
+
+    Ptr = String;
+
+    if (Flags & 0x80000000)
+    {
+        while (*Ptr)
+        {
+            Hash += *Ptr;
+            Ptr++;
+        }
+    }
+    else
+    {
+        while (*Ptr)
+        {
+            Hash += (WCHAR)(ULONG_PTR)CharLowerW((PWSTR)(ULONG_PTR)*Ptr);
+            Ptr++;
+        }
+    }
+
+    *OutHash = (Hash % 509);
+    *OutNumChars = (Ptr - String);
+}
+
 PSTRING_TABLE WINAPI _pSpUtilsStringTableInitializeFromMemoryMappedFile(PVOID DataBlock, DWORD BlockSize, LCID Locale, DWORD ExtraDataCount)
 {
     PSTRING_TABLE StringTable;
