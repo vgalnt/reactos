@@ -890,9 +890,8 @@ DWORD WINAPI pSetupOpenAndMapFileForRead(LPCWSTR FileName, LPDWORD OutFileSize, 
  *     Failure: FALSE
  */
 BOOL WINAPI pSetupUnmapAndCloseFile(HANDLE hFile, HANDLE hMapping, LPVOID lpBuffer)
-#if !NT_API
-{    TRACE("%p %p %p\n",
-          hFile, hMapping, lpBuffer);
+{
+    TRACE("pSetupUnmapAndCloseFile: %p %p %p\n", hFile, hMapping, lpBuffer);
 
     if (!UnmapViewOfFile(lpBuffer))
         return FALSE;
@@ -905,13 +904,6 @@ BOOL WINAPI pSetupUnmapAndCloseFile(HANDLE hFile, HANDLE hMapping, LPVOID lpBuff
 
     return TRUE;
 }
-#else
-{
-    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
-    ASSERT(0);
-    return 0;
-}
-#endif
 
 /**************************************************************************
  * StampFileSecurity [SETUPAPI.@]
@@ -2707,6 +2699,106 @@ DWORD WINAPI pSetupMapFileForRead(HANDLE File, DWORD* OutFileSize, HANDLE* OutMa
     if (Err != ERROR_SUCCESS)
     {
         ERR("pSetupMapFileForRead: Err %X\n", Err);
+    }
+
+    return Err;
+}
+
+DWORD WINAPI ReadAsciiOrUnicodeTextFile(HANDLE File, PREAD_TEXT_FILE_CONTEXT ReadContext, PVOID LogContext)
+{
+    PWCHAR WideCharBuffer;
+    PVOID FileViewBase;
+    PWCHAR FileBuffer;
+    HANDLE Mapping;
+    DWORD NumOfChars;
+    DWORD FileSize;
+    DWORD Err;
+    BOOL IsUnicode;
+
+    ERR("ReadAsciiOrUnicodeTextFile: File %X\n", File);
+
+    Err = pSetupMapFileForRead(File, &FileSize, &Mapping, &FileViewBase);
+    if (Err != ERROR_SUCCESS)
+    {
+        ERR("ReadAsciiOrUnicodeTextFile: Err %X\n", Err);
+        CloseHandle(File);
+        return Err;
+    }
+
+    //_SEH2_TRY
+
+    FileBuffer = FileViewBase;
+
+    if (FileSize >= sizeof(WCHAR) && *(PWCHAR)FileViewBase == 0xFEFF)
+    {
+        IsUnicode = 1;
+        FileBuffer++;
+        FileSize -= sizeof(WCHAR);
+    }
+    else
+    {
+        IsUnicode = IsTextUnicode(FileViewBase, FileSize, 0);
+    }
+
+    //_SEH2_EXCEPT
+    //_SEH2_END;
+
+    if (IsUnicode)
+    {
+        ReadContext->Buffer = FileBuffer;
+        ReadContext->CharCount = (FileSize / sizeof(WCHAR));
+        ReadContext->File = File;
+        ReadContext->Mapping = Mapping;
+        ReadContext->FileViewBase = FileViewBase;
+
+        goto Exit;
+    }
+
+    WideCharBuffer = MyMalloc(FileSize * sizeof(WCHAR)); // MyDebugMalloc
+
+    if (WideCharBuffer)
+    {
+        //_SEH2_TRY
+
+        NumOfChars = MultiByteToWideChar(0, 1, (LPCSTR)FileBuffer, FileSize, WideCharBuffer, FileSize);
+        if (!NumOfChars)
+        {
+            Err = GetLastError();
+            ERR("ReadAsciiOrUnicodeTextFile: Err %X\n", Err);
+        }
+
+        //_SEH2_EXCEPT
+        //_SEH2_END;
+    }
+    else
+    {
+        ERR("ReadAsciiOrUnicodeTextFile: ERROR_NOT_ENOUGH_MEMORY\n");
+        Err = ERROR_NOT_ENOUGH_MEMORY;
+    }
+
+    if (Err != ERROR_SUCCESS)
+    {
+        ERR("ReadAsciiOrUnicodeTextFile: Err %X\n", Err);
+
+        if (WideCharBuffer)
+            MyFree(WideCharBuffer);//pSetupFree
+    }
+    else
+    {
+        ReadContext->Buffer = MyRealloc(WideCharBuffer, (NumOfChars * sizeof(WCHAR)));//pSetupRealloc
+        if (!ReadContext->Buffer)
+            ReadContext->Buffer = WideCharBuffer;
+
+        ReadContext->CharCount = NumOfChars;
+        ReadContext->File = INVALID_HANDLE_VALUE;
+    }
+
+Exit:
+
+    if (Err != ERROR_SUCCESS || !IsUnicode)
+    {
+        ERR("ReadAsciiOrUnicodeTextFile: Err %X\n", Err);
+        pSetupUnmapAndCloseFile(File, Mapping, FileViewBase);
     }
 
     return Err;

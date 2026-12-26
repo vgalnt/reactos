@@ -473,6 +473,15 @@ typedef struct _PNF_HEADER
     DWORD OriginalInfNameLen;
 } PNF_HEADER, *PPNF_HEADER;
 
+typedef struct _READ_TEXT_FILE_CONTEXT
+{
+    PWCHAR Buffer;
+    DWORD CharCount;
+    HANDLE File;
+    HANDLE Mapping;
+    PVOID FileViewBase;
+} READ_TEXT_FILE_CONTEXT, *PREAD_TEXT_FILE_CONTEXT;
+
 #endif
 
 /* FUNCTIONS *****************************************************************/
@@ -587,6 +596,7 @@ BOOL EndSynchronizedAccess(PPRIVATE_RESOURCE PrivateResource);
 DWORD WINAPI QueryRegistryValue(HKEY Key, LPCWSTR ValueName, PBYTE *OutValue, DWORD *OutType, DWORD *OutSize);
 DWORD WINAPI pSetupMapFileForRead(HANDLE File, DWORD* OutFileSize, HANDLE* OutMapping, LPVOID* OutFileViewBase);
 DWORD WINAPI pSetupOpenAndMapFileForRead(LPCWSTR FileName, LPDWORD OutFileSize, LPHANDLE OutFile, LPHANDLE OutMapping, LPVOID* OutFileViewBase);
+DWORD WINAPI ReadAsciiOrUnicodeTextFile(HANDLE File, PREAD_TEXT_FILE_CONTEXT ReadContext, PVOID LogContext);
 
 #endif
 
