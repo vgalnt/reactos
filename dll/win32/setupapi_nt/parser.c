@@ -3949,6 +3949,31 @@ DWORD WINAPI ParseNewInf(PWCHAR FileImage, DWORD CharCount, PWCHAR InfPath, PWCH
     return Err;
 }
 
+PWCHAR WINAPI pSetupGetVersionDatum(PVERSION_NODE Node, PWCHAR FindName)
+{
+    PWCHAR String;
+    DWORD Length;
+    WORD ix;
+
+    String = Node->DataBlock;
+
+    for (ix = 0; ix < Node->DatumCount; ix++)
+    {
+        Length = (lstrlenW(String) + 1);
+
+        if (!lstrcmpiW(String, FindName))
+        {
+            ERR("pSetupGetVersionDatum: ret '%S' for '%S'\n", &String[Length], FindName);
+            return &String[Length];
+        }
+
+        String += (Length + lstrlenW(&String[Length]) + 1);
+    }
+
+    ERR("pSetupGetVersionDatum: ret NULL for '%S'\n", FindName);
+    return NULL;
+}
+
 #endif
 
 /***********************************************************************
