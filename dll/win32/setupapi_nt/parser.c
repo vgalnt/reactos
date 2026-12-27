@@ -4087,6 +4087,28 @@ DWORD WINAPI CreateInfVersionNode(PINF_FILE InfFile, LPCWSTR Filename, PFILETIME
     return Err;
 }
 
+BOOL AlignForNextBlock(HANDLE File, DWORD ByteCount)
+{
+    DWORD BytesWritten;
+    DWORD ix;
+    BYTE byte = 0;
+
+    ASSERT(ByteCount < INF_ALIGNMENT);
+
+    for (ix = 0; ix < ByteCount; ix++)
+    {
+        if (!WriteFile(File, &byte, sizeof(byte), &BytesWritten, NULL))
+        {
+            ERR("AlignForNextBlock: ret FALSE\n");
+            return FALSE;
+        }
+
+        ASSERT(BytesWritten == sizeof(byte));
+    }
+
+    return TRUE;
+}
+
 #endif
 
 /***********************************************************************

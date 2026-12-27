@@ -346,6 +346,9 @@ UINT CALLBACK QUEUE_callback_WtoA( void *context, UINT notification, UINT_PTR, U
 #define PSPGF_NONINTERACTIVE    0x0004
 #define PSPGF_UNATTENDED_SETUP  0x0020
 
+#define INF_ALIGNMENT    8
+#define INF_ALIGN(size)  ALIGN_UP_BY(size, INF_ALIGNMENT)
+
 typedef struct _PRIVATE_RESOURCE
 {
     HANDLE Event;
