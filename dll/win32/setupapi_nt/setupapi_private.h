@@ -628,6 +628,7 @@ DWORD WINAPI QueryRegistryValue(HKEY Key, LPCWSTR ValueName, PBYTE *OutValue, DW
 DWORD WINAPI pSetupMapFileForRead(HANDLE File, DWORD* OutFileSize, HANDLE* OutMapping, LPVOID* OutFileViewBase);
 DWORD WINAPI pSetupOpenAndMapFileForRead(LPCWSTR FileName, LPDWORD OutFileSize, LPHANDLE OutFile, LPHANDLE OutMapping, LPVOID* OutFileViewBase);
 DWORD WINAPI ReadAsciiOrUnicodeTextFile(HANDLE File, PREAD_TEXT_FILE_CONTEXT ReadContext, PVOID LogContext);
+VOID DestroyTextFileReadBuffer(PREAD_TEXT_FILE_CONTEXT ReadContext);
 
 #endif
 

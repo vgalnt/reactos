@@ -2804,6 +2804,14 @@ Exit:
     return Err;
 }
 
+VOID DestroyTextFileReadBuffer(PREAD_TEXT_FILE_CONTEXT ReadContext)
+{
+    if (ReadContext->File == INVALID_HANDLE_VALUE)
+        MyFree(ReadContext->Buffer);//pSetupFree
+    else
+        pSetupUnmapAndCloseFile(ReadContext->File, ReadContext->Mapping, ReadContext->FileViewBase);
+}
+
 #endif
 
 /* EOF */
