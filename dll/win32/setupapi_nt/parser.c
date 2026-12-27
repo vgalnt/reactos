@@ -3155,6 +3155,182 @@ PWCHAR WINAPI pSetupDirectoryIdToPathEx(PWCHAR DirectoryId, DWORD* OutDirId, PWC
     return PathEx;
 }
 
+VOID WINAPI ProcessForSubstitutions(PINF_PARSE_DATA Context, PCWSTR ParseBuffer, DWORD* OutTypeSubst)
+{
+    PWCHAR pDest;
+    PCWSTR pSrc;
+    PWCHAR SubstEnd;
+    DWORD SubstLen;
+    PWCHAR string;
+    DWORD Len;
+    DWORD ix;
+    DWORD DirId;
+    PWCHAR DestEnd;
+    WCHAR DirectoryId[511]={0};
+    WCHAR PathBuffer[260];
+    BOOL IsShellSpecialFolder;
+
+    ERR("ProcessForSubstitutions: '%S'\n", ParseBuffer);
+
+    *OutTypeSubst = 0;
+
+    pSrc = ParseBuffer;
+    pDest = Context->Buffer;
+    DestEnd = &Context->Buffer[0x1001];
+
+    while (*pSrc)
+    {
+        if (*pSrc != '%')
+        {
+            if (pDest < DestEnd)
+            {
+                *pDest = *pSrc;
+                pDest++;
+            }
+
+            pSrc++;
+            continue;
+        }
+
+        pSrc++;
+
+        if (*pSrc == '%')
+        {
+            if (pDest < DestEnd)
+            {
+                *pDest = '%';
+                pDest++;
+            }
+
+            pSrc++;
+            continue;
+        }
+
+        SubstEnd = wcschr(pSrc, '%');
+        if (!SubstEnd)
+        {
+            if (pDest < DestEnd)
+            {
+                *pDest = '%';
+                pDest++;
+            }
+
+            continue;
+        }
+
+        IsShellSpecialFolder = FALSE;
+
+        SubstLen = (SubstEnd - pSrc);
+
+        if (SubstLen > 510)
+        {
+            string = NULL;
+        }
+        else
+        {
+            lstrcpynW(DirectoryId, pSrc, (SubstLen + 1));
+
+            if (Context->IsVolatileDirIds)
+            {
+                ERR("ProcessForSubstitutions: '%S'\n", DirectoryId);
+
+                string = pSetupVolatileDirIdToPath(DirectoryId, 0, NULL, Context->Inf);
+                if (string)
+                {
+                    lstrcpynW(PathBuffer, string, 260);
+                    MyFree(string);//pSetupFree
+                    string = PathBuffer;
+
+                    if (SubstEnd[1] == '\\')
+                    {
+                        Len = lstrlenW(PathBuffer);
+                        if (Len)
+                        {
+                            if (*CharPrevW(PathBuffer, &PathBuffer[Len]) == '\\')
+                                PathBuffer[Len - 1] = 0;
+                        }
+                    }
+                }
+            }
+            else
+            {
+                if (Context->Inf->HasStrings)
+                {
+                    string = LocateStringSubstitute(Context, DirectoryId);
+                    ERR("ProcessForSubstitutions: '%S' '%S'\n", DirectoryId, string);
+                }
+                else
+                {
+                    string = NULL;
+                    ERR("ProcessForSubstitutions: '%S'\n", DirectoryId);
+                }
+
+                if (!string)
+                {
+                    string = pSetupDirectoryIdToPathEx(DirectoryId,
+                                                       &DirId,
+                                                       NULL,
+                                                       Context->InfPath,
+                                                       &Context->OsLoaderPath,
+                                                       &IsShellSpecialFolder);
+                    if (string)
+                    {
+                        lstrcpynW(PathBuffer, string, 260);
+                        MyFree(string);
+                        string = PathBuffer;
+
+                        if (SubstEnd[1] == '\\')
+                        {
+                            Len = lstrlenW(PathBuffer);
+                            if (Len)
+                            {
+                                if (*CharPrevW(PathBuffer, &PathBuffer[Len]) == '\\')
+                                    PathBuffer[Len - 1] = 0;
+                            }
+                        }
+
+                        if (DirId == 30 || DirId == 54) // DIRID_BOOT // DIRID_LOADER
+                            Context->Inf->OsLoaderPath = Context->OsLoaderPath;
+                    }
+                }
+            }
+        }
+
+        if (!string)
+        {
+            if (pDest < DestEnd)
+            {
+                *pDest = '%';
+                pDest++;
+            }
+
+            for (ix = 0; ix <= SubstLen; ix++, pSrc++)
+            {
+                if (pDest < DestEnd)
+                    *pDest++ = *pSrc;
+            }
+
+            if (SubstLen <= 510)
+                *OutTypeSubst = (IsShellSpecialFolder ? 2 : 1);
+
+            continue;
+        }
+
+        SubstLen = lstrlen(string);
+
+        for (ix = 0; ix < SubstLen; ix++)
+        {
+            if (pDest < DestEnd)
+                *pDest++ = string[ix];
+        }
+
+        pSrc = (SubstEnd + 1);
+    }
+
+    *pDest = 0;
+    ERR("ProcessForSubstitutions: exit '%S'\n", Context->Buffer);
+}
+
 #endif
 
 /***********************************************************************
