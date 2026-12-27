@@ -4019,6 +4019,44 @@ DWORD WINAPI AddDatumToVersionBlock(PVERSION_NODE Node, PWCHAR VersionName, PWCH
     return TRUE;
 }
 
+DWORD ProcessNewInfVersionBlock(PINF_FILE InfFile)
+{
+    PINF_SECTION InfSection;
+    PINF_LINE InfLine;
+    DWORD ix;
+
+    ERR("ProcessNewInfVersionBlock: %X (%X)\n", InfFile, InfFile->Flags);
+
+    InfSection = InfLocateSection(InfFile, L"Version", NULL);
+    if (!InfSection)
+    {
+        ERR("ProcessNewInfVersionBlock: ERROR_SUCCESS\n");
+        return ERROR_SUCCESS;
+    }
+
+    InfLine = &InfFile->LineBlock[InfSection->OffsetToLineBlock];
+
+    for (ix = 0; ix < InfSection->LinesInSection; ix++)
+    {
+        if (InfLine->Flags & 1)
+        {
+            ASSERT(InfLine->NumberOfValues > 2);
+
+            if (!AddDatumToVersionBlock(&InfFile->VersionBlock,
+                                        _pSpUtilsStringTableStringFromId(InfFile->StringTable, InfFile->ValueBlock[InfLine->OffsetToValueBlock + 1]),
+                                        _pSpUtilsStringTableStringFromId(InfFile->StringTable, InfFile->ValueBlock[InfLine->OffsetToValueBlock + 2])))
+            {
+                ERR("ProcessNewInfVersionBlock: ERROR_NOT_ENOUGH_MEMORY\n");
+                return ERROR_NOT_ENOUGH_MEMORY;
+            }
+        }
+
+        InfLine++;
+    }
+
+    return ERROR_SUCCESS;
+}
+
 #endif
 
 /***********************************************************************
