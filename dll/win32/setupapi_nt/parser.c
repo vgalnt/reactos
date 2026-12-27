@@ -2876,6 +2876,23 @@ PWCHAR WINAPI InfGetField(PINF_FILE InfFile, PINF_LINE InfLine, DWORD FieldNumbe
     return _pSpUtilsStringTableStringFromId(InfFile->StringTable, Id);
 }
 
+PWCHAR LocateStringSubstitute(PINF_PARSE_DATA Context, PWCHAR DirectoryId)
+{
+    PINF_LINE InfLine;
+    DWORD LineNumber = 0;
+
+    ASSERT(Context->Inf->SectionCount > 1);
+    ASSERT(Context->Inf->HasStrings);
+
+    if (!InfLocateLine(Context->Inf, Context->Inf->SectionBlock, DirectoryId, &LineNumber, &InfLine))
+    {
+        TRACE("LocateStringSubstitute: ret NULL\n");
+        return NULL;
+    }
+
+    return InfGetField(Context->Inf, InfLine, 1, NULL);
+}
+
 #endif
 
 /***********************************************************************
