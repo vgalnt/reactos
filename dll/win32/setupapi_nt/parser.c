@@ -3974,6 +3974,51 @@ PWCHAR WINAPI pSetupGetVersionDatum(PVERSION_NODE Node, PWCHAR FindName)
     return NULL;
 }
 
+DWORD WINAPI AddDatumToVersionBlock(PVERSION_NODE Node, PWCHAR VersionName, PWCHAR Version)
+{
+    PWCHAR NewDataBlock;
+    DWORD VersionLength;
+    DWORD NameLength;
+    DWORD NewSize;
+
+    ERR("AddDatumToVersionBlock: %X, '%S', '%S'\n", Node, VersionName, Version);
+
+    NameLength = (lstrlenW(VersionName) + 1);
+    VersionLength = (lstrlenW(Version) + 1);
+
+    NewSize = (Node->DataSize + ((NameLength + VersionLength) * sizeof(WCHAR)));
+
+    if (Node->DataBlock)
+    {
+        NewDataBlock = MyRealloc(Node->DataBlock, NewSize);//pSetupReallocWithTag, 'dbvL'
+        if (!NewDataBlock)
+        {
+            ERR("AddDatumToVersionBlock: MyRealloc() failed\n");
+            return FALSE;
+        }
+    }
+    else
+    {
+        NewDataBlock = MyMalloc(NewSize);//MyDebugMalloc, 'dbvL'
+        if (!NewDataBlock)
+        {
+            ERR("AddDatumToVersionBlock: MyMalloc() failed\n");
+            return FALSE;
+        }
+    }
+
+    lstrcpyW(Add2Ptr(NewDataBlock, Node->DataSize), VersionName);
+    Node->DataSize += (NameLength * sizeof(WCHAR));
+
+    lstrcpyW(Add2Ptr(NewDataBlock, Node->DataSize), Version);
+    Node->DataSize += (VersionLength * sizeof(WCHAR));
+
+    Node->DatumCount++;
+    Node->DataBlock = NewDataBlock;
+
+    return TRUE;
+}
+
 #endif
 
 /***********************************************************************
