@@ -665,6 +665,7 @@ VOID WINAPI _pSpUtilsStringTableDestroy(PSTRING_TABLE StringTable);
 LONG WINAPI _pSpUtilsStringTableLookUpString(PSTRING_TABLE StringTable, LPWSTR String, DWORD* OutNumChars, DWORD* OutHash, PSTRING_ENTRY* OutEntry, DWORD Flags, PVOID ExtraData, DWORD ExtraDataSize);
 LONG WINAPI _pSpUtilsStringTableAddString(PSTRING_TABLE StringTable, LPWSTR InString, DWORD Flags, PVOID ExtraData, DWORD ExtraDataSize);
 PWCHAR WINAPI _pSpUtilsStringTableStringFromId(PSTRING_TABLE StringTable, DWORD Id);
+VOID _pSpUtilsStringTableTrim(PSTRING_TABLE InStringTable);
 PSTRING_TABLE WINAPI _pSpUtilsStringTableInitializeFromMemoryMappedFile(PVOID DataBlock, DWORD BlockSize, LCID Locale, DWORD ExtraDataCount);
 
 #endif

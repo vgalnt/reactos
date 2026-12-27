@@ -1250,6 +1250,18 @@ PWCHAR WINAPI _pSpUtilsStringTableStringFromId(PSTRING_TABLE StringTable, DWORD 
     return StringEntry->StringBuffer;
 }
 
+VOID _pSpUtilsStringTableTrim(PSTRING_TABLE InStringTable)
+{
+    PSTRING_TABLE NewStringTable;
+
+    NewStringTable = MyRealloc(InStringTable->DataBlock, InStringTable->CurrentDataSize); // pSetupReallocWithTag //'DSHJ'
+    if (NewStringTable)
+    {
+        InStringTable->DataBlock = NewStringTable;
+        InStringTable->MaxDataBlockSize = InStringTable->CurrentDataSize;
+    }
+}
+
 PSTRING_TABLE WINAPI _pSpUtilsStringTableInitializeFromMemoryMappedFile(PVOID DataBlock, DWORD BlockSize, LCID Locale, DWORD ExtraDataCount)
 {
     PSTRING_TABLE StringTable;
