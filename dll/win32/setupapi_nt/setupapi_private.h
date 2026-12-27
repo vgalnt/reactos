@@ -360,6 +360,12 @@ typedef struct _DRV_SEARCH_DATA
     HANDLE Event;
 } DRV_SEARCH_DATA, *PDRV_SEARCH_DATA;
 
+typedef struct _STRING_ENTRY
+{
+    LONG OffsetToNext;
+    WCHAR StringBuffer[1];
+} STRING_ENTRY, *PSTRING_ENTRY;
+
 typedef struct _STRING_TABLE
 {
     PVOID DataBlock;
@@ -656,6 +662,7 @@ PCWSTR AllocAndReturnDriverSearchList(DWORD SearchControl);
 
 PSTRING_TABLE WINAPI _pSpUtilsStringTableInitialize(DWORD ExtraDataSize);
 VOID WINAPI _pSpUtilsStringTableDestroy(PSTRING_TABLE StringTable);
+LONG WINAPI _pSpUtilsStringTableLookUpString(PSTRING_TABLE StringTable, LPWSTR String, DWORD* OutNumChars, DWORD* OutHash, PSTRING_ENTRY* OutEntry, DWORD Flags, PVOID ExtraData, DWORD ExtraDataSize);
 PSTRING_TABLE WINAPI _pSpUtilsStringTableInitializeFromMemoryMappedFile(PVOID DataBlock, DWORD BlockSize, LCID Locale, DWORD ExtraDataCount);
 
 #endif

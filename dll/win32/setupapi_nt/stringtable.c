@@ -1003,6 +1003,101 @@ VOID WINAPI GetHash(LPWSTR String, DWORD* OutNumChars, DWORD Flags, DWORD* OutHa
     *OutNumChars = (Ptr - String);
 }
 
+LONG WINAPI _pSpUtilsStringTableLookUpString(PSTRING_TABLE StringTable, LPWSTR String, DWORD* OutNumChars, DWORD* OutHash, PSTRING_ENTRY* OutEntry, DWORD Flags, PVOID ExtraData, DWORD ExtraDataSize)
+{
+    PSTRING_ENTRY PrevEntry;
+    PSTRING_ENTRY RetEntry;
+    PSTRING_ENTRY Entry;
+    DWORD CmpFlags;
+    DWORD Size;
+    DWORD Hash;
+    int Result;
+    LONG Offset;
+    LONG RetOffset = -1;
+
+    ERR("_pSpUtilsStringTableLookUpString: %X, '%S', %X\n", StringTable, String, Flags);
+
+    if (Flags & 1)
+        Flags &= ~2;
+
+    GetHash(String, OutNumChars, Flags, &Hash);
+
+    Offset = *((PLONG)StringTable->DataBlock + Hash);
+    if (Offset == -1)
+    {
+        ERR("_pSpUtilsStringTableLookUpString: Offset == -1\n");
+        RetEntry = NULL;
+        goto Exit;
+    }
+
+    PrevEntry = NULL;
+    Entry = Add2Ptr(StringTable->DataBlock, Offset);
+
+    if (Flags & 1)
+        CmpFlags = 0;
+    else
+        CmpFlags = NORM_IGNORECASE;
+
+    while (TRUE)
+    {
+        Result = CompareStringW(StringTable->Locale, CmpFlags, String, -1, Entry->StringBuffer, -1);
+
+        if (Result != 0)
+        {
+            Result -= 2;
+        }
+        else
+        {
+            Result = CompareStringW(0x800, CmpFlags, String, -1, Entry->StringBuffer, -1);
+            if (Result != 0)
+            {
+                Result = ((Flags & 1) ? wcscmp(String, Entry->StringBuffer) : _wcsicmp(String, Entry->StringBuffer));
+            }
+        }
+
+        if (Result == 0)
+        {
+            RetOffset = ((ULONG_PTR)Entry - (ULONG_PTR)StringTable->DataBlock);
+            break;
+        }
+
+        if (Result < 0)
+        {
+            RetEntry = PrevEntry;
+            goto Exit;
+        }
+
+        if (Entry->OffsetToNext == -1)
+            break;
+
+        PrevEntry = Entry;
+        Entry = Add2Ptr(StringTable->DataBlock, Entry->OffsetToNext);
+    }
+
+    RetEntry = Entry;
+
+    if (RetOffset != -1 && ExtraData)
+    {
+        if (ExtraDataSize < StringTable->ExtraDataSize)
+            Size = ExtraDataSize;
+        else
+            Size = StringTable->ExtraDataSize;
+
+        CopyMemory(ExtraData, &Entry->StringBuffer[*OutNumChars + 1], Size);
+    }
+
+Exit:
+
+    if (OutHash)
+        *OutHash = Hash;
+
+    if (OutEntry)
+        *OutEntry = RetEntry;
+
+    ERR("_pSpUtilsStringTableLookUpString: ret RetOffset %X (%d)\n", RetOffset, RetOffset);
+    return RetOffset;
+}
+
 PSTRING_TABLE WINAPI _pSpUtilsStringTableInitializeFromMemoryMappedFile(PVOID DataBlock, DWORD BlockSize, LCID Locale, DWORD ExtraDataCount)
 {
     PSTRING_TABLE StringTable;
