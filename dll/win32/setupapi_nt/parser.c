@@ -3640,6 +3640,58 @@ DWORD ParseValuesLine(PINF_PARSE_DATA Context, PWCHAR* OutLocation)
     return ERROR_SUCCESS;
 }
 
+DWORD WINAPI ParseGenericLine(PINF_PARSE_DATA Context, PWCHAR* OutCurrentLine, BOOL* OutParseResult)
+{
+    WCHAR Char;
+
+    ERR("ParseGenericLine: %X, %X, '%S'\n", Context, *OutCurrentLine, *OutCurrentLine);
+
+    *OutParseResult = FALSE;
+
+    SkipWhitespace(OutCurrentLine, Context->SectionEnd);
+
+    if (*OutCurrentLine == Context->SectionEnd)
+    {
+        *OutParseResult = TRUE;
+
+        if (!MergeDuplicateSection(Context))
+        {
+            ERR("ParseGenericLine: ERROR_NOT_ENOUGH_MEMORY\n");
+            return ERROR_NOT_ENOUGH_MEMORY;
+        }
+
+        TRACE("ParseGenericLine: SectionEnd\n");
+        return ERROR_SUCCESS;
+    }
+
+    Char = **OutCurrentLine;
+
+    if (Char == '\n' || Char == ';')
+    {
+        SkipLine(Context, OutCurrentLine);
+        return ERROR_SUCCESS;
+    }
+
+    if (Char == '[')
+    {
+        if (!MergeDuplicateSection(Context))
+        {
+            ERR("ParseGenericLine: ERROR_NOT_ENOUGH_MEMORY\n");
+            return ERROR_NOT_ENOUGH_MEMORY;
+        }
+
+        return ParseSectionLine(Context, OutCurrentLine);
+    }
+
+    if (!Context->IsSection)
+    {
+        ERR("ParseGenericLine: ERROR_EXPECTED_SECTION_NAME\n");
+        return ERROR_EXPECTED_SECTION_NAME;
+    }
+
+    return ParseValuesLine(Context, OutCurrentLine);
+}
+
 #endif
 
 /***********************************************************************
