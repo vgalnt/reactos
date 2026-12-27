@@ -1243,6 +1243,13 @@ Finish:
     return RetOffset;
 }
 
+PWCHAR WINAPI _pSpUtilsStringTableStringFromId(PSTRING_TABLE StringTable, DWORD Id)
+{
+    PSTRING_ENTRY StringEntry;
+    StringEntry = Add2Ptr(StringTable->DataBlock, Id);
+    return StringEntry->StringBuffer;
+}
+
 PSTRING_TABLE WINAPI _pSpUtilsStringTableInitializeFromMemoryMappedFile(PVOID DataBlock, DWORD BlockSize, LCID Locale, DWORD ExtraDataCount)
 {
     PSTRING_TABLE StringTable;
