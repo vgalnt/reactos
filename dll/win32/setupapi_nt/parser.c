@@ -2771,6 +2771,62 @@ PWCHAR WINAPI pSetupVolatileDirIdToPath(PWCHAR DirectoryId, DWORD DirId, PWCHAR 
     return NewPath;
 }
 
+BOOL WINAPI InfLocateLine(PINF_FILE InfFile, PINF_SECTION InfSection, PCWSTR Key, DWORD* OutLineNumber, PINF_LINE* OutInfLine)
+{
+    LONG Id;
+    DWORD LineNumber;
+    PINF_LINE InfLine;
+    DWORD NumChars;
+    WCHAR Buffer[511];
+
+    ERR("InfLocateLine: Key '%S'\n", Key);
+
+    if (!Key)
+    {
+        if (*OutLineNumber >= InfSection->LinesInSection)
+        {
+            ERR("InfLocateLine: ret FALSE ('%S', %X, %X)\n", Key, *OutLineNumber, InfSection->LinesInSection);
+            return FALSE;
+        }
+
+        *OutInfLine = &InfFile->LineBlock[*OutLineNumber + InfSection->OffsetToLineBlock];
+
+        return TRUE;
+    }
+
+    lstrcpynW(Buffer, Key, 511);
+
+    Id = _pSpUtilsStringTableLookUpString(InfFile->StringTable, Buffer, &NumChars, NULL, NULL, 2, NULL, 0);
+    if (Id == -1)
+    {
+        ERR("InfLocateLine: ret FALSE ('%S')\n", Key);
+        return FALSE;
+    }
+
+    LineNumber = *OutLineNumber;
+
+    InfLine = &InfFile->LineBlock[InfSection->OffsetToLineBlock + LineNumber];
+
+    while (LineNumber < InfSection->LinesInSection)
+    {
+        if (InfLine->Flags & 2)
+        {
+            if (InfFile->ValueBlock[InfLine->OffsetToValueBlock] == Id)
+            {
+                *OutInfLine = InfLine;
+                *OutLineNumber = LineNumber;
+                return TRUE;
+            }
+        }
+
+        LineNumber++;
+        InfLine++;
+    }
+
+    ERR("InfLocateLine: ret FALSE\n");
+    return FALSE;
+}
+
 #endif
 
 /***********************************************************************
