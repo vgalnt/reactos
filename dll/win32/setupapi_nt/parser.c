@@ -3692,6 +3692,52 @@ DWORD WINAPI ParseGenericLine(PINF_PARSE_DATA Context, PWCHAR* OutCurrentLine, B
     return ParseValuesLine(Context, OutCurrentLine);
 }
 
+PINF_SECTION WINAPI InfLocateSection(PINF_FILE InfFile, PCWSTR SectionName, DWORD* OutSectionNumber)
+{
+    PINF_SECTION Section;
+    DWORD SectionNumber;
+    DWORD SectionCount;
+    DWORD NumChars;
+    LONG Id;
+    WCHAR Buffer[255];
+
+    lstrcpynW(Buffer, SectionName, 255);
+
+    Id = _pSpUtilsStringTableLookUpString(InfFile->StringTable, Buffer, &NumChars, NULL, NULL, 2, NULL, 0);
+    if (Id == -1)
+    {
+        ERR("InfLocateSection: return NULL\n");
+        return NULL;
+    }
+
+    Section = InfFile->SectionBlock;
+    SectionCount = InfFile->SectionCount;
+    SectionNumber = 0;
+
+    if (!SectionCount)
+    {
+        ERR("InfLocateSection: return NULL\n");
+        return NULL;
+    }
+
+    while (Section->Id != Id)
+    {
+        SectionNumber++;
+        Section++;
+
+        if (SectionNumber >= SectionCount)
+        {
+            ERR("InfLocateSection: return NULL\n");
+            return NULL;
+        }
+    }
+
+    if (OutSectionNumber)
+        *OutSectionNumber = SectionNumber;
+
+    return Section;
+}
+
 #endif
 
 /***********************************************************************
