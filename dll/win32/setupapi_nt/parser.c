@@ -3331,6 +3331,51 @@ VOID WINAPI ProcessForSubstitutions(PINF_PARSE_DATA Context, PCWSTR ParseBuffer,
     ERR("ProcessForSubstitutions: exit '%S'\n", Context->Buffer);
 }
 
+BOOL WINAPI AddUnresolvedSubstToList(PINF_FILE InfFile, DWORD OffsetToValue, BOOL IsNotIgnoreCase)
+{
+    PSTRINGSUBST_NODE HeadNodes;
+    PSTRINGSUBST_NODE NewHead;
+
+    ERR("AddUnresolvedSubstToList: %X, %X, %X\n", InfFile, OffsetToValue, IsNotIgnoreCase);
+
+    HeadNodes = InfFile->SubstListHead;
+    if (HeadNodes)
+    {
+        NewHead = MyRealloc(HeadNodes, ((InfFile->SubstValueCount + 1) * sizeof(*NewHead)));//pSetupRealloc
+        if (!NewHead)
+        {
+            ERR("AddUnresolvedSubstToList: ret FALSE\n");
+            return FALSE;
+        }
+    }
+    else
+    {
+        ASSERT(!(InfFile->SubstValueCount));
+
+        NewHead = MyMalloc(sizeof(*NewHead));//MyDebugMalloc
+        if (!NewHead)
+        {
+            ERR("AddUnresolvedSubstToList: ret FALSE\n");
+            return FALSE;
+        }
+    }
+
+    if (InfFile->SubstValueCount)
+    {
+        if (OffsetToValue == NewHead[InfFile->SubstValueCount - 1].OffsetToValue)
+            NewHead[InfFile->SubstValueCount - 1].OffsetToValue++;
+    }
+
+    NewHead[InfFile->SubstValueCount].OffsetToValue = OffsetToValue;
+    NewHead[InfFile->SubstValueCount].Id = InfFile->ValueBlock[OffsetToValue];
+    NewHead[InfFile->SubstValueCount].IsNotIgnoreCase = IsNotIgnoreCase;
+
+    InfFile->SubstValueCount++;
+    InfFile->SubstListHead = NewHead;
+
+    return TRUE;
+}
+
 #endif
 
 /***********************************************************************
