@@ -4057,6 +4057,36 @@ DWORD ProcessNewInfVersionBlock(PINF_FILE InfFile)
     return ERROR_SUCCESS;
 }
 
+DWORD ProcessOldInfVersionBlock(PINF_FILE InfFile)
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    return 0;
+}
+
+DWORD WINAPI CreateInfVersionNode(PINF_FILE InfFile, LPCWSTR Filename, PFILETIME FileTime)
+{
+    DWORD FilenameSize;
+    DWORD Err;
+
+    ASSERT(!(InfFile->VersionBlock.DataBlock));
+    ASSERT(!(InfFile->VersionBlock.DataSize));
+    ASSERT(!(InfFile->VersionBlock.DatumCount));
+
+    FilenameSize = ((lstrlenW(Filename) + 2) * sizeof(WCHAR));
+
+    InfFile->VersionBlock.FileTime = *FileTime;
+    InfFile->VersionBlock.FilenameSize = FilenameSize;
+
+    CopyMemory(InfFile->VersionBlock.Filename, Filename, FilenameSize);
+
+    if (InfFile->InfStyle == 2)
+        Err = ProcessNewInfVersionBlock(InfFile);
+    else
+        Err = ProcessOldInfVersionBlock(InfFile);
+
+    return Err;
+}
+
 #endif
 
 /***********************************************************************
