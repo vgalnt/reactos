@@ -3491,6 +3491,155 @@ NewLine:
     }
 }
 
+DWORD ParseValuesLine(PINF_PARSE_DATA Context, PWCHAR* OutLocation)
+{
+    PINF_LINE NewLineBlock;
+    PINF_LINE LineBlock;
+    PDWORD NewValueBlock;
+    PWCHAR SectionEnd;
+    DWORD TypeSubst;
+    LONG Id;
+    BOOL IsNotIgnoreCase;
+    BOOL IsEndOfCycle;
+    BOOL IsFirstValue = FALSE;
+    BOOL IsHaveKey;
+
+    ERR("ParseValuesLine: %X, '%S'\n", *OutLocation, *OutLocation);
+
+    SectionEnd = Context->SectionEnd;
+
+    ParseValueString(Context, OutLocation, 1, &TypeSubst);
+
+    if (*OutLocation < SectionEnd && **OutLocation == '=')
+        IsHaveKey = TRUE;
+    else
+        IsHaveKey = FALSE;
+
+    ASSERT(Context->Inf->SectionCount);
+    Context->Inf->SectionBlock[Context->Inf->SectionCount - 1].LinesInSection++;
+
+    if (Context->LineBlockCount == Context->LineCount)
+    {
+        NewLineBlock = MyRealloc(Context->Inf->LineBlock, ((Context->LineCount + 100) * sizeof(*NewLineBlock)));//pSetupRealloc
+        if (!NewLineBlock)
+        {
+            ERR("ParseValuesLine: ERROR_NOT_ENOUGH_MEMORY\n");
+            return ERROR_NOT_ENOUGH_MEMORY;
+        }
+
+        Context->Inf->LineBlock = NewLineBlock;
+        Context->LineCount += 100;
+    }
+
+    Context->Inf->LineBlock[Context->LineBlockCount].OffsetToValueBlock = Context->ValueBlockCount;
+    Context->Inf->LineBlock[Context->LineBlockCount].Flags = (IsHaveKey ? 3 : 0);
+
+    LineBlock = &Context->Inf->LineBlock[Context->LineBlockCount];
+    LineBlock->NumberOfValues = 0;
+
+    IsEndOfCycle = FALSE;
+
+    while (TRUE)
+    {
+        if (LineBlock->NumberOfValues == 1 && IsHaveKey)
+            IsNotIgnoreCase = FALSE;
+        else
+            IsNotIgnoreCase = TRUE;
+
+        Id = _pSpUtilsStringTableAddString(Context->Inf->StringTable, Context->Buffer, ((IsNotIgnoreCase ? 1 : 0) | 2), 0, 0);
+        if (Id == -1)
+        {
+            ERR("ParseValuesLine: ERROR_NOT_ENOUGH_MEMORY\n");
+            return ERROR_NOT_ENOUGH_MEMORY;
+        }
+        ERR("ParseValuesLine: %X\n", Id);
+
+        if (Context->ValueBlockCount == Context->ValueCount)
+        {
+            NewValueBlock = MyRealloc(Context->Inf->ValueBlock, ((Context->ValueCount + 500) * sizeof(*NewValueBlock)));
+            if (!NewValueBlock)
+            {
+                ERR("ParseValuesLine: ERROR_NOT_ENOUGH_MEMORY\n");
+                return ERROR_NOT_ENOUGH_MEMORY;
+            }
+
+            Context->Inf->ValueBlock = NewValueBlock;
+            Context->ValueCount += 500;
+        }
+
+        if (LineBlock->NumberOfValues == 1 && IsHaveKey)
+        {
+            Context->Inf->ValueBlock[Context->ValueBlockCount] = Context->Inf->ValueBlock[Context->ValueBlockCount - 1];
+            Context->Inf->ValueBlock[Context->ValueBlockCount - 1] = Id;
+
+            if (TypeSubst != 0)
+            {
+                if (!AddUnresolvedSubstToList(Context->Inf, (Context->ValueBlockCount - 1), IsNotIgnoreCase))
+                {
+                    ERR("ParseValuesLine: ERROR_NOT_ENOUGH_MEMORY\n");
+                    return ERROR_NOT_ENOUGH_MEMORY;
+                }
+
+                if (TypeSubst == 2)
+                    Context->Inf->Flags |= 1;
+            }
+
+            IsFirstValue = FALSE;
+        }
+        else
+        {
+            Context->Inf->ValueBlock[Context->ValueBlockCount] = Id;
+
+            if (TypeSubst != 0)
+            {
+                if (!AddUnresolvedSubstToList(Context->Inf, Context->ValueBlockCount, IsNotIgnoreCase))
+                {
+                    ERR("ParseValuesLine: ERROR_NOT_ENOUGH_MEMORY\n");
+                    return ERROR_NOT_ENOUGH_MEMORY;
+                }
+
+                if (TypeSubst == 2)
+                    Context->Inf->Flags |= 1;
+            }
+        }
+
+        Context->ValueBlockCount++;
+        LineBlock->NumberOfValues++;
+
+        if (!IsHaveKey || LineBlock->NumberOfValues >= 2)
+        {
+            if (*OutLocation == SectionEnd || **OutLocation == '\n' || **OutLocation == ';')
+            {
+                IsEndOfCycle = TRUE;
+
+                if (LineBlock->NumberOfValues == 1)
+                {
+                    ASSERT(!IsHaveKey);
+                    IsHaveKey = TRUE;
+                    Context->Inf->LineBlock[Context->LineBlockCount].Flags = 2;
+                    IsFirstValue = TRUE;
+                }
+            }
+
+            if (!IsFirstValue)
+            {
+                if (IsEndOfCycle)
+                    break;
+
+                (*OutLocation)++;
+
+                SkipWhitespace(OutLocation, SectionEnd);
+                ParseValueString(Context, OutLocation, 0, &TypeSubst);
+            }
+        }
+    }
+
+    Context->LineBlockCount++;
+    SkipLine(Context, OutLocation);
+
+    return ERROR_SUCCESS;
+}
+
 #endif
 
 /***********************************************************************
