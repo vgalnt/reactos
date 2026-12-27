@@ -2675,6 +2675,102 @@ DWORD ParseSectionLine(PINF_PARSE_DATA Context, PWCHAR* OutLocation)
     return Err;
 }
 
+PWCHAR WINAPI pSetupVolatileDirIdToPath(PWCHAR DirectoryId, DWORD DirId, PWCHAR AppendPath, PINF_FILE InfFile)
+{
+    WCHAR PathBuffer[260];
+    PWSTR NewPath;
+    PWSTR Path;
+    PWCHAR EndPtr;
+    DWORD Length;
+    DWORD Csidl;
+    DWORD ix;
+
+    ERR("pSetupVolatileDirIdToPath: '%S', %X, '%S', %X\n", DirectoryId, DirId, AppendPath, InfFile);
+
+    if (DirectoryId)
+    {
+        Csidl = wcstoul(DirectoryId, &EndPtr, 10);
+        if (EndPtr[0] != 0)
+        {
+            ERR("pSetupVolatileDirIdToPath: ERROR_INVALID_DATA\n");
+            SetLastError(ERROR_INVALID_DATA);
+            return NULL;
+        }
+
+        if (EndPtr == DirectoryId)
+        {
+            ERR("pSetupVolatileDirIdToPath: ERROR_INVALID_DATA\n");
+            SetLastError(ERROR_INVALID_DATA);
+            return NULL;
+        }
+    }
+    else
+    {
+        Csidl = DirId;
+    }
+
+    if (!AppendPath)
+        AppendPath = L"";
+
+    Path = NULL;
+
+    if (Csidl >= 0x8000 || !(Csidl & 0x4000))
+    {
+        for (ix = 0; ix < InfFile->UserDirIdList.Count; ix++)
+        {
+            if (InfFile->UserDirIdList.Head[ix].DirId == Csidl)
+            {
+                Path = InfFile->UserDirIdList.Head[ix].DirectoryId;
+                break;
+            }
+        }
+    }
+    else if (SHGetSpecialFolderPathW(NULL, PathBuffer, (Csidl ^ 0x4000), TRUE))
+    {
+        Path = PathBuffer;
+    }
+
+    if (Path)
+    {
+        pSetupConcatenatePaths(Path, AppendPath, 0, &Length);
+
+        NewPath = MyMalloc(Length * sizeof(WCHAR));//MyDebugMalloc
+        if (!NewPath)
+        {
+            ERR("pSetupVolatileDirIdToPath: ERROR_NOT_ENOUGH_MEMORY\n");
+            SetLastError(ERROR_NOT_ENOUGH_MEMORY);
+            return NULL;
+        }
+
+        lstrcpyW(NewPath, Path);
+        pSetupConcatenatePaths(NewPath, AppendPath, Length, NULL);
+    }
+    else
+    {
+        NewPath = pSetupDuplicateString(AppendPath);//TrackedDuplicateString
+        if (!NewPath)
+        {
+            ERR("pSetupVolatileDirIdToPath: NewPath is NULL\n");
+            return NULL;
+        }
+    }
+
+    Length = lstrlenW(NewPath);
+    if (!Length)
+    {
+        ERR("pSetupVolatileDirIdToPath: Length is 0\n");
+        return NewPath;
+    }
+
+    if (*CharPrevW(NewPath, &NewPath[Length]) == '\\' &&
+        (Length != 3 || NewPath[1] != ':'))
+    {
+        NewPath[Length - 1] = 0;
+    }
+
+    return NewPath;
+}
+
 #endif
 
 /***********************************************************************
