@@ -1475,6 +1475,12 @@ BOOL WINAPI pSetupApplyExtension(PWCHAR ShortFileName, PWCHAR Extension, PWCHAR*
     return 0;
 }
 
+DWORD WINAPI pSetupGetOsLoaderDriveAndPath(BOOL IsDrive, PWCHAR Buffer, DWORD BufferLength, DWORD* OutPathLength)
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    return 0;
+}
+
 BOOL WINAPI LoadPrecompiledInf(PCWSTR FileName, PFILETIME FileTime, PWCHAR OsLoaderPath, DWORD Locale, DWORD Flags, PVOID LogContext,
                                PINF_FILE* OutInfFile, PWCHAR* InfSourcePathToMigrate, DWORD* InfSourcePathToMigrateMediaType, PWCHAR* InfOriginalNameToMigrate)
 {
@@ -3736,6 +3742,211 @@ PINF_SECTION WINAPI InfLocateSection(PINF_FILE InfFile, PCWSTR SectionName, DWOR
         *OutSectionNumber = SectionNumber;
 
     return Section;
+}
+
+DWORD WINAPI ParseNewInf(PWCHAR FileImage, DWORD CharCount, PWCHAR InfPath, PWCHAR OsLoaderPath, PVOID LogContext, PINF_FILE* OutInf, PUINT OutErrorLine, PPREPROCESS_INF_DATA PreprocessData)
+{
+    PINF_SECTION InfSection;
+    PINF_PARSE_DATA Context;
+    PINF_LINE InfLine;
+    PWCHAR SectionData[3][2];
+    PWCHAR FileImageEnd;
+    PWCHAR FieldString;
+    PWCHAR CurrentLine;
+    PWCHAR EndPtr;
+    UINT Line[3];
+    DWORD PathLength;
+    DWORD MaxIdx;
+    DWORD DirId;
+    DWORD Err;
+    DWORD ix;
+    BOOL ParseResult;
+
+    ERR("ParseNewInf: '%S', %X (%d), '%S' (%X)\n", FileImage, CharCount, CharCount, InfPath, PreprocessData->StringsSection);
+
+    *OutErrorLine = 0;
+
+    Context = MyMalloc(sizeof(INF_PARSE_DATA));//MyDebugMalloc
+    if (!Context)
+    {
+        ERR("ParseNewInf: ERROR_NOT_ENOUGH_MEMORY\n");
+        return ERROR_NOT_ENOUGH_MEMORY;
+    }
+    ZeroMemory(Context, sizeof(INF_PARSE_DATA));
+
+    Context->Inf = AllocateLoadedInfDescriptor(50, 350, 1000, LogContext);
+    if (!Context->Inf)
+    {
+        ERR("ParseNewInf: ERROR_NOT_ENOUGH_MEMORY\n");
+        MyFree(Context);//pSetupFree
+        return ERROR_NOT_ENOUGH_MEMORY;
+    }
+
+    Context->SectionCount = 50;
+    Context->LineCount = 350;
+    Context->ValueCount = 1000;
+
+    Context->Inf->HasStrings = (PreprocessData->StringsSection != 0);
+    Context->InfPath = InfPath;
+
+    if (OsLoaderPath)
+    {
+        Context->OsLoaderPath = pSetupDuplicateString(OsLoaderPath);//TrackedDuplicateString
+        if (!Context->OsLoaderPath)
+        {
+            ERR("ParseNewInf: ERROR_NOT_ENOUGH_MEMORY\n");
+            FreeInfOrPnfStructures(Context->Inf);
+            MyFree(Context->Inf);//pSetupFreeWithTag('fniL')
+            MyFree(Context);//pSetupFree
+            return ERROR_NOT_ENOUGH_MEMORY;
+        }
+    }
+
+    Context->Inf->InfStyle = 2;
+    FileImageEnd = &FileImage[CharCount];
+
+    if (PreprocessData->StringsSection)
+    {
+        SectionData[0][0] = PreprocessData->StringsSection;
+        SectionData[0][1] = PreprocessData->StringsSectionEnd;
+
+        Line[0] = PreprocessData->StringsSectionLine;
+
+        MaxIdx = 1;
+        ERR("ParseNewInf: [0][0] %X, [0][1] %X, Line[0] %d, MaxIdx 1\n", SectionData[0][0], SectionData[0][1], PreprocessData->StringsSectionLine);
+
+        if (PreprocessData->StringsSection > FileImage)
+        {
+            SectionData[1][0] = FileImage;
+            SectionData[1][1] = PreprocessData->StringsSection;
+
+            Line[1] = 1;
+
+            MaxIdx = 2;
+            ERR("ParseNewInf: [1][0] %X, [1][1] %X, Line[1] %d, MaxIdx 2\n", SectionData[1][0], SectionData[1][1], 1);
+        }
+
+        if (PreprocessData->StringsSectionEnd < FileImageEnd)
+        {
+            SectionData[MaxIdx][0] = PreprocessData->StringsSectionEnd;
+            SectionData[MaxIdx][1] = FileImageEnd;
+
+            Line[MaxIdx] = PreprocessData->StringsSectionEndLine;
+
+            ERR("ParseNewInf: [%d][0] %X, [%d][1] %X, Line[%d] %d, MaxIdx %d\n", MaxIdx, SectionData[MaxIdx][0], MaxIdx, SectionData[MaxIdx][1], MaxIdx, Line[MaxIdx], MaxIdx+1);
+            MaxIdx++;
+        }
+    }
+    else
+    {
+        SectionData[0][0] = FileImage;
+        SectionData[0][1] = &FileImage[CharCount];
+
+        Line[0] = 1;
+
+        MaxIdx = 1;
+
+        ERR("ParseNewInf: [0][0] %X, [0][1] %X, Line[0] 1, MaxIdx 1\n", SectionData[0][0], SectionData[0][1]);
+    }
+
+    Err = ERROR_SUCCESS;
+
+    //_SEH2_TRY
+
+    for (ix = 0; Err == ERROR_SUCCESS && ix < MaxIdx; ix++)
+    {
+        CurrentLine = SectionData[ix][0];
+        Context->SectionEnd = SectionData[ix][1];
+        Context->ErrorLineNumber = Line[ix];
+
+        do
+            Err = ParseGenericLine(Context, &CurrentLine, &ParseResult);
+        while (Err == ERROR_SUCCESS && !ParseResult);
+    }
+
+    //_SEH2_EXCEPT
+    //_SEH2_END;
+
+    if (Err != ERROR_SUCCESS)
+    {
+        ERR("ParseNewInf: Err %X\n", Err);
+        *OutErrorLine = Context->ErrorLineNumber;
+        FreeInfOrPnfStructures(Context->Inf);
+        MyFree(Context->Inf);//pSetupFreeWithTag('fniL')
+        MyFree(Context);//pSetupFree
+        return Err;
+    }
+
+    Err = ERROR_SUCCESS;
+
+    Context->Inf->SectionBlockSize = (Context->Inf->SectionCount * sizeof(INF_SECTION));
+    Context->Inf->SectionBlock = MyRealloc(Context->Inf->SectionBlock, Context->Inf->SectionBlockSize);//pSetupRealloc
+
+    Context->Inf->LineBlockSize = (Context->LineBlockCount * sizeof(INF_LINE));
+    Context->Inf->LineBlock = MyRealloc(Context->Inf->LineBlock, Context->Inf->LineBlockSize);
+
+    Context->Inf->ValueBlockSize = (Context->ValueBlockCount * 4);
+    Context->Inf->ValueBlock = MyRealloc(Context->Inf->ValueBlock, Context->Inf->ValueBlockSize);
+
+    _pSpUtilsStringTableTrim(Context->Inf->StringTable);
+
+    if (!Context->Inf->OsLoaderPath)
+    {
+        InfSection = InfLocateSection(Context->Inf, L"DestinationDirs", 0);
+        if (InfSection)
+        {
+            for (ix = 0; InfLocateLine(Context->Inf, InfSection, 0, &ix, &InfLine); ix++)
+            {
+                FieldString = InfGetField(Context->Inf, InfLine, 1, NULL);
+                if (!FieldString)
+                    continue;
+
+                DirId = wcstoul(FieldString, &EndPtr, 10);
+                if (DirId == 30 || DirId == 54) // DIRID_BOOT // DIRID_LOADER
+                {
+                    if (!Context->OsLoaderPath)
+                    {
+                        Err = pSetupGetOsLoaderDriveAndPath(0, Context->Buffer, 0x1001, &PathLength);
+                        if (Err != ERROR_SUCCESS)
+                        {
+                            ERR("ParseNewInf: Err %X\n", Err);
+                            FreeInfOrPnfStructures(Context->Inf);
+                            MyFree(Context->Inf);//pSetupFreeWithTag('fniL')
+                            MyFree(Context);//pSetupFree
+                            return Err;
+                        }
+
+                        Context->OsLoaderPath = MyMalloc(PathLength * sizeof(WCHAR));//MyDebugMalloc
+                        if (!Context->OsLoaderPath)
+                        {
+                            ERR("ParseNewInf: ERROR_NOT_ENOUGH_MEMORY\n");
+                            FreeInfOrPnfStructures(Context->Inf);
+                            MyFree(Context->Inf);//pSetupFreeWithTag('fniL')
+                            MyFree(Context);//pSetupFree
+                            return ERROR_NOT_ENOUGH_MEMORY;
+                        }
+
+                        CopyMemory(Context->OsLoaderPath, Context->Buffer, (PathLength * sizeof(WCHAR)));
+                        Err = ERROR_SUCCESS;
+                    }
+
+                    Context->Inf->OsLoaderPath = Context->OsLoaderPath;
+
+                    break;
+                }
+            }
+        }
+    }
+
+    if (!Context->Inf->OsLoaderPath && Context->OsLoaderPath)
+        MyFree(Context->OsLoaderPath);//pSetupFree
+
+    *OutInf = Context->Inf;
+
+    MyFree(Context);//pSetupFree
+
+    ERR("ParseNewInf: '%S' ret %X(%d)\n", InfPath, Err, Err);
+    return Err;
 }
 
 #endif
