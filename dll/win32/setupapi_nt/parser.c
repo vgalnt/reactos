@@ -40,6 +40,7 @@ static const WCHAR InfFileSpecification[] = {'*','.','i','n','f',0};
 #else
 
 extern OSVERSIONINFOEXW OsVersionInfo; // OSVERSIONINFOEX OSVersionInfo
+extern LPCWSTR DriversDirectory;
 extern LPCWSTR SystemDirectory;
 extern LPCWSTR InfSearchPaths;
 extern LPCWSTR InfDirectory;
@@ -2891,6 +2892,267 @@ PWCHAR LocateStringSubstitute(PINF_PARSE_DATA Context, PWCHAR DirectoryId)
     }
 
     return InfGetField(Context->Inf, InfLine, 1, NULL);
+}
+
+PWCHAR WINAPI pSetupDirectoryIdToPathEx(PWCHAR DirectoryId, DWORD* OutDirId, PWCHAR AppendPath, PWCHAR InfPath, PWCHAR* OutOsLoaderPath, BOOL* OutIsShellSpecialFolder)
+{
+    //PWCHAR OsLoaderPath;
+    PWCHAR PathEx;
+    PWCHAR EndPtr;
+    PCWSTR Path;
+    DWORD PathLength;
+    DWORD Result;
+    DWORD DirId;
+    //DWORD Err;
+    WCHAR PathBuffer[260];
+
+    ERR("pSetupDirectoryIdToPathEx: '%S', '%S', '%S'\n", DirectoryId, AppendPath, InfPath);
+
+    if (OutIsShellSpecialFolder)
+        *OutIsShellSpecialFolder = 0;
+
+    if (DirectoryId)
+    {
+        DirId = wcstoul(DirectoryId, &EndPtr, 10);
+
+        if (*EndPtr || EndPtr == DirectoryId)
+        {
+            SetLastError(ERROR_INVALID_DATA);
+            return NULL;
+        }
+
+        if (OutDirId) // DirectoryIdInt
+            *OutDirId = DirId;
+    }
+    else
+    {
+        ASSERT(OutDirId);
+        DirId = *OutDirId;
+    }
+
+    if (!AppendPath)
+        AppendPath = L"";
+
+    if (DirId == 0) // DIRID_NULL
+    {
+        Path = NULL;
+    }
+    else if (DirId == 1) // DIRID_SRCPATH
+    {
+        ERR("%s: FIXME\n", __FUNCTION__);
+        ASSERT(0);
+      #if 0
+        if (!InfPath)
+            Path = SystemSourcePath;
+        else
+            Path = InfPath;
+      #endif
+    }
+    else if (DirId == 10 || DirId == 25) // DIRID_WINDOWS // DIRID_SHARED
+    {
+        Path = OsDirectory; // WindowsDirectory
+    }
+    else if (DirId == 11) // DIRID_SYSTEM
+    {
+        Path = SystemDirectory;
+    }
+    else if (DirId == 12) // DIRID_DRIVERS
+    {
+        Path = DriversDirectory;
+    }
+    else if (DirId == 17) // DIRID_INF
+    {
+        Path = InfDirectory;
+    }
+    else if (DirId == 18) // DIRID_HELP
+    {
+        lstrcpynW(PathBuffer, OsDirectory, 260);//WindowsDirectory
+        pSetupConcatenatePaths(PathBuffer, L"help", 260, 0);
+        Path = PathBuffer;
+    }
+    else if (DirId == 20) // DIRID_FONTS
+    {
+        lstrcpynW(PathBuffer, OsDirectory, 260);//WindowsDirectory
+        pSetupConcatenatePaths(PathBuffer, L"fonts", 260, 0);
+        Path = PathBuffer;
+    }
+    else if (DirId == 21) // DIRID_VIEWERS
+    {
+        lstrcpynW(PathBuffer, SystemDirectory, 260);
+        pSetupConcatenatePaths(PathBuffer, L"viewers", 260, 0);
+        Path = PathBuffer;
+    }
+    else if (DirId == 23) // DIRID_COLOR
+    {
+        lstrcpynW(PathBuffer, SystemDirectory, 260);
+
+        if (OsVersionInfo.dwPlatformId == 2)//OSVersionInfo
+        {
+            pSetupConcatenatePaths(PathBuffer, L"spool\\drivers\\color", 260, NULL);
+        }
+        else
+        {
+            pSetupConcatenatePaths(PathBuffer, L"color", 260, NULL);
+        }
+
+        Path = PathBuffer;
+    }
+    else if (DirId == 24) // DIRID_APPS
+    {
+        lstrcpynW(PathBuffer, OsDirectory, 260);//WindowsDirectory
+        PathBuffer[2] = 0;
+        Path = PathBuffer;
+    }
+    else if (DirId == 30 || DirId == 54) // DIRID_BOOT // DIRID_LOADER
+    {
+        if (OutOsLoaderPath && *OutOsLoaderPath)
+        {
+            lstrcpynW(PathBuffer, *OutOsLoaderPath, 260);
+        }
+        else
+        {
+            ERR("%s: FIXME\n", __FUNCTION__);
+            ASSERT(0);
+          #if 0
+            Err = pSetupGetOsLoaderDriveAndPath(0, PathBuffer, 260, &PathLength);
+            if (Err != ERROR_SUCCESS)
+            {
+                SetLastError(Err);
+                return NULL;
+            }
+
+            if (OutOsLoaderPath)
+            {
+                PathLength *= 2;
+                OsLoaderPath = MyMalloc(PathLength);//MyDebugMalloc
+
+                *OutOsLoaderPath = OsLoaderPath;
+                if (!OsLoaderPath)
+                {
+                    SetLastError(ERROR_NOT_ENOUGH_MEMORY);
+                    return NULL;
+                }
+
+                CopyMemory(OsLoaderPath, PathBuffer, PathLength);
+            }
+          #endif
+        }
+
+        if (DirId == 30) // DIRID_BOOT
+        {
+            ERR("%s: FIXME\n", __FUNCTION__);
+            ASSERT(0);
+          #if 0
+            if (PathBuffer[0] && PathBuffer[1] == ':' && PathBuffer[2] == '\\')
+                PathBuffer[3] = 0;
+            else
+                lstrcpynW(PathBuffer, OsSystemPartitionRoot, 260);
+          #endif
+        }
+
+        Path = PathBuffer;
+    }
+    else if (DirId == 50) // DIRID_SYSTEM16
+    {
+        ERR("%s: FIXME\n", __FUNCTION__);
+        ASSERT(0);
+      #if 0
+        Path = System16Directory;
+      #endif
+    }
+    else if (DirId == 51) // DIRID_SPOOL
+    {
+        lstrcpynW(PathBuffer, SystemDirectory, 260);
+        pSetupConcatenatePaths(PathBuffer, L"spool", 260, 0);
+        Path = PathBuffer;
+    }
+    else if (DirId == 52) // DIRID_SPOOLDRIVERS
+    {
+        Result = GetPrinterDriverDirectoryW(0, 0, 1, (LPBYTE)PathBuffer, 520, &PathLength);
+        if (!Result)
+        {
+            return NULL;
+        }
+
+        Path = PathBuffer;
+    }
+    else if (DirId == 53) // DIRID_USERPROFILE
+    {
+        Result = GetEnvironmentVariableW(L"USERPROFILE", PathBuffer, 260);
+        if (!Result)
+        {
+            return NULL;
+        }
+
+        Path = PathBuffer;
+    }
+    else if (DirId == 55) // DIRID_PRINTPROCESSOR
+    {
+        Result = GetPrintProcessorDirectoryW(0, 0, 1, (LPBYTE)PathBuffer, 520, &PathLength);
+        if (!Result)
+        {
+            return NULL;
+        }
+
+        Path = PathBuffer;
+    }
+    else if (DirId == 0xFFFF || DirId == 0xFFFFFFFF) // DIRID_ABSOLUTE_16BIT // DIRID_ABSOLUTE
+    {
+        Path = NULL;
+    }
+    else
+    {
+        if (DirId >= 0x8000) // DIRID_USER
+        {
+            SetLastError(ERROR_SUCCESS);
+            return NULL;
+        }
+
+        if (DirId & 0x4000) // IsSystem_0x4xxx Shell Special Folder
+        {
+            if (OutIsShellSpecialFolder)
+                *OutIsShellSpecialFolder = 1;
+
+            SetLastError(ERROR_SUCCESS);
+            return NULL;
+        }
+
+        lstrcpynW(PathBuffer, SystemDirectory, 260);
+        pSetupConcatenatePaths(PathBuffer,  L"unknown", 260, 0);
+        Path = PathBuffer;
+    }
+
+    if (Path)
+    {
+        pSetupConcatenatePaths((LPWSTR)Path, AppendPath, 0, &PathLength);
+
+        PathEx = MyMalloc(PathLength * sizeof(WCHAR));//MyDebugMalloc
+        if (!PathEx)
+        {
+            SetLastError(ERROR_NOT_ENOUGH_MEMORY);
+            return NULL;
+        }
+
+        lstrcpyW(PathEx, Path);
+        pSetupConcatenatePaths(PathEx, AppendPath, PathLength, 0);
+    }
+    else
+    {
+        PathEx = pSetupDuplicateString(AppendPath);//TrackedDuplicateString
+    }
+
+    if (PathEx)
+    {
+        PathLength = lstrlenW(PathEx);
+        if (PathLength)
+        {
+            if (*CharPrevW(PathEx, &PathEx[PathLength]) == '\\' && (PathLength != 3 || PathEx[1] != ':'))
+                PathEx[PathLength - 1] = 0;
+        }
+    }
+
+    ERR("pSetupDirectoryIdToPathEx: ret '%S' ('%S', '%S', '%S')\n", PathEx, DirectoryId, AppendPath, InfPath);
+    return PathEx;
 }
 
 #endif
