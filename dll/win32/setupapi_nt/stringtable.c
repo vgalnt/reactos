@@ -1098,6 +1098,151 @@ Exit:
     return RetOffset;
 }
 
+LONG WINAPI _pSpUtilsStringTableAddString(PSTRING_TABLE StringTable, LPWSTR InString, DWORD Flags, PVOID ExtraData, DWORD ExtraDataSize)
+{
+    LPWSTR String = InString;
+    PSTRING_ENTRY NextEntry;
+    PSTRING_ENTRY Entry;
+    PVOID NewDataBlock;
+    DWORD DataSize;
+    DWORD NumChars;
+    DWORD NewSize;
+    DWORD Hash;
+    DWORD size;
+    BOOL IsNewString = FALSE;
+    LONG RetOffset;
+
+    ERR("_pSpUtilsStringTableAddString: %X, '%S', %X\n", StringTable, InString, Flags);
+
+    if (!(Flags & 1))
+    {
+        if (!(Flags & 0x80000000))
+        {
+            if (!(Flags & 2))
+            {
+                String = pSetupDuplicateString(InString);
+                if (!String)
+                {
+                    ERR("_pSpUtilsStringTableAddString: pSetupDuplicateString failed\n");
+                    return -1;
+                }
+
+                IsNewString = TRUE;
+            }
+
+            CharLowerW(String);
+        }
+
+        Flags &= ~2;
+        Flags |= (0x80000000 | 1);
+    }
+
+    //_SEH2_TRY
+  
+    if (ExtraData && ExtraDataSize > StringTable->ExtraDataSize)
+    {
+        ERR("_pSpUtilsStringTableAddString: RaiseException! (%X, %X)\n", ExtraDataSize, StringTable->ExtraDataSize);
+        RaiseException(0, 0, 0, 0);
+    }
+
+    RetOffset = _pSpUtilsStringTableLookUpString(StringTable, String, &NumChars, &Hash, &Entry, Flags, 0, 0);
+    if (RetOffset != -1)
+    {
+        if (ExtraData && (Flags & 4))
+        {
+            NewDataBlock = &Entry->StringBuffer[NumChars + 1];
+
+            ZeroMemory(NewDataBlock, StringTable->ExtraDataSize);
+            CopyMemory(NewDataBlock, ExtraData, ExtraDataSize);
+        }
+
+        goto Finish;
+    }
+
+    DataSize = (((NumChars + 3) * sizeof(WCHAR)) + StringTable->ExtraDataSize);
+    if (DataSize & 3)
+        DataSize += (sizeof(DataSize) - (DataSize & 3));
+
+    while (TRUE)
+    {
+        if ((StringTable->CurrentDataSize + DataSize) <= StringTable->MaxDataBlockSize)
+            break;
+
+        /* Increase the MaxDataBlockSize size. */
+
+        size = (StringTable->MaxDataBlockSize / 3 * 2);
+        size /= 0x800;
+        size += 1;
+        size *= 0x800;
+
+        if (size >= 0x100000)
+            size = 0x100000;
+
+        if (StringTable->MaxDataBlockSize > (StringTable->MaxDataBlockSize + size))
+        {
+            NewSize = (StringTable->CurrentDataSize + DataSize);
+        }
+        else
+        {
+            NewSize = (StringTable->MaxDataBlockSize + size);
+        }
+
+        NewDataBlock = MyRealloc(StringTable->DataBlock, NewSize); // pSetupReallocWithTag, 'DSHJ'
+        if (!NewDataBlock)
+        {
+            NewSize = (StringTable->CurrentDataSize + DataSize);
+
+            NewDataBlock = MyRealloc(StringTable->DataBlock, NewSize); // , 'DSHJ'
+            if (!NewDataBlock)
+            {
+                RetOffset = -1;
+                goto Finish;
+            }
+        }
+
+        if (Entry)
+            Entry = Add2Ptr(NewDataBlock,  ((ULONG_PTR)Entry - (ULONG_PTR)StringTable->DataBlock));
+
+        StringTable->DataBlock = NewDataBlock;
+        StringTable->MaxDataBlockSize = NewSize;
+    }
+
+    NextEntry = Add2Ptr(StringTable->DataBlock, StringTable->CurrentDataSize);
+
+    if (Entry)
+    {
+        NextEntry->OffsetToNext = Entry->OffsetToNext;
+        Entry->OffsetToNext = ((ULONG_PTR)NextEntry - (ULONG_PTR)StringTable->DataBlock);
+    }
+    else
+    {
+        NextEntry->OffsetToNext = *((DWORD *)StringTable->DataBlock + Hash);
+        *(DWORD *)((ULONG_PTR)StringTable->DataBlock + (Hash * 4)) = ((ULONG_PTR)NextEntry - (ULONG_PTR)StringTable->DataBlock);
+    }
+
+    lstrcpyW(NextEntry->StringBuffer, String);
+
+    NewDataBlock = &NextEntry->StringBuffer[NumChars + 1];
+    ZeroMemory(NewDataBlock, StringTable->ExtraDataSize);
+
+    if (ExtraData)
+        CopyMemory(NewDataBlock, ExtraData, ExtraDataSize);
+
+    StringTable->CurrentDataSize += DataSize;
+
+    RetOffset = ((ULONG_PTR)NextEntry - (ULONG_PTR)StringTable->DataBlock);
+
+Finish:
+
+    //_SEH2_END;
+
+    if (IsNewString)
+        MyFree(String);//pSetupFree
+
+    ERR("_pSpUtilsStringTableAddString: ret RetOffset %X (%d)\n", RetOffset, RetOffset);
+    return RetOffset;
+}
+
 PSTRING_TABLE WINAPI _pSpUtilsStringTableInitializeFromMemoryMappedFile(PVOID DataBlock, DWORD BlockSize, LCID Locale, DWORD ExtraDataCount)
 {
     PSTRING_TABLE StringTable;
