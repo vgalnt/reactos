@@ -2827,6 +2827,55 @@ BOOL WINAPI InfLocateLine(PINF_FILE InfFile, PINF_SECTION InfSection, PCWSTR Key
     return FALSE;
 }
 
+PWCHAR WINAPI InfGetField(PINF_FILE InfFile, PINF_LINE InfLine, DWORD FieldNumber, DWORD* OutFieldId)
+{
+    DWORD Id;
+    DWORD FieldOffset;
+
+    if (InfLine->Flags & 1)
+    {
+        FieldOffset = (FieldNumber + 1);
+        if (!FieldOffset)
+        {
+            ERR("InfGetField: ret NULL\n");
+            return NULL;
+        }
+    }
+    else if (InfLine->Flags & 2)
+    {
+        if (FieldNumber > 1)
+        {
+            TRACE("InfGetField: ret NULL\n");
+            return NULL;
+        }
+
+        FieldOffset = 1;
+    }
+    else
+    {
+        if (!FieldNumber)
+        {
+            ERR("InfGetField: ret NULL\n");
+            return NULL;
+        }
+
+        FieldOffset = (FieldNumber - 1);
+    }
+
+    if (FieldOffset >= InfLine->NumberOfValues)
+    {
+        TRACE("InfGetField: ret NULL\n");
+        return NULL;
+    }
+
+    Id = InfFile->ValueBlock[FieldOffset + InfLine->OffsetToValueBlock];
+
+    if (OutFieldId)
+        *OutFieldId = Id;
+
+    return _pSpUtilsStringTableStringFromId(InfFile->StringTable, Id);
+}
+
 #endif
 
 /***********************************************************************
