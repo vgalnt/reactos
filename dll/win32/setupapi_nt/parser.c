@@ -2576,6 +2576,105 @@ VOID SkipLine(PINF_PARSE_DATA Context, PWCHAR* OutCurrentLine)
     }
 }
 
+DWORD ParseSectionLine(PINF_PARSE_DATA Context, PWCHAR* OutLocation)
+{
+    PINF_SECTION NewSectionBlock;
+    PWCHAR pChar;
+    DWORD Err = ERROR_SUCCESS;
+    DWORD SectionCount;
+    DWORD ix;
+    LONG Id;
+    BOOL IsEndOfCycle = FALSE;
+    WCHAR Char;
+
+    ASSERT(**OutLocation == '[');
+
+    pChar = Context->Buffer;
+
+    for (ix = 0; !IsEndOfCycle; ix++)
+    {
+        (*OutLocation)++;
+
+        if (*OutLocation == Context->SectionEnd)
+        {
+            ERR("ParseSectionLine: ERROR_BAD_SECTION_NAME_LINE\n");
+            Err = ERROR_BAD_SECTION_NAME_LINE;
+            IsEndOfCycle = TRUE;
+            continue;
+        }
+
+        Char = **OutLocation;
+
+        if (Char == '\n')
+        {
+            ERR("ParseSectionLine: ERROR_BAD_SECTION_NAME_LINE\n");
+            Err = ERROR_BAD_SECTION_NAME_LINE;
+            IsEndOfCycle = TRUE;
+            continue;
+        }
+
+        if (Char == ']')
+        {
+            IsEndOfCycle = TRUE;
+            *pChar = 0;
+            continue;
+        }
+
+        if (ix >= 255)
+        {
+            ERR("ParseSectionLine: ERROR_SECTION_NAME_TOO_LONG\n");
+            Err = ERROR_SECTION_NAME_TOO_LONG;
+            IsEndOfCycle = TRUE;
+            continue;
+        }
+
+        if (Char == 0)
+            Char = ' ';
+
+        *pChar = Char;
+
+        pChar++;
+    }
+
+    if (Err != ERROR_SUCCESS)
+    {
+        return Err;
+    }
+
+    SkipLine(Context, OutLocation);
+
+    SectionCount = Context->Inf->SectionCount;
+    if (SectionCount == Context->SectionCount)
+    {
+        NewSectionBlock = MyRealloc(Context->Inf->SectionBlock, ((SectionCount + 10) * sizeof(INF_SECTION)));//pSetupRealloc
+        if (!NewSectionBlock)
+        {
+            ERR("ParseSectionLine: ERROR_NOT_ENOUGH_MEMORY\n");
+            return ERROR_NOT_ENOUGH_MEMORY;
+        }
+
+        Context->Inf->SectionBlock = NewSectionBlock;
+        Context->SectionCount += 10;
+    }
+
+    Context->Inf->SectionBlock[SectionCount].LinesInSection = 0;
+    Context->Inf->SectionBlock[SectionCount].OffsetToLineBlock = Context->LineBlockCount;
+
+    Id = _pSpUtilsStringTableAddString(Context->Inf->StringTable, Context->Buffer, 2, NULL, 0);
+    if (Id == -1)
+    {
+        ERR("ParseSectionLine: ERROR_NOT_ENOUGH_MEMORY\n");
+        return ERROR_NOT_ENOUGH_MEMORY;
+    }
+
+    Context->Inf->SectionBlock[SectionCount].Id = Id;
+    Context->Inf->SectionCount++;
+
+    Context->IsSection = TRUE;
+
+    return Err;
+}
+
 #endif
 
 /***********************************************************************
