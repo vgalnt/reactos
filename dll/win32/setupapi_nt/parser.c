@@ -3376,6 +3376,121 @@ BOOL WINAPI AddUnresolvedSubstToList(PINF_FILE InfFile, DWORD OffsetToValue, BOO
     return TRUE;
 }
 
+VOID WINAPI ParseValueString(PINF_PARSE_DATA Context, PWCHAR* OutLocation, BOOL IsKey, DWORD* OutTypeSubst)
+{
+    PWSTR MultiLlinePtr = NULL;
+    PWSTR FrontOfBuffer;
+    PWSTR Location;
+    WCHAR Buffer[512];
+    PWCHAR pChar;
+    WCHAR Char;
+    DWORD ix = 0;
+    BOOL IsStartQuotes = FALSE;
+
+    ERR("ParseValueString: %X, '%S'\n", *OutLocation, *OutLocation);
+
+    pChar = Buffer;
+    FrontOfBuffer = (pChar - 1);
+
+    for (Location = *OutLocation; Location < Context->SectionEnd; )
+    {
+        Char = *Location;
+
+        if (Char == '\n')
+        {
+NewLine:
+            if (!MultiLlinePtr || MultiLlinePtr <= FrontOfBuffer)
+                break;
+
+            pChar = (FrontOfBuffer + 1);
+
+            SkipLine(Context, &Location);
+            SkipWhitespace(&Location, Context->SectionEnd);
+
+            MultiLlinePtr = NULL;
+
+            continue;
+        }
+
+        if (Char == '\r')
+        {
+            Location++;
+            continue;
+        }
+
+        if (Char == '\"')
+        {
+            Location++;
+
+            if (!IsStartQuotes)
+            {
+                IsStartQuotes = TRUE;
+                continue;
+            }
+
+            if (Location >= Context->SectionEnd || *Location != '\"')
+            {
+                IsStartQuotes = FALSE;
+                continue;
+            }
+        }
+        else if (Char == ',')
+        {
+            if (!IsStartQuotes)
+                break;
+        }
+        else if (Char == ';')
+        {
+            if (!IsStartQuotes)
+                goto NewLine;
+        }
+        else if (Char == '=')
+        {
+            if (!IsStartQuotes && IsKey)
+                break;
+        }
+        else if (Char == '\\')
+        {
+            if (!IsStartQuotes)
+                MultiLlinePtr = pChar;
+        }
+
+        if (ix < 511)
+        {
+            if (*Location)
+                *pChar = *Location;
+            else
+                *pChar = ' ';
+
+            if (IsStartQuotes ||
+                (*pChar != '\\' && !IsWhitespace(pChar)))
+            {
+                FrontOfBuffer = pChar;
+            }
+
+            pChar++;
+            ix++;
+        }
+
+        Location++;
+    }
+
+    FrontOfBuffer[1] = 0;
+    ERR("ParseValueString: '%S'\n", Buffer);
+
+    *OutLocation = Location;
+
+    if (Context->Inf->SectionCount > 1 || !Context->Inf->HasStrings)
+    {
+        ProcessForSubstitutions(Context, Buffer, OutTypeSubst);
+    }
+    else
+    {
+        lstrcpy(Context->Buffer, Buffer);
+        *OutTypeSubst = 0;
+    }
+}
+
 #endif
 
 /***********************************************************************
