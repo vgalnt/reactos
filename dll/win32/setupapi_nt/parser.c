@@ -4489,6 +4489,19 @@ VOID FreeInfFile(PINF_FILE InfFile)
     }
 }
 
+PINF_FILE WINAPI DuplicateLoadedInfDescriptor(PINF_FILE InfFile)
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    return 0;
+}
+
+VOID WINAPI ReplaceLoadedInfDescriptor(PINF_FILE InfFile, PINF_FILE NewInfFile)
+{
+    FreeInfOrPnfStructures(InfFile);
+    CopyMemory(InfFile, NewInfFile, sizeof(*InfFile));
+    MyFree(NewInfFile);//pSetupFreeWithTag('fniL')
+}
+
 #endif
 
 /***********************************************************************
