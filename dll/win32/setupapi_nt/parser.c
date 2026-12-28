@@ -6403,9 +6403,10 @@ BOOL WINAPI SetupGetMultiSzFieldW( PINFCONTEXT context, DWORD index, PWSTR buffe
 /***********************************************************************
  *      pSetupGetField    (SETUPAPI.@)
  */
-LPCWSTR WINAPI pSetupGetField( PINFCONTEXT context, DWORD index )
 #if !NT_API
-{    struct inf_file *file = context->CurrentInf;
+LPCWSTR WINAPI pSetupGetField( PINFCONTEXT context, DWORD index )
+{
+    struct inf_file *file = context->CurrentInf;
     struct field *field = get_field( file, context->Section, context->Line, index );
 
     if (!field)
@@ -6416,10 +6417,40 @@ LPCWSTR WINAPI pSetupGetField( PINFCONTEXT context, DWORD index )
     return field->text;
 }
 #else
+PCWSTR WINAPI pSetupGetField(PINFCONTEXT Context, DWORD FieldNumber)
 {
-    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
-    ASSERT(0);
-    return 0;
+    PINF_FILE InfFile = Context->Inf;
+    PINF_LINE InfLine;
+    PWCHAR Field = NULL;
+    DWORD Err = ERROR_SUCCESS;
+
+    if (!BeginSynchronizedAccess(&InfFile->PrivateResource))
+    {
+        ERR("pSetupGetField: ERROR_INVALID_HANDLE\n");
+        Err = ERROR_INVALID_HANDLE;
+        goto Exit;
+    }
+
+    InfLine = InfLineFromContext(Context);
+    if (!InfLine)
+    {
+        ERR("pSetupGetField: ERROR_INVALID_PARAMETER\n");
+        Err = ERROR_INVALID_PARAMETER;
+    }
+
+    Field = InfGetField(Context->CurrentInf, InfLine, FieldNumber, NULL);
+    if (!Field)
+    {
+        ERR("pSetupGetField: ERROR_INVALID_PARAMETER\n");
+        Err = ERROR_INVALID_PARAMETER;
+    }
+
+    EndSynchronizedAccess(&InfFile->PrivateResource);
+
+Exit:
+
+    SetLastError(Err);
+    return Field;
 }
 #endif
 
