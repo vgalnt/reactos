@@ -4989,7 +4989,8 @@ Exit:
  */
 HINF WINAPI SetupOpenInfFileA( PCSTR name, PCSTR class, DWORD style, UINT *error )
 #if !NT_API
-{    UNICODE_STRING nameW, classW;
+{
+    UNICODE_STRING nameW, classW;
     HINF ret = INVALID_HANDLE_VALUE;
 
     classW.Buffer = NULL;
@@ -5082,9 +5083,10 @@ cleanup:
 /***********************************************************************
  *            SetupOpenInfFileW   (SETUPAPI.@)
  */
-HINF WINAPI SetupOpenInfFileW( PCWSTR name, PCWSTR class, DWORD style, UINT *error )
 #if !NT_API
-{    struct inf_file *file = NULL;
+HINF WINAPI SetupOpenInfFileW( PCWSTR name, PCWSTR class, DWORD style, UINT *error )
+{
+    struct inf_file *file = NULL;
     HANDLE handle;
     WCHAR *path, *p;
     UINT len;
@@ -5179,10 +5181,148 @@ HINF WINAPI SetupOpenInfFileW( PCWSTR name, PCWSTR class, DWORD style, UINT *err
     return file;
 }
 #else
+HINF WINAPI SetupOpenInfFileW(PCWSTR FileName, PCWSTR InfClassStr, DWORD InfStyle, UINT* OutErrorLine)
 {
-    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    WCHAR PnfFileNameBuffer[260];
+    WCHAR FileNameBuffer[260];
+    WIN32_FIND_DATAW FindData;
+    PCWSTR PnfFileTitle;
+    PWSTR InfSourcePath = NULL;
+    PWSTR FilePart;
+    PWCHAR EndName;
+    PINF_FILE InfFile;
+    UINT ErrorLine;
+    DWORD Err;
+    BOOL IsCacheEnabled;
+
+    ERR("SetupOpenInfFileW: %S, %S, %X\n", FileName, InfClassStr, InfStyle);
+
+    //_SEH2_TRY
+
+    if (FileName == pSetupGetFileTitle(FileName))
+    {
+        Err = SearchForInfFile(FileName, &FindData, 3, FileNameBuffer, 260, NULL);
+
+        if (Err == ERROR_SUCCESS)
+        {
+            IsCacheEnabled = TRUE;
+        }
+        else
+        {
+            ERR("SetupOpenInfFileW: Err %X\n", Err);
+        }
+    }
+    else
+    {
+        Err = GetFullPathNameW(FileName, 260, FileNameBuffer, &FilePart);
+
+        if (Err == ERROR_SUCCESS)
+        {
+            Err = GetLastError();
+            ERR("SetupOpenInfFileW: Err %X\n", Err);
+        }
+        else if (Err >= 260)
+        {
+            ERR("SetupOpenInfFileW: Err %X\n", Err);
+            ASSERT(0);
+            Err = ERROR_BUFFER_OVERFLOW;
+        }
+        else if (pSetupFileExists(FileNameBuffer, &FindData))
+        {
+            ERR("SetupOpenInfFileW: Err %X\n", Err);
+            InfSourcePathFromFileName(FileNameBuffer, &InfSourcePath, &IsCacheEnabled);
+            Err = ERROR_SUCCESS;
+        }
+        else
+        {
+            Err = GetLastError();
+            ERR("SetupOpenInfFileW: Err %X\n", Err);
+        }
+    }
+
+    //_SEH2_EXCEPT
+    //_SEH2_END;
+
+    if (Err != ERROR_SUCCESS)
+    {
+        ERR("SetupOpenInfFileW: Err %X\n", Err);
+        goto Exit;
+    }
+
+    if (InfStyle & INF_STYLE_CACHE_DISABLE)
+    {
+        lstrcpyW(PnfFileNameBuffer, FileNameBuffer);
+        PnfFileTitle = pSetupGetFileTitle(PnfFileNameBuffer);
+
+        EndName = wcsrchr(PnfFileTitle, '.');
+        if (!EndName)
+            EndName = &PnfFileNameBuffer[lstrlenW(PnfFileNameBuffer)];
+
+        lstrcpynW(EndName, L".PNF", (260 - (EndName - PnfFileNameBuffer)));
+        SetFileAttributesW(PnfFileNameBuffer, 0x80);
+
+        DeleteFileW(PnfFileNameBuffer);
+    }
+
+    if (InfStyle & INF_STYLE_CACHE_ENABLE)
+        IsCacheEnabled = TRUE;
+
+    //_SEH2_TRY
+    Err = LoadInfFile(FileNameBuffer,
+                      &FindData,
+                      InfStyle,
+                      (IsCacheEnabled ? 2 : 0),
+                      NULL,
+                      InfSourcePath,
+                      NULL,
+                      NULL,
+                      NULL,
+                      &InfFile,
+                      &ErrorLine,
+                      NULL);
+    //_SEH2_EXCEPT
+    //_SEH2_END;
+
+    if (Err != ERROR_SUCCESS)
+    {
+        ERR("SetupOpenInfFileW: Err %X\n", Err);
+        if (OutErrorLine)
+        {
+            //_SEH2_TRY
+            *OutErrorLine = ErrorLine;
+            //_SEH2_EXCEPT
+            //_SEH2_END;
+        }
+
+        goto Exit;
+    }
+
+    if (!InfClassStr)
+    {
+        ERR("SetupOpenInfFileW: InfClassStr is NULL. Exit\n");
+        goto Exit;
+    }
+
+    Err = ERROR_CLASS_MISMATCH;
+
+    ERR("SetupOpenInfFileW: FIXME\n");
     ASSERT(0);
-    return 0;
+
+Exit:
+
+    if (InfSourcePath)
+        MyFree(InfSourcePath);//pSetupFree
+
+    SetLastError(Err);
+
+    if (Err != ERROR_SUCCESS)
+    {
+        ERR("SetupOpenInfFileW: Err %X\n", Err);
+        return (HINF)INVALID_HANDLE_VALUE;
+    }
+
+    ERR("SetupOpenInfFileW: ret %X for '%S'\n", InfFile, FileName);
+    return InfFile;
 }
 #endif
 
