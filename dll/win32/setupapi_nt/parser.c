@@ -4502,6 +4502,92 @@ VOID WINAPI ReplaceLoadedInfDescriptor(PINF_FILE InfFile, PINF_FILE NewInfFile)
     MyFree(NewInfFile);//pSetupFreeWithTag('fniL')
 }
 
+DWORD WINAPI ApplyNewVolatileDirIdsToInfs(PINF_FILE InfFile1, PINF_FILE InfFile2)
+{
+    PINF_PARSE_DATA InfParse = NULL;
+    PCWSTR TemplateString;
+    PINF_FILE NewInfFile;
+    PINF_FILE inf;
+    DWORD TypeSubst;
+    DWORD ix;
+    LONG Id;
+
+    ERR("ApplyNewVolatileDirIdsToInfs: %X, %X\n", InfFile1, InfFile2);
+
+    if (InfFile2)
+        inf = InfFile2;
+    else
+        inf = InfFile1;
+
+    while (inf)
+    {
+        if (!(inf->SubstValueCount))
+            continue;
+
+        if (inf->File != INVALID_HANDLE_VALUE)
+        {
+            NewInfFile = DuplicateLoadedInfDescriptor(inf);
+            if (!NewInfFile)
+            {
+                ERR("ApplyNewVolatileDirIdsToInfs: ERROR_NOT_ENOUGH_MEMORY\n");
+
+                if (InfParse)
+                    MyFree(InfParse);//pSetupFree
+
+                return ERROR_NOT_ENOUGH_MEMORY;
+            }
+
+            ReplaceLoadedInfDescriptor(inf, NewInfFile);
+        }
+
+        for (ix = 0; ix < inf->SubstValueCount; ix++)
+        {
+            TemplateString = _pSpUtilsStringTableStringFromId(inf->StringTable, inf->SubstListHead[ix].Id);
+            ASSERT(TemplateString);
+
+            if (!InfParse)
+            {
+                InfParse = MyMalloc(sizeof(*InfParse));//MyDebugMalloc
+                if (!InfParse)
+                {
+                    ERR("ApplyNewVolatileDirIdsToInfs: ERROR_NOT_ENOUGH_MEMORY\n");
+                    return ERROR_NOT_ENOUGH_MEMORY;
+                }
+                ZeroMemory(InfParse, sizeof(*InfParse));
+            }
+
+            InfParse->Inf = InfFile1;
+            InfParse->IsVolatileDirIds = TRUE;
+
+            ProcessForSubstitutions(InfParse, TemplateString, &TypeSubst);
+
+            Id = _pSpUtilsStringTableAddString(inf->StringTable,
+                                               InfParse->Buffer,
+                                               ((inf->SubstListHead[ix].IsNotIgnoreCase ? 1 : 0) | 2),
+                                               NULL,
+                                               0);
+            if (Id == -1)
+            {
+                ERR("ApplyNewVolatileDirIdsToInfs: ERROR_NOT_ENOUGH_MEMORY\n");
+                MyFree(InfParse);//pSetupFree
+                return ERROR_NOT_ENOUGH_MEMORY;
+            }
+
+            inf->ValueBlock[inf->SubstListHead[ix].OffsetToValue] = Id;
+        }
+
+        if (InfFile2)
+            break;
+
+        inf = inf->Next;
+    }
+
+    if (InfParse)
+        MyFree(InfParse);//pSetupFree
+
+    return ERROR_SUCCESS;
+}
+
 #endif
 
 /***********************************************************************
