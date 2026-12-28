@@ -1049,12 +1049,11 @@ PWCHAR GetSystemSourcePath(VOID)
     DWORD ValueSize;
     DWORD Type;
     DWORD Err;
-    DWORD Size = sizeof(L"Software\\Microsoft\\Windows\\CurrentVersion\\Setup");
-    WCHAR SubKeyNameBuffer[Size];
+    WCHAR SubKeyNameBuffer[sizeof(L"Software\\Microsoft\\Windows\\CurrentVersion\\Setup")];
 
     //SetTrackFileAndLine();
 
-    CopyMemory(SubKeyNameBuffer, L"Software\\Microsoft\\Windows\\CurrentVersion\\Setup", Size);
+    CopyMemory(SubKeyNameBuffer, L"Software\\Microsoft\\Windows\\CurrentVersion\\Setup", sizeof(L"Software\\Microsoft\\Windows\\CurrentVersion\\Setup"));
 
     Err = RegOpenKeyExW(HKEY_LOCAL_MACHINE, SubKeyNameBuffer, 0, KEY_READ, &SubKey);
     if (Err == ERROR_SUCCESS)
