@@ -4982,6 +4982,25 @@ Exit:
     return Err;
 }
 
+PINF_LINE WINAPI InfLineFromContext(PINFCONTEXT Context)
+{
+    PINF_FILE InfFile = Context->Inf;
+    PINF_FILE Inf = Context->CurrentInf;
+    PINF_LINE InfLine;
+
+    if (!BeginSynchronizedAccess(&InfFile->PrivateResource))
+    {
+        ERR("InfLineFromContext: ret NULL\n");
+        return NULL;
+    }
+
+    InfLine = &Inf->LineBlock[Inf->SectionBlock[Context->Section].OffsetToLineBlock + Context->Line];
+
+    EndSynchronizedAccess(&InfFile->PrivateResource);
+
+    return InfLine;
+}
+
 #endif
 
 /***********************************************************************
