@@ -5533,9 +5533,10 @@ LONG WINAPI SetupGetLineCountA( HINF hinf, PCSTR name )
 /***********************************************************************
  *            SetupGetLineCountW   (SETUPAPI.@)
  */
-LONG WINAPI SetupGetLineCountW( HINF hinf, PCWSTR section )
 #if !NT_API
-{    struct inf_file *file = hinf;
+LONG WINAPI SetupGetLineCountW( HINF hinf, PCWSTR section )
+{
+    struct inf_file *file = hinf;
     int section_index;
     LONG ret = -1;
 
@@ -5550,10 +5551,53 @@ LONG WINAPI SetupGetLineCountW( HINF hinf, PCWSTR section )
     return ret;
 }
 #else
+LONG WINAPI SetupGetLineCountW(HINF InfHandle, PCWSTR Section)
 {
-    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
-    ASSERT(0);
-    return 0;
+    PINF_FILE InfFile = InfHandle;
+    PINF_FILE Inf;
+    PINF_SECTION InfSection;
+    LONG LinesInSection;
+    LONG LineCount;
+    DWORD Err = ERROR_SUCCESS;
+
+    if (!BeginSynchronizedAccess(&InfFile->PrivateResource))
+    {
+        ERR("SetupGetLineCountW: ERROR_INVALID_HANDLE\n");
+        Err = ERROR_INVALID_HANDLE;
+    }
+
+    if (Err != ERROR_SUCCESS)
+    {
+        SetLastError(Err);
+        return -1;
+    }
+
+    LineCount = -1;
+
+    for (Inf = InfFile; Inf; Inf = Inf->Next)
+    {
+        InfSection = InfLocateSection(Inf, Section, NULL);
+        if (InfSection)
+        {
+            LinesInSection = InfSection->LinesInSection;
+
+            if (LineCount == -1)
+                LineCount = LinesInSection;
+            else
+                LineCount += LinesInSection;
+        }
+    }
+
+    EndSynchronizedAccess(&InfFile->PrivateResource);
+
+    if (LineCount == -1)
+        SetLastError(ERROR_SECTION_NOT_FOUND);
+    else
+        SetLastError(ERROR_SUCCESS);
+
+    //ERR("SetupGetLineCountW: %X '%S' ret %d\n", InfHandle, Section, LineCount);
+
+    return LineCount;
 }
 #endif
 
