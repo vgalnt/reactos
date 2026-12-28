@@ -45,6 +45,7 @@ extern LPCWSTR SystemDirectory;
 extern LPCWSTR InfSearchPaths;
 extern LPCWSTR InfDirectory;
 extern LPCWSTR OsDirectory; // WindowsDirectory
+extern DWORD GlobalSetupFlags;
 
 #endif
 
@@ -4107,6 +4108,375 @@ BOOL AlignForNextBlock(HANDLE File, DWORD ByteCount)
     }
 
     return TRUE;
+}
+
+DWORD WINAPI SavePnf(PCWSTR FileName, PINF_FILE InfFile)
+{
+    WCHAR PnfNameBuffer[260];
+    PNF_HEADER PnfHeader;
+    PCWSTR FileTitle;
+    PVOID DataBlock;
+    PWCHAR pExt;
+    HANDLE File;
+    DWORD OriginalInfNameLen;
+    DWORD OsLoaderPathLen;
+    DWORD WinDirPathLen;
+    DWORD SourcePathLen;
+    DWORD BytesWritten;
+    DWORD Size;
+    DWORD Err;
+
+    ERR("SavePnf: '%S' (%X)\n", FileName, InfFile);
+
+    if (GlobalSetupFlags & 0x40)
+    {
+        ERR("SavePnf: GlobalSetupFlags %X\n", GlobalSetupFlags);
+        InfFile->Flags |= 2;
+        return ERROR_SUCCESS;
+    }
+
+    lstrcpynW(PnfNameBuffer, FileName, 260);
+    FileTitle = pSetupGetFileTitle(PnfNameBuffer);
+
+    pExt = wcsrchr(FileTitle, '.');
+    if (!pExt)
+        pExt = &PnfNameBuffer[lstrlenW(PnfNameBuffer)];
+
+    lstrcpynW(pExt, L".PNF", (260 - (pExt - PnfNameBuffer)));
+
+    File = CreateFileW(PnfNameBuffer, GENERIC_WRITE, 0, NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
+    if (File == INVALID_HANDLE_VALUE)
+    {
+        Err = GetLastError();
+        ERR("SavePnf: CreateFileW() failed (%X)\n", Err);
+        return Err;
+    }
+
+    Err = ERROR_SUCCESS;
+
+    //_SEH2_TRY
+
+    ZeroMemory(&PnfHeader, sizeof(PnfHeader));
+
+    PnfHeader.InfStyle = InfFile->InfStyle;
+    PnfHeader.Flags = 1;
+
+    if (InfFile->HasStrings)
+        PnfHeader.Flags = 3;
+
+    if (InfFile->MediaType == 2)
+        PnfHeader.Flags |= 4;
+
+    if (InfFile->Flags & 1)
+        PnfHeader.Flags |= 8;
+
+    if (InfFile->Flags & 4)
+        PnfHeader.Flags |= 0x40;
+
+    if (OsVersionInfo.dwPlatformId == 2) // OSVersionInfo
+        PnfHeader.Flags |= ((OsVersionInfo.wSuiteMask << 16) | 0x80);
+
+    if (!(GlobalSetupFlags & 0x10))
+    {
+        ERR("SavePnf: FIXME _VerifyFile()\n");PnfHeader.Flags |= 0x20;InfFile->Flags |= 2;
+        //ASSERT(0);
+        //FIXME...
+        PnfHeader.Flags |= 0x0100;
+        //FlushWVTCache();
+    }
+
+    PnfHeader.Ver = 0x0101;
+    PnfHeader.HashArraySize = 509;
+    PnfHeader.Locale = LOWORD(InfFile->Locale);
+
+    Size = INF_ALIGN(sizeof(PnfHeader));
+    PnfHeader.OffsetToOsPath = Size;
+
+    WinDirPathLen = ((lstrlenW(OsDirectory) + 1) * sizeof(WCHAR));
+    Size += INF_ALIGN(WinDirPathLen);
+
+    if (InfFile->OsLoaderPath)
+    {
+        PnfHeader.OsLoaderPathLen = Size;
+        OsLoaderPathLen = ((lstrlenW(InfFile->OsLoaderPath) + 1) * sizeof(WCHAR));
+    }
+    else
+    {
+        OsLoaderPathLen = 0;
+    }
+
+    Size += INF_ALIGN(OsLoaderPathLen);
+    PnfHeader.OffsetToStringTableDataBlock = Size;
+
+    PnfHeader.StringTableBlockSize = _pSpUtilsStringTableGetDataBlock(InfFile->StringTable, &DataBlock);
+    Size += INF_ALIGN(PnfHeader.StringTableBlockSize);
+    PnfHeader.OffsetToVersionDataBlock = Size;
+
+    PnfHeader.FileTime = InfFile->VersionBlock.FileTime;
+
+    PnfHeader.DatumCount = InfFile->VersionBlock.DatumCount;
+    PnfHeader.InfVersionDataSize = InfFile->VersionBlock.DataSize;
+
+    Size += INF_ALIGN(PnfHeader.InfVersionDataSize);
+    PnfHeader.OffsetToSectionBlock = Size;
+
+    PnfHeader.SectionCount = InfFile->SectionCount;
+
+    PnfHeader.InfSectionBlockSize = InfFile->SectionBlockSize;
+    Size += INF_ALIGN(PnfHeader.InfSectionBlockSize);
+    PnfHeader.OffsetToLineBlock = Size;
+
+    PnfHeader.InfLineBlockSize = InfFile->LineBlockSize;
+    Size += INF_ALIGN(PnfHeader.InfLineBlockSize);
+    PnfHeader.OffsetToValueBlock = Size;
+
+    PnfHeader.InfValueBlockSize = InfFile->ValueBlockSize;
+    Size += INF_ALIGN(PnfHeader.InfValueBlockSize);
+
+    if (InfFile->SourcePath)
+    {
+        PnfHeader.SourcePathLen = Size;
+        SourcePathLen = ((lstrlenW(InfFile->SourcePath) + 1) * sizeof(WCHAR));
+        Size += INF_ALIGN(SourcePathLen);
+    }
+    else
+    {
+        PnfHeader.SourcePathLen = 0;
+    }
+
+    if (InfFile->OriginalInfName)
+    {
+        PnfHeader.OriginalInfNameLen = Size;
+
+        OriginalInfNameLen = ((lstrlenW(InfFile->OriginalInfName) + 1) * sizeof(WCHAR));
+        Size += INF_ALIGN(OriginalInfNameLen);
+    }
+    else
+    {
+        PnfHeader.OriginalInfNameLen = 0;
+    }
+
+    PnfHeader.SubstValueCount = InfFile->SubstValueCount;
+
+    if (PnfHeader.SubstValueCount)
+        PnfHeader.OffsetToSubstList = Size;
+    else
+        PnfHeader.OffsetToSubstList = 0;
+
+    Size = 0;
+    if (!WriteFile(File, &PnfHeader, sizeof(PnfHeader), &BytesWritten, NULL))
+    {
+        Err = GetLastError();
+        ERR("SavePnf: Err %X\n", Err);
+        goto Finish;
+    }
+
+    ASSERT(BytesWritten == sizeof(PnfHeader));
+    Size = BytesWritten;
+
+    if (!AlignForNextBlock(File, (PnfHeader.OffsetToOsPath - BytesWritten)))
+    {
+        Err = GetLastError();
+        ERR("SavePnf: Err %X\n", Err);
+        goto Finish;
+    }
+
+    Size = PnfHeader.OffsetToOsPath;
+    if (!WriteFile(File, OsDirectory, WinDirPathLen, &BytesWritten, NULL))
+    {
+        Err = GetLastError();
+        ERR("SavePnf: Err %X\n", Err);
+        goto Finish;
+    }
+
+    ASSERT(BytesWritten == WinDirPathLen);
+    Size += BytesWritten;
+
+    if (InfFile->OsLoaderPath)
+    {
+        if (!AlignForNextBlock(File, (PnfHeader.OsLoaderPathLen - Size)))
+        {
+            Err = GetLastError();
+            ERR("SavePnf: Err %X\n", Err);
+            goto Finish;
+        }
+
+        Size = PnfHeader.OsLoaderPathLen;
+        if (!WriteFile(File, InfFile->OsLoaderPath, OsLoaderPathLen, &BytesWritten, NULL))
+        {
+            Err = GetLastError();
+            ERR("SavePnf: Err %X\n", Err);
+            goto Finish;
+        }
+
+        ASSERT(BytesWritten == OsLoaderPathLen);
+        Size += BytesWritten;
+    }
+
+    if (!AlignForNextBlock(File, (PnfHeader.OffsetToStringTableDataBlock - Size)))
+    {
+        Err = GetLastError();
+        ERR("SavePnf: Err %X\n", Err);
+        goto Finish;
+    }
+
+    Size = PnfHeader.OffsetToStringTableDataBlock;
+    if (!WriteFile(File, DataBlock, PnfHeader.StringTableBlockSize, &BytesWritten, NULL))
+    {
+        Err = GetLastError();
+        ERR("SavePnf: Err %X\n", Err);
+        goto Finish;
+    }
+
+    ASSERT(BytesWritten == PnfHeader.StringTableBlockSize);
+    Size += BytesWritten;
+
+    if (!AlignForNextBlock(File, (PnfHeader.OffsetToVersionDataBlock - Size)))
+    {
+        Err = GetLastError();
+        ERR("SavePnf: Err %X\n", Err);
+        goto Finish;
+    }
+
+    Size = PnfHeader.OffsetToVersionDataBlock;
+    if (!WriteFile(File, InfFile->VersionBlock.DataBlock, PnfHeader.InfVersionDataSize, &BytesWritten, NULL))
+    {
+        Err = GetLastError();
+        ERR("SavePnf: Err %X\n", Err);
+        goto Finish;
+    }
+
+    ASSERT(BytesWritten == PnfHeader.InfVersionDataSize);
+    Size += BytesWritten;
+
+    if (!AlignForNextBlock(File, (PnfHeader.OffsetToSectionBlock - Size)))
+    {
+        Err = GetLastError();
+        ERR("SavePnf: Err %X\n", Err);
+        goto Finish;
+    }
+
+    Size = PnfHeader.OffsetToSectionBlock;
+    if (!WriteFile(File, InfFile->SectionBlock, PnfHeader.InfSectionBlockSize, &BytesWritten, NULL))
+    {
+        Err = GetLastError();
+        ERR("SavePnf: Err %X\n", Err);
+        goto Finish;
+    }
+
+    ASSERT(BytesWritten == PnfHeader.InfSectionBlockSize);
+    Size += BytesWritten;
+
+    if (!AlignForNextBlock(File, (PnfHeader.OffsetToLineBlock - Size)))
+    {
+        Err = GetLastError();
+        ERR("SavePnf: Err %X\n", Err);
+        goto Finish;
+    }
+
+    Size = PnfHeader.OffsetToLineBlock;
+    if (!WriteFile(File, InfFile->LineBlock, PnfHeader.InfLineBlockSize, &BytesWritten, NULL))
+    {
+        Err = GetLastError();
+        ERR("SavePnf: Err %X\n", Err);
+        goto Finish;
+    }
+
+    ASSERT(BytesWritten == PnfHeader.InfLineBlockSize);
+    Size += BytesWritten;
+
+    if (!AlignForNextBlock(File, (PnfHeader.OffsetToValueBlock - Size)))
+    {
+        Err = GetLastError();
+        ERR("SavePnf: Err %X\n", Err);
+        goto Finish;
+    }
+
+    Size = PnfHeader.OffsetToValueBlock;
+    if (!WriteFile(File, InfFile->ValueBlock, PnfHeader.InfValueBlockSize, &BytesWritten, NULL))
+    {
+        Err = GetLastError();
+        ERR("SavePnf: Err %X\n", Err);
+        goto Finish;
+    }
+
+    ASSERT(BytesWritten == PnfHeader.InfValueBlockSize);
+    Size += BytesWritten;
+
+    if (InfFile->SourcePath)
+    {
+        if (!AlignForNextBlock(File, (PnfHeader.SourcePathLen - Size)))
+        {
+            Err = GetLastError();
+            ERR("SavePnf: Err %X\n", Err);
+            goto Finish;
+        }
+
+        Size = PnfHeader.SourcePathLen;
+        if (!WriteFile(File, InfFile->SourcePath, SourcePathLen, &BytesWritten, NULL))
+        {
+            Err = GetLastError();
+            ERR("SavePnf: Err %X\n", Err);
+            goto Finish;
+        }
+
+        ASSERT(BytesWritten == SourcePathLen);
+        Size += BytesWritten;
+    }
+
+    if (InfFile->OriginalInfName)
+    {
+        if (!AlignForNextBlock(File, (PnfHeader.OriginalInfNameLen - Size)))
+        {
+            Err = GetLastError();
+            ERR("SavePnf: Err %X\n", Err);
+            goto Finish;
+        }
+
+        Size = PnfHeader.OriginalInfNameLen;
+        if (!WriteFile(File, InfFile->OriginalInfName, OriginalInfNameLen, &BytesWritten, NULL))
+        {
+            Err = GetLastError();
+            ERR("SavePnf: Err %X\n", Err);
+            goto Finish;
+        }
+
+        ASSERT(BytesWritten == OriginalInfNameLen);
+        Size += BytesWritten;
+    }
+
+    if (PnfHeader.SubstValueCount)
+    {
+        if (!AlignForNextBlock(File, (PnfHeader.OffsetToSubstList - Size)))
+        {
+            Err = GetLastError();
+            ERR("SavePnf: Err %X\n", Err);
+            goto Finish;
+        }
+
+        if (!WriteFile(File, InfFile->SubstListHead, (PnfHeader.SubstValueCount * sizeof(STRINGSUBST_NODE)), &BytesWritten, NULL))
+        {
+            Err = GetLastError();
+            ERR("SavePnf: Err %X\n", Err);
+            goto Finish;
+        }
+
+        ASSERT(BytesWritten == (PnfHeader.SubstValueCount * sizeof(STRINGSUBST_NODE)));
+    }
+
+Finish:
+    //_SEH2_EXCEPT
+    //_SEH2_END;
+
+    CloseHandle(File);
+
+    if (Err != ERROR_SUCCESS)
+    {
+        ERR("SavePnf: Err %X\n", Err);
+        DeleteFileW(PnfNameBuffer);
+    }
+
+    return Err;
 }
 
 #endif
