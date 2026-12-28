@@ -3394,7 +3394,7 @@ VOID WINAPI ParseValueString(PINF_PARSE_DATA Context, PWCHAR* OutLocation, BOOL 
     DWORD ix = 0;
     BOOL IsStartQuotes = FALSE;
 
-    ERR("ParseValueString: %X, '%S'\n", *OutLocation, *OutLocation);
+    TRACE("ParseValueString: %X, '%S'\n", *OutLocation, *OutLocation);
 
     pChar = Buffer;
     FrontOfBuffer = (pChar - 1);
@@ -3511,7 +3511,7 @@ DWORD ParseValuesLine(PINF_PARSE_DATA Context, PWCHAR* OutLocation)
     BOOL IsFirstValue = FALSE;
     BOOL IsHaveKey;
 
-    ERR("ParseValuesLine: %X, '%S'\n", *OutLocation, *OutLocation);
+    TRACE("ParseValuesLine: %X, '%S'\n", *OutLocation, *OutLocation);
 
     SectionEnd = Context->SectionEnd;
 
@@ -3651,7 +3651,7 @@ DWORD WINAPI ParseGenericLine(PINF_PARSE_DATA Context, PWCHAR* OutCurrentLine, B
 {
     WCHAR Char;
 
-    ERR("ParseGenericLine: %X, %X, '%S'\n", Context, *OutCurrentLine, *OutCurrentLine);
+    TRACE("ParseGenericLine: %X, %X, '%S'\n", Context, *OutCurrentLine, *OutCurrentLine);
 
     *OutParseResult = FALSE;
 
@@ -3763,7 +3763,7 @@ DWORD WINAPI ParseNewInf(PWCHAR FileImage, DWORD CharCount, PWCHAR InfPath, PWCH
     DWORD ix;
     BOOL ParseResult;
 
-    ERR("ParseNewInf: '%S', %X (%d), '%S' (%X)\n", FileImage, CharCount, CharCount, InfPath, PreprocessData->StringsSection);
+    TRACE("ParseNewInf: '%S', %X (%d), '%S' (%X)\n", FileImage, CharCount, CharCount, InfPath, PreprocessData->StringsSection);
 
     *OutErrorLine = 0;
 
@@ -4947,17 +4947,17 @@ Finish:
         if (IsPnfWasOpened)
         {
             //pSetupWriteLogEntry(LogContext, 112, 0xEE4D, 0, FileName, Locale);
-            ERR("LoadInfFile: Opened the PNF file of '%S' (Language = %04X.\n", FileName, Locale);
+            ERR("LoadInfFile: Opened the PNF file of '%S' (Language = %04X.)\n", FileName, Locale);
         }
         else if (IsPnfWasCreated)
         {
             //pSetupWriteLogEntry(LogContext, 112, 0xEE72, 0, FileName, Locale);
-            ERR("LoadInfFile: Opened INF '%S', PNF created (Language = %04X.\n", FileName, Locale);
+            ERR("LoadInfFile: Opened INF '%S', PNF created (Language = %04X.)\n", FileName, Locale);
         }
         else
         {
             //pSetupWriteLogEntry(LogContext, 112, 0xEE6F, 0, FileName, Locale);
-            ERR("LoadInfFile: Opened INF '%S', PNF not created (Language = %04X.\n", FileName, Locale);
+            ERR("LoadInfFile: Opened INF '%S', PNF not created (Language = %04X.)\n", FileName, Locale);
         }
     }
 

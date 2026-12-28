@@ -1015,7 +1015,7 @@ LONG WINAPI _pSpUtilsStringTableLookUpString(PSTRING_TABLE StringTable, LPWSTR S
     LONG Offset;
     LONG RetOffset = -1;
 
-    ERR("_pSpUtilsStringTableLookUpString: %X, '%S', %X\n", StringTable, String, Flags);
+    TRACE("_pSpUtilsStringTableLookUpString: %X, '%S', %X\n", StringTable, String, Flags);
 
     if (Flags & 1)
         Flags &= ~2;
@@ -1025,7 +1025,7 @@ LONG WINAPI _pSpUtilsStringTableLookUpString(PSTRING_TABLE StringTable, LPWSTR S
     Offset = *((PLONG)StringTable->DataBlock + Hash);
     if (Offset == -1)
     {
-        ERR("_pSpUtilsStringTableLookUpString: Offset == -1\n");
+        TRACE("_pSpUtilsStringTableLookUpString: Offset == -1\n");
         RetEntry = NULL;
         goto Exit;
     }
@@ -1094,7 +1094,7 @@ Exit:
     if (OutEntry)
         *OutEntry = RetEntry;
 
-    ERR("_pSpUtilsStringTableLookUpString: ret RetOffset %X (%d)\n", RetOffset, RetOffset);
+    TRACE("_pSpUtilsStringTableLookUpString: ret RetOffset %X (%d)\n", RetOffset, RetOffset);
     return RetOffset;
 }
 
