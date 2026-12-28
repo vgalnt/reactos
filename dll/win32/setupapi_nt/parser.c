@@ -4479,6 +4479,16 @@ Finish:
     return Err;
 }
 
+VOID FreeInfFile(PINF_FILE InfFile)
+{
+    if (BeginSynchronizedAccess(&InfFile->PrivateResource))
+    {
+        DestroyPrivateResource(&InfFile->PrivateResource);
+        FreeInfOrPnfStructures(InfFile);
+        MyFree(InfFile);//pSetupFreeWithTag('fniL')
+    }
+}
+
 #endif
 
 /***********************************************************************
