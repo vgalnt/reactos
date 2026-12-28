@@ -516,6 +516,73 @@ typedef struct _INF_PARSE_DATA
     WCHAR Buffer[0x1001];
 } INF_PARSE_DATA, *PINF_PARSE_DATA;
 
+typedef struct _SP_QUEUE_NODE
+{
+    struct _SP_QUEUE_NODE* Next;
+    DWORD Unknown;
+    LONG SourceRootPathId;
+    LONG SourcePathId;
+    LONG SourceFileNameId;
+    LONG TargetPathId;
+    LONG TargetFileNameId;
+    LONG SecurityInfoId;
+    struct _SOURCE_MEDIA_INFO* SourceMediaInfo;
+    DWORD StyleFlags;
+    DWORD InternalFlags;
+    PVOID CatalogNode;
+} SP_QUEUE_NODE, *PSP_QUEUE_NODE;
+
+typedef struct _SOURCE_MEDIA_INFO
+{
+    struct _SOURCE_MEDIA_INFO* Next;
+    LONG DescriptionId;
+    LONG Description2Id;
+    LONG TagFileId;
+    LONG TagOrCabFileNameId;
+    LONG RootPathId;
+    PSP_QUEUE_NODE CopyQueue;
+    DWORD NodeCount;
+    DWORD Flags;
+} SOURCE_MEDIA_INFO, *PSOURCE_MEDIA_INFO;
+
+typedef struct _TARGET_INFO
+{
+    LONG PathId;
+    LONG DirId;
+    LONG FileNameId;
+    LONG Unknown1;
+    LONG Unknown2;
+    LONG Unknown3;
+    LONG Unknown4;
+    DWORD InternalFlags;
+} TARGET_INFO, *PTARGET_INFO;
+
+typedef struct _SP_FILE_QUEUE
+{
+    PSP_QUEUE_NODE BackupHead;
+    PSP_QUEUE_NODE DeleteHead;
+    PSP_QUEUE_NODE RenameHead;
+    UINT CopyNodeCount;
+    UINT DeleteCounter;
+    UINT RenameCounter;
+    UINT BackupCounter;
+    PSOURCE_MEDIA_INFO SourceMediaInfoHead;
+    DWORD SourceMediaInfoCounter;
+    PVOID CatalogNode;
+    DWORD DriverSigningPolicy;
+    LONG DescriptionNameId;
+    SP_ALTPLATFORM_INFO_V2 AltPlatformInfo;
+    PSP_ALTPLATFORM_INFO_V2 ValidationPlatform;
+    PSTRING_TABLE StringTable;
+    LONG LockRefCount;
+    DWORD QueueFlags;
+    PSTRING_TABLE TargetStringTable;
+    DWORD Tag;
+    PVOID LogContext;
+    HCATADMIN CatAdmin;
+    PVOID Hsbg;
+} SP_FILE_QUEUE, *PSP_FILE_QUEUE;
+
 #endif
 
 /* FUNCTIONS *****************************************************************/

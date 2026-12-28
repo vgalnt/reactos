@@ -500,7 +500,8 @@ static BOOL extract_cabinet_file( const WCHAR *cabinet, const WCHAR *root,
  */
 HSPFILEQ WINAPI SetupOpenFileQueue(void)
 #if !NT_API
-{    struct file_queue *queue;
+{
+    struct file_queue *queue;
 
     if (!(queue = HeapAlloc( GetProcessHeap(), HEAP_ZERO_MEMORY, sizeof(*queue))))
         return INVALID_HANDLE_VALUE;
@@ -508,9 +509,69 @@ HSPFILEQ WINAPI SetupOpenFileQueue(void)
 }
 #else
 {
-    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
-    ASSERT(0);
-    return 0;
+    PSP_FILE_QUEUE FileQueue;
+    DWORD Err;
+
+    FileQueue = MyMalloc(sizeof(*FileQueue));//MyDebugMalloc
+    if (!FileQueue)
+    {
+        ERR("SetupOpenFileQueue: ERROR_NOT_ENOUGH_MEMORY\n");
+        Err = ERROR_NOT_ENOUGH_MEMORY;
+        goto Exit;
+    }
+    ZeroMemory(FileQueue, sizeof(*FileQueue));
+
+    FileQueue->StringTable = pSetupStringTableInitialize();
+    if (!FileQueue->StringTable)
+    {
+        ERR("SetupOpenFileQueue: ERROR_NOT_ENOUGH_MEMORY\n");
+        Err = ERROR_NOT_ENOUGH_MEMORY;
+        goto Exit;
+    }
+
+    FileQueue->TargetStringTable = pSetupStringTableInitializeEx(sizeof(TARGET_INFO), 0);
+    if (!FileQueue->TargetStringTable)
+    {
+        ERR("SetupOpenFileQueue: ERROR_NOT_ENOUGH_MEMORY\n");
+        Err = ERROR_NOT_ENOUGH_MEMORY;
+        goto Exit;
+    }
+
+    FileQueue->QueueFlags = 1;
+    FileQueue->Tag = 0xC78E1098;
+
+    //FileQueue->DriverSigningPolicy = pSetupGetCurrentDriverSigningPolicy(0);
+
+    Err = 0;//Err = CreateLogContext(0, 1, &FileQueue->LogContext);
+
+Exit:
+
+    if (Err == ERROR_SUCCESS)
+        return FileQueue;
+
+    ERR("SetupOpenFileQueue: Err %X\n", Err);
+
+    if (FileQueue)
+    {
+        if (FileQueue->StringTable)
+            pSetupStringTableDestroy(FileQueue->StringTable);
+
+        if (FileQueue->TargetStringTable)
+            pSetupStringTableDestroy(FileQueue->TargetStringTable);
+
+        if (FileQueue->LogContext)
+        {
+            ERR("%s: FIXME\n", __FUNCTION__);
+            ASSERT(0);
+            //DeleteLogContext(FileQueue->LogContext);
+        }
+
+        MyFree(FileQueue);//pSetupFree
+    }
+
+    SetLastError(Err);
+
+    return INVALID_HANDLE_VALUE;
 }
 #endif
 
