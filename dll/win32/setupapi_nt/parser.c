@@ -5510,7 +5510,8 @@ BOOL WINAPI SetupEnumInfSectionsW( HINF hinf, UINT index, PWSTR buffer, DWORD si
  */
 LONG WINAPI SetupGetLineCountA( HINF hinf, PCSTR name )
 #if !NT_API
-{    UNICODE_STRING sectionW;
+{
+    UNICODE_STRING sectionW;
     LONG ret = -1;
 
     if (!RtlCreateUnicodeStringFromAsciiz( &sectionW, name ))
@@ -5606,7 +5607,8 @@ LONG WINAPI SetupGetLineCountW(HINF InfHandle, PCWSTR Section)
  */
 BOOL WINAPI SetupGetLineByIndexA( HINF hinf, PCSTR section, DWORD index, INFCONTEXT *context )
 #if !NT_API
-{    UNICODE_STRING sectionW;
+{
+    UNICODE_STRING sectionW;
     BOOL ret = FALSE;
 
     if (!RtlCreateUnicodeStringFromAsciiz( &sectionW, section ))
@@ -5629,9 +5631,10 @@ BOOL WINAPI SetupGetLineByIndexA( HINF hinf, PCSTR section, DWORD index, INFCONT
 /***********************************************************************
  *            SetupGetLineByIndexW   (SETUPAPI.@)
  */
-BOOL WINAPI SetupGetLineByIndexW( HINF hinf, PCWSTR section, DWORD index, INFCONTEXT *context )
 #if !NT_API
-{    struct inf_file *file = hinf;
+BOOL WINAPI SetupGetLineByIndexW( HINF hinf, PCWSTR section, DWORD index, INFCONTEXT *context )
+{
+    struct inf_file *file = hinf;
     int section_index;
 
     for (file = hinf; file; file = file->next)
@@ -5655,10 +5658,83 @@ BOOL WINAPI SetupGetLineByIndexW( HINF hinf, PCWSTR section, DWORD index, INFCON
     return FALSE;
 }
 #else
+BOOL WINAPI SetupGetLineByIndexW(HINF InfHandle, PCWSTR Section, DWORD Index, PINFCONTEXT Context)
 {
-    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
-    ASSERT(0);
-    return 0;
+    PINF_FILE InfFile = InfHandle;
+    PINF_LINE InfLine;
+    PINF_SECTION InfSection;
+    DWORD SectionNumber;
+    DWORD CurLineNumberUB;
+    DWORD LineNumber;
+    PINF_FILE Inf;
+    DWORD Err = ERROR_SUCCESS;
+
+    //_SEH2_TRY
+    if (!BeginSynchronizedAccess(&InfFile->PrivateResource))
+    {
+        ERR("SetupGetLineByIndexW: ERROR_INVALID_HANDLE\n");
+        Err = ERROR_INVALID_HANDLE;
+    }
+    //_SEH2_EXCEPT
+    //_SEH2_END;
+
+    if (Err != ERROR_SUCCESS)
+    {
+        SetLastError(Err);
+        return FALSE;
+    }
+
+    CurLineNumberUB = 0;
+
+    //_SEH2_TRY
+
+    for (Inf = InfFile; ; Inf = Inf->Next)
+    {
+        if (!Inf)
+            break;
+
+        InfSection = InfLocateSection(Inf, Section, &SectionNumber);
+        if (!InfSection)
+            continue;
+
+        ASSERT(Index >= CurLineNumberUB);
+        LineNumber = (Index - CurLineNumberUB);
+
+        if (InfLocateLine(Inf, InfSection, NULL, &LineNumber, &InfLine))
+            break;
+
+        CurLineNumberUB += InfSection->LinesInSection;
+    }
+
+    //_SEH2_EXCEPT
+    //_SEH2_END;
+
+    EndSynchronizedAccess(&InfFile->PrivateResource);
+
+    if (Err != ERROR_SUCCESS)
+    {
+        SetLastError(Err);
+        return FALSE;
+    }
+
+    if (!Inf)
+    {
+        Err = ERROR_LINE_NOT_FOUND;
+        goto Exit;
+    }
+
+    //_SEH2_TRY
+    Context->Inf = InfFile;
+    Context->CurrentInf = Inf;
+    Context->Section = SectionNumber;
+    Context->Line = LineNumber;
+    //_SEH2_EXCEPT
+    //_SEH2_END;
+
+Exit:
+
+    SetLastError(Err);
+    return (Err == ERROR_SUCCESS);
 }
 #endif
 
