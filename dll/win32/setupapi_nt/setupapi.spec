@@ -561,7 +561,7 @@
 @ stdcall pSetupGuidFromString(wstr ptr)
 @ stub pSetupHandleFailedVerification
 @ stdcall pSetupInfCacheBuild(long)
-@ stub pSetupInfIsFromOemLocation
+@ stdcall pSetupInfIsFromOemLocation(wstr long)
 @ stdcall pSetupInstallCatalog(wstr wstr ptr)
 @ stub pSetupInstallStopEx
 @ stdcall pSetupIsGuidNull(ptr)
