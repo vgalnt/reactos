@@ -4588,6 +4588,400 @@ DWORD WINAPI ApplyNewVolatileDirIdsToInfs(PINF_FILE InfFile1, PINF_FILE InfFile2
     return ERROR_SUCCESS;
 }
 
+DWORD WINAPI ParseOldInf(PWCHAR FileImage, DWORD CharCount, PVOID LogContext, PINF_FILE* OutInf, UINT* OutErrorLine)
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(FALSE);
+    return 0;
+}
+
+DWORD WINAPI
+LoadInfFile(PCWSTR FileName,
+            WIN32_FIND_DATAW* OutFindData,
+            DWORD InfStyle,
+            DWORD Flags,
+            PWCHAR ClassGuidName,
+            PWCHAR InfSourcePath,
+            LPCWSTR OriginalInfName,
+            PINF_FILE AppendInf,
+            PVOID InLogContext,
+            PINF_FILE* OutInfFile,
+            PUINT OutErrorLine,
+            BOOL* OutPnfWasUsed)
+{
+    READ_TEXT_FILE_CONTEXT ReadContext;
+    PREPROCESS_INF_DATA PreprocessData;
+    PINF_FILE InfFile;
+    PINF_FILE PrevInf;
+    PWCHAR InfOriginalNameToMigrate;
+    PWCHAR InfSourcePathToMigrate;
+    PWCHAR OsLoaderPath = NULL;
+    PWCHAR InfPath;
+    HANDLE File;
+    PVOID LogContext = NULL;
+    DWORD InfSourcePathToMigrateMediaType = 0;
+    ULONG Locale;
+    DWORD Err;
+    BOOL IsPnfWasCreated = FALSE;
+    BOOL IsPnfWasOpened = FALSE;
+    BOOL IsWindows95Inf;
+    BOOL IsSavePnf;
+
+    ERR("LoadInfFile: '%S', %X, %X\n", FileName, Flags, AppendInf);
+
+    IsSavePnf = ((Flags & 2) == 2);
+
+    ASSERT(!(AppendInf && OutPnfWasUsed));
+    ASSERT(!(AppendInf && (Flags & 4))); // LDINF_FLAG_IGNORE_VOLATILE_DIRIDS
+
+    *OutErrorLine = 0;
+
+    if (OutPnfWasUsed)
+        *OutPnfWasUsed = FALSE;
+
+    if (OutFindData->nFileSizeHigh)
+    {
+        ERR("LoadInfFile: ERROR_GENERAL_SYNTAX\n");
+        return ERROR_GENERAL_SYNTAX;
+    }
+
+    if (!OutFindData->nFileSizeLow)
+    {
+        ERR("LoadInfFile: ERROR_GENERAL_SYNTAX\n");
+        return ERROR_GENERAL_SYNTAX;
+    }
+
+    if (!AppendInf)
+    {
+        Locale = (WORD)GetThreadLocale();
+    }
+    else
+    {
+        if (AppendInf->InfStyle & INF_STYLE_OLDNT)
+        {
+            ERR("LoadInfFile: ERROR_WRONG_INF_STYLE\n");
+            return ERROR_WRONG_INF_STYLE;
+        }
+
+        InfFile = AppendInf;
+
+        while (TRUE)
+        {
+            if (!lstrcmpiW(AppendInf->VersionBlock.Filename, FileName))
+            {
+                ERR("LoadInfFile: ret ERROR_SUCCESS for '%S'\n", FileName);
+                *OutInfFile = AppendInf;
+                return ERROR_SUCCESS;
+            }
+
+            if (InfFile->OsLoaderPath)
+            {
+                if (OsLoaderPath)
+                {
+                    ASSERT(!lstrcmpiW(InfFile->OsLoaderPath, OsLoaderPath));//lstrcmpi
+                }
+                else
+                {
+                    OsLoaderPath = InfFile->OsLoaderPath;
+                }
+            }
+
+            PrevInf = InfFile;
+            InfFile = InfFile->Next;
+
+            if (!InfFile)
+            {
+                Locale = AppendInf->Locale;
+                break;
+            }
+        }
+    }
+
+    //InheritLogContext(InLogContext, &LogContext);
+
+    if (!(Flags & 0x10))
+    {
+        if (!InfSourcePath && !(Flags & 0x20))
+            Flags |= 0x40;
+
+        if (LoadPrecompiledInf(FileName,
+                               &OutFindData->ftLastWriteTime,
+                               OsLoaderPath,
+                               Locale,
+                               Flags,
+                               LogContext,
+                               &InfFile,
+                               &InfSourcePathToMigrate,
+                               &InfSourcePathToMigrateMediaType,
+                               &InfOriginalNameToMigrate))
+        {
+            if (!(InfFile->InfStyle & (WORD)InfStyle))
+            {
+                ERR("LoadInfFile: ERROR_WRONG_INF_STYLE\n");
+                FreeInfFile(InfFile);
+                //DeleteLogContext(LogContext);
+                return ERROR_WRONG_INF_STYLE;
+            }
+
+            if (AppendInf)
+            {
+                InfFile->Prev = PrevInf;
+                PrevInf->Next = InfFile;
+            }
+
+            IsPnfWasOpened = TRUE;
+
+            if (OutPnfWasUsed)
+                *OutPnfWasUsed = TRUE;
+
+            Err = ERROR_SUCCESS;
+            goto Finish;
+        }
+
+        Err = GetLastError();
+        if (Err == ERROR_SHARING_VIOLATION || Err == ERROR_LOCK_VIOLATION)
+        {
+            ERR("LoadPrecompiledInf: Err %X\n", Err);
+            IsSavePnf = FALSE;
+        }
+
+        if (InfSourcePathToMigrateMediaType)
+        {
+            InfSourcePath = InfSourcePathToMigrate;
+
+            if (InfSourcePathToMigrateMediaType == 1)
+                Flags &= ~0x20;
+            else
+                Flags |= 0x20;
+
+            OriginalInfName = InfOriginalNameToMigrate;
+        }
+    }
+
+    File = CreateFileW(FileName, GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING, 0, NULL);
+    if (File == INVALID_HANDLE_VALUE)
+    {
+        Err = GetLastError();
+        ERR("LoadPrecompiledInf: Err %X\n", Err);
+        goto Exit;
+    }
+
+    Err = ReadAsciiOrUnicodeTextFile(File, &ReadContext, LogContext);
+    if (Err != ERROR_SUCCESS)
+    {
+        ERR("LoadPrecompiledInf: Err %X\n", Err);
+        goto Finish;
+    }
+
+    InfFile = NULL;
+
+    Err = PreprocessInf(ReadContext.Buffer,
+                        &ReadContext.CharCount,
+                        ((Flags & 1) == 1),
+                        ClassGuidName,
+                        Locale,
+                        LogContext,
+                        FileName,
+                        &IsWindows95Inf,
+                        &PreprocessData);
+
+    if (Err == ERROR_SUCCESS)
+    {
+        Err = ERROR_WRONG_INF_STYLE;
+
+        if (IsWindows95Inf)
+        {
+            if (InfStyle & INF_STYLE_WIN4)
+            {
+                if (!(Flags & 0x20))
+                    InfPath = InfSourcePath;
+                else
+                    InfPath = L"A:\\";
+
+                Err = ParseNewInf(ReadContext.Buffer,
+                                  ReadContext.CharCount,
+                                  InfPath,
+                                  OsLoaderPath,
+                                  LogContext,
+                                  &InfFile,
+                                  OutErrorLine,
+                                  &PreprocessData);
+            }
+        }
+        else if (!AppendInf && (InfStyle & INF_STYLE_OLDNT))
+        {
+            Err = ParseOldInf(ReadContext.Buffer, ReadContext.CharCount, LogContext, &InfFile, OutErrorLine);
+        }
+    }
+
+    DestroyTextFileReadBuffer(&ReadContext);
+
+    if (Err != ERROR_SUCCESS)
+    {
+        ERR("LoadPrecompiledInf: Err %X\n", Err);
+        goto Finish;
+    }
+
+    *OutErrorLine = 0;
+
+    Err = CreateInfVersionNode(InfFile, FileName, &OutFindData->ftLastWriteTime);
+    if (Err != ERROR_SUCCESS)
+    {
+        ERR("LoadPrecompiledInf: Err %X\n", Err);
+        FreeInfFile(InfFile);
+        goto Finish;
+    }
+
+    InfFile->MediaType = ((Flags & 0x20) ? 2 : 1);
+
+    if (InfSourcePath)
+    {
+        InfFile->SourcePath = pSetupDuplicateString(InfSourcePath);//TrackedDuplicateString
+        if (!InfFile->SourcePath)
+        {
+            ERR("LoadPrecompiledInf: ERROR_NOT_ENOUGH_MEMORY\n");
+            Err = ERROR_NOT_ENOUGH_MEMORY;
+            FreeInfFile(InfFile);
+            goto Finish;
+        }
+    }
+
+    if (OriginalInfName)
+    {
+        ASSERT(lstrcmpiW(OriginalInfName, pSetupGetFileTitle(FileName)));//lstrcmpi
+
+        InfFile->OriginalInfName = pSetupDuplicateString(OriginalInfName);//TrackedDuplicateString
+        if (!InfFile->OriginalInfName)
+        {
+            ERR("LoadInfFile: ERROR_NOT_ENOUGH_MEMORY\n");
+            Err = ERROR_NOT_ENOUGH_MEMORY;
+            FreeInfFile(InfFile);
+            goto Finish;
+        }
+    }
+
+    InfFile->Locale = Locale;
+
+    if (Flags & 0x80)
+        InfFile->Flags = 4;
+
+    if (IsSavePnf)
+    {
+        Err = SavePnf(FileName, InfFile);
+
+        if (Err == ERROR_SUCCESS)
+        {
+            IsPnfWasCreated = TRUE;
+
+            if (OutPnfWasUsed)
+                *OutPnfWasUsed = TRUE;
+        }
+        else if ((Err != ERROR_SHARING_VIOLATION && Err != ERROR_LOCK_VIOLATION) || !(Flags & 0x0100))
+        {
+            ERR("LoadPrecompiledInf: Err %X\n", Err);
+
+            if (!(Flags & 0x10))
+                Err = ERROR_SUCCESS;
+        }
+        else
+        {
+            Err = ERROR_SUCCESS;
+        }
+    }
+
+    if (Err != ERROR_SUCCESS)
+    {
+        ERR("LoadPrecompiledInf: Err %X\n", Err);
+        FreeInfFile(InfFile);
+        goto Finish;
+    }
+
+    if (AppendInf)
+    {
+        InfFile->Prev = PrevInf;
+        PrevInf->Next = InfFile;
+    }
+
+Finish:
+
+    if (AppendInf)
+    {
+        if (Err == ERROR_SUCCESS)
+        {
+            if (AppendInf->UserDirIdList.Count || (InfFile->Flags & 1))
+            {
+                Err = ApplyNewVolatileDirIdsToInfs(AppendInf, InfFile);
+
+                if (Err != ERROR_SUCCESS)
+                {
+                    ASSERT(InfFile->Prev);
+                    InfFile->Prev->Next = InfFile->Next;
+                    FreeInfFile(InfFile);
+                }
+                else
+                {
+                    *OutInfFile = AppendInf;
+                }
+            }
+            else
+            {
+                *OutInfFile = AppendInf;
+            }
+        }
+    }
+    else if (Err == ERROR_SUCCESS)
+    {
+        if ((InfFile->Flags & 1) && !(Flags & 4))
+        {
+            Err = ApplyNewVolatileDirIdsToInfs(InfFile, NULL);
+        }
+
+        if (Err == ERROR_SUCCESS)
+            *OutInfFile = InfFile;
+        else
+            FreeInfFile(InfFile);
+    }
+
+    if (Err == ERROR_SUCCESS)
+    {
+        if (IsPnfWasOpened)
+        {
+            //pSetupWriteLogEntry(LogContext, 112, 0xEE4D, 0, FileName, Locale);
+            ERR("LoadInfFile: Opened the PNF file of '%S' (Language = %04X.\n", FileName, Locale);
+        }
+        else if (IsPnfWasCreated)
+        {
+            //pSetupWriteLogEntry(LogContext, 112, 0xEE72, 0, FileName, Locale);
+            ERR("LoadInfFile: Opened INF '%S', PNF created (Language = %04X.\n", FileName, Locale);
+        }
+        else
+        {
+            //pSetupWriteLogEntry(LogContext, 112, 0xEE6F, 0, FileName, Locale);
+            ERR("LoadInfFile: Opened INF '%S', PNF not created (Language = %04X.\n", FileName, Locale);
+        }
+    }
+
+Exit:
+
+    if (InfSourcePathToMigrateMediaType)
+    {
+        if (InfSourcePathToMigrate)
+            MyFree(InfSourcePathToMigrate);//pSetupFree
+
+        if (InfOriginalNameToMigrate)
+            MyFree(InfOriginalNameToMigrate);//pSetupFree
+    }
+
+    //DeleteLogContext(LogContext);
+
+    if (Err != ERROR_SUCCESS)
+    {
+        ERR("LoadInfFile: ret Err %X for '%S'\n", Err, FileName);
+    }
+
+    return Err;
+}
+
 #endif
 
 /***********************************************************************
