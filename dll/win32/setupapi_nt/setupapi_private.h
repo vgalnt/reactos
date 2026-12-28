@@ -670,6 +670,7 @@ LONG WINAPI _pSpUtilsStringTableLookUpString(PSTRING_TABLE StringTable, LPWSTR S
 LONG WINAPI _pSpUtilsStringTableAddString(PSTRING_TABLE StringTable, LPWSTR InString, DWORD Flags, PVOID ExtraData, DWORD ExtraDataSize);
 PWCHAR WINAPI _pSpUtilsStringTableStringFromId(PSTRING_TABLE StringTable, DWORD Id);
 VOID _pSpUtilsStringTableTrim(PSTRING_TABLE InStringTable);
+ULONG _pSpUtilsStringTableGetDataBlock(PSTRING_TABLE StringTable, PVOID* OutDataBlock);
 PSTRING_TABLE WINAPI _pSpUtilsStringTableInitializeFromMemoryMappedFile(PVOID DataBlock, DWORD BlockSize, LCID Locale, DWORD ExtraDataCount);
 
 #endif

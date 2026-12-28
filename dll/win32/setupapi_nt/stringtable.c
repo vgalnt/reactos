@@ -1262,6 +1262,12 @@ VOID _pSpUtilsStringTableTrim(PSTRING_TABLE InStringTable)
     }
 }
 
+ULONG _pSpUtilsStringTableGetDataBlock(PSTRING_TABLE StringTable, PVOID* OutDataBlock)
+{
+    *OutDataBlock = StringTable->DataBlock;
+    return StringTable->CurrentDataSize;
+}
+
 PSTRING_TABLE WINAPI _pSpUtilsStringTableInitializeFromMemoryMappedFile(PVOID DataBlock, DWORD BlockSize, LCID Locale, DWORD ExtraDataCount)
 {
     PSTRING_TABLE StringTable;
