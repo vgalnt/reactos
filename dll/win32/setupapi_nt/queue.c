@@ -493,6 +493,14 @@ static BOOL extract_cabinet_file( const WCHAR *cabinet, const WCHAR *root,
 }
 
 #else
+
+BOOL WINAPI _SetupCommitFileQueue(HWND Owner, HSPFILEQ FileQ, PSP_FILE_CALLBACK_W MsgHandler, PVOID Context, BOOL IsUnicodeHandler)
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(FALSE);
+    return 0;
+}
+
 #endif
 
 /***********************************************************************

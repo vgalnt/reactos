@@ -26,7 +26,7 @@
 #include <shellapi.h>
 #include <strsafe.h>
 
-/* TYPES *********************************************************************/
+/* GLOBALS *******************************************************************/
 
 #if !NT_API
 
@@ -37,6 +37,18 @@ static const WCHAR ClassInstall32[]  = {'C','l','a','s','s','I','n','s','t','a',
 static const WCHAR DotServices[]  = {'.','S','e','r','v','i','c','e','s',0};
 static const WCHAR InterfaceInstall32[]  = {'I','n','t','e','r','f','a','c','e','I','n','s','t','a','l','l','3','2',0};
 static const WCHAR SetupapiDll[]  = {'s','e','t','u','p','a','p','i','.','d','l','l',0};
+
+#else
+
+extern OSVERSIONINFOEXW OsVersionInfo; // OSVersionInfo
+extern DWORD GlobalSetupFlags;
+extern BOOL GuiSetupInProgress;
+
+#endif
+
+/* TYPES *********************************************************************/
+
+#if !NT_API
 
 typedef BOOL
 (WINAPI* PROPERTY_PAGE_PROVIDER) (
@@ -893,6 +905,7 @@ cleanup:
 /***********************************************************************
  *		SetupDiInstallClassExW (SETUPAPI.@)
  */
+#if !NT_API
 HKEY
 SETUP_CreateClassKey(HINF hInf);
 BOOL WINAPI
@@ -904,8 +917,8 @@ SetupDiInstallClassExW(
     IN CONST GUID *InterfaceClassGuid OPTIONAL,
     IN PVOID Reserved1,
     IN PVOID Reserved2)
-#if !NT_API
-{    BOOL ret = FALSE;
+{
+    BOOL ret = FALSE;
 
     TRACE("%p %s 0x%lx %p %s %p %p\n", hwndParent, debugstr_w(InfFileName), Flags,
         FileQueue, debugstr_guid(InterfaceClassGuid), Reserved1, Reserved2);
@@ -1049,10 +1062,443 @@ cleanup:
     return ret;
 }
 #else
+BOOL WINAPI
+SetupDiInstallClassExW(
+    IN HWND hwndParent OPTIONAL,
+    IN PCWSTR InfFileName OPTIONAL,
+    IN DWORD Flags,
+    IN HSPFILEQ FileQ OPTIONAL,
+    IN CONST GUID *InterfaceClassGuid OPTIONAL,
+    IN PVOID Reserved1,
+    IN PVOID Reserved2)
 {
-    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
-    ASSERT(0);
-    return 0;
+    WCHAR ServicesSectionBuffer[266];
+    //WCHAR FinalNameBuffer[260];
+    WCHAR SectionBuffer[255];
+    WCHAR GuidStrBuffer[39];
+    WCHAR Key[39];
+    PSP_FILE_CALLBACK_W MsgHandler;
+    REG_MOD_CONTEXT RegModContext;
+    PSP_FILE_QUEUE FileQueue;
+    PVOID CallbackContext;
+    PVOID LogContext = NULL;
+    INFCONTEXT Context;
+    PINF_FILE InfFile;
+    PCWSTR ClassName;
+    PCWSTR SectionName;
+    PWCHAR ClassGUID;
+    PWSTR Extension;
+    HINF InfHandle;
+    HKEY hClassKey;
+    GUID ClassGuid;
+    INT IntegerValue;
+    CONFIGRET Cr;
+    DWORD Result;
+    //DWORD Error;
+    DWORD Err;
+    BOOL IsCreatedClassKey;
+    BOOL IsNotCreateQueue;
+    BOOL IsQuietInstall;
+    BOOL IsNewlyCopied = FALSE;
+    BOOL IsOpenedQueue;
+    BOOL IsNullSerice;
+
+    ERR("SetupDiInstallClassExW: %X, '%S', %X, %X, %X\n", hwndParent, InfFileName, Flags, FileQ, InterfaceClassGuid);
+
+    if (Flags & ~(DI_FORCECOPY | DI_QUIETINSTALL | DI_NOBROWSE | DI_NOVCP))
+    {
+        ERR("SetupDiInstallClassExW: ERROR_INVALID_FLAGS\n");
+        SetLastError(ERROR_INVALID_FLAGS);
+        return FALSE;
+    }
+
+    if (!InterfaceClassGuid && !InfFileName)
+    {
+        ERR("SetupDiInstallClassExW: ERROR_INVALID_PARAMETER\n");
+        SetLastError(ERROR_INVALID_PARAMETER);
+        return FALSE;
+    }
+
+    if (Reserved1 || Reserved2)
+    {
+        ERR("SetupDiInstallClassExW: ERROR_INVALID_PARAMETER\n");
+        SetLastError(ERROR_INVALID_PARAMETER);
+        return FALSE;
+    }
+
+    IsNotCreateQueue = ((Flags & DI_NOVCP) == DI_NOVCP);
+
+    if (IsNotCreateQueue && (!FileQ || FileQ == INVALID_HANDLE_VALUE))
+    {
+        ERR("SetupDiInstallClassExW: ERROR_INVALID_PARAMETER\n");
+        SetLastError(ERROR_INVALID_PARAMETER);
+        return FALSE;
+    }
+
+    if (hwndParent && !IsWindow(hwndParent))
+        hwndParent = NULL;
+
+    if (InfFileName)
+    {
+        InfHandle = SetupOpenInfFileW(InfFileName, NULL, 2, NULL);
+        if (InfHandle == INVALID_HANDLE_VALUE)
+        {
+            ERR("SetupDiInstallClassExW: InfHandle is INVALID_HANDLE_VALUE\n");
+            return FALSE;
+        }
+
+        InfFile = (PINF_FILE)InfHandle;
+
+        //Error = InheritLogContext(InfFile->LogContext, &LogContext);
+    }
+    else
+    {
+        InfFile = INVALID_HANDLE_VALUE;
+        InfHandle = INVALID_HANDLE_VALUE;
+
+        //Error = CreateLogContext(0, 1, &LogContext);
+    }
+
+    //FIXME
+  #if 0
+    if (Error != ERROR_SUCCESS)
+    {
+        SetupCloseInfFile(InfFile);
+        SetLastError(Error);
+        return FALSE;
+    }
+  #endif
+
+    ZeroMemory(&ClassGuid, sizeof(ClassGuid));
+
+    Err = ERROR_SUCCESS;
+    CallbackContext = NULL;
+    hClassKey = NULL;
+    IsCreatedClassKey = FALSE;
+    IsOpenedQueue = FALSE;
+
+    //_SEH2_TRY
+
+    if (InterfaceClassGuid)
+    {
+        CopyMemory(&ClassGuid, InterfaceClassGuid, sizeof(ClassGuid));
+
+        ClassName = NULL;
+
+        if (pSetupStringFromGuid(&ClassGuid, GuidStrBuffer, 39))
+        {
+            GuidStrBuffer[0] = '*';
+            GuidStrBuffer[1] = 0;
+        }
+
+        //pSetupWriteLogEntry(LogContext, 0x3000, 0xEED3, 0, GuidStrBuffer);
+        ERR("SetupDiInstallClassExW: Installing device interface class '%S'.\n", GuidStrBuffer);
+    }
+    else
+    {
+        ClassGUID = pSetupGetVersionDatum(&InfFile->VersionBlock, L"ClassGUID");
+        if (!ClassGUID)
+        {
+            ERR("SetupDiInstallClassExW: ERROR_INVALID_CLASS\n");
+            Err = ERROR_INVALID_CLASS;
+            goto Finish;
+        }
+
+        if (pSetupGuidFromString(ClassGUID, &ClassGuid))
+        {
+            ERR("SetupDiInstallClassExW: ERROR_INVALID_CLASS\n");
+            Err = ERROR_INVALID_CLASS;
+            goto Finish;
+        }
+
+        ClassName = pSetupGetVersionDatum(&InfFile->VersionBlock, L"Class");
+        if (!ClassName)
+        {
+            ERR("SetupDiInstallClassExW: ERROR_INVALID_CLASS\n");
+            Err = ERROR_INVALID_CLASS;
+            goto Finish;
+        }
+
+        //pSetupWriteLogEntry(LogContext, 0x3000, 0xEED4, 0, ClassGUID, ClassName);
+        ERR("SetupDiInstallClassExW: Installing device class '%S' '%S'.\n", ClassGUID, ClassName);
+    }
+
+    Cr = CM_Open_Class_Key_ExW(&ClassGuid,
+                               ClassName,
+                               KEY_ALL_ACCESS,
+                               RegDisposition_OpenExisting,
+                               &hClassKey,
+                               (InterfaceClassGuid ? CM_OPEN_CLASS_KEY_INTERFACE : CM_OPEN_CLASS_KEY_INSTALLER),
+                               NULL);
+    if (Cr != CR_SUCCESS)
+    {
+        Cr = CM_Open_Class_Key_ExW(&ClassGuid,
+                                   ClassName,
+                                   KEY_ALL_ACCESS,
+                                   RegDisposition_OpenAlways,
+                                   &hClassKey,
+                                   (InterfaceClassGuid ? CM_OPEN_CLASS_KEY_INTERFACE : CM_OPEN_CLASS_KEY_INSTALLER),
+                                   NULL);
+        if (Cr != CR_SUCCESS)
+        {
+            ERR("SetupDiInstallClassExW: ERROR_INVALID_DATA\n");
+            Err = ERROR_INVALID_DATA;
+            hClassKey = NULL;
+            goto Finish;
+        }
+
+        IsCreatedClassKey = TRUE;
+    }
+
+    if (InfHandle == INVALID_HANDLE_VALUE)
+    {
+        ERR("SetupDiInstallClassExW: Finish\n");
+        goto Finish;
+    }
+
+    SetupOpenAppendInfFileW(NULL, InfHandle, NULL);
+
+    if (InterfaceClassGuid)
+    {
+        pSetupStringFromGuid(InterfaceClassGuid, Key, 39);
+
+        if (!SetupFindFirstLineW(InfHandle, L"InterfaceInstall32", Key, &Context))
+        {
+            ERR("SetupDiInstallClassExW: Finish\n");
+            goto Finish;
+        }
+
+        if (SetupGetIntField(&Context, 2, &IntegerValue) && IntegerValue)
+        {
+            ERR("SetupDiInstallClassExW: ERROR_BAD_INTERFACE_INSTALLSECT\n");
+            Err = ERROR_BAD_INTERFACE_INSTALLSECT;
+            goto Finish;
+        }
+
+        SectionName = pSetupGetField(&Context, 1);
+        if (!SectionName || !SectionName[0])
+        {
+            ERR("SetupDiInstallClassExW: Finish\n");
+            goto Finish;
+        }
+    }
+    else
+    {
+        SectionName = L"ClassInstall32";
+
+        RegModContext.Key = NULL;
+        RegModContext.DevInst = 0;
+        RegModContext.Flags = 1;
+        RegModContext.ClassGuid = &ClassGuid;
+        RegModContext.Machine = NULL;
+    }
+
+    if (!SetupDiGetActualSectionToInstallW(InfHandle, SectionName, SectionBuffer, 255, NULL, &Extension))
+    {
+        Err = GetLastError();
+        ERR("SetupDiInstallClassExW: Err %X\n", Err);
+        goto Finish;
+    }
+
+    //pSetupWriteLogEntry(LogContext, 0x4000, 0xEED7, 0, SectionBuffer);
+    ERR("SetupDiInstallClassExW: Installing class from section '%S'.\n", SectionBuffer);
+
+    if (!Extension && SetupGetLineCountW(InfHandle, SectionBuffer) == -1)
+    {
+        ERR("SetupDiInstallClassExW: ERROR_BAD_INTERFACE_INSTALLSECT. Could not locate section '%S'.\n", SectionBuffer);
+        Err = ERROR_SECTION_NOT_FOUND;
+        //pSetupWriteLogEntry(LogContext, 0x1000, 0xEE8B, 0, SectionBuffer);
+        goto Finish;
+    }
+
+    if (!IsNotCreateQueue)
+    {
+        FileQ = SetupOpenFileQueue();
+        if (FileQ == INVALID_HANDLE_VALUE)
+        {
+              Err = GetLastError();
+              ERR("SetupDiInstallClassExW: Err %X\n", Err);
+              goto Finish;
+        }
+    }
+
+    FileQueue = FileQ;
+
+    if (!IsNotCreateQueue)
+    {
+        IsQuietInstall = TRUE;
+        IsOpenedQueue = TRUE;
+
+        if (!GuiSetupInProgress && !(GlobalSetupFlags & 4) && !(Flags & DI_QUIETINSTALL))
+            IsQuietInstall = FALSE;
+
+        CallbackContext = SetupInitDefaultQueueCallbackEx(hwndParent, (IsQuietInstall ? INVALID_HANDLE_VALUE : NULL), 0, 0, NULL);
+        if (!CallbackContext)
+        {
+            ERR("SetupDiInstallClassExW: ERROR_NOT_ENOUGH_MEMORY\n");
+            Err = ERROR_NOT_ENOUGH_MEMORY;
+            SetupCloseFileQueue(FileQueue);
+            IsOpenedQueue = FALSE;
+            goto Finish;
+        }
+
+        MsgHandler = SetupDefaultQueueCallbackW;
+    }
+
+    //InheritLogContext(LogContext, &FileQueue->LogContext);
+
+    Err = pSetupInstallFiles(InfHandle,
+                             NULL,
+                             SectionBuffer,
+                             NULL,
+                             NULL,
+                             NULL,
+                             (((Flags & DI_NOBROWSE) ? SP_COPY_NOBROWSE : 0) | SP_COPY_NEWER_OR_SAME | SP_COPY_LANGUAGEAWARE),
+                             NULL,
+                             FileQueue,
+                             TRUE);
+    if (IsOpenedQueue)
+    {
+        if (Err == ERROR_SUCCESS)
+        {
+            //pSetupWriteLogEntry(LogContext, 0x5000, 0xEFAA, 0);
+            //ERR("SetupDiInstallClassExW: Class Install: Verifying catalogs/INFs.\n");
+
+            Err = 0;//_SetupVerifyQueuedCatalogs(hwndParent, FileQueue, 1, FinalNameBuffer, &IsNewlyCopied);
+
+            //pSetupWriteLogEntry(LogContext, 0x5000, 0xEFAB, 0);
+            //ERR("SetupDiInstallClassExW: Class Install: Verifying catalogs/INFs completed.\n");
+
+            if (Err == ERROR_SUCCESS)
+            {
+                if (Flags & DI_FORCECOPY)
+                {
+                    Result = 0;
+                }
+                else if (!SetupScanFileQueue(FileQueue, SPQ_SCAN_FILE_VALIDITY | SPQ_SCAN_PRUNE_COPY_QUEUE, hwndParent, NULL, NULL, &Result))
+                {
+                    Result = 0;
+                }
+
+                if (Result != 1)
+                {
+                    if (!_SetupCommitFileQueue(hwndParent, FileQueue, MsgHandler, CallbackContext, TRUE))
+                    {
+                        Err = GetLastError();
+                        ERR("SetupDiInstallClassExW: Err %X\n", Err);
+                    }
+                }
+            }
+        }
+
+        SetupCloseFileQueue(FileQueue);
+        IsOpenedQueue = FALSE;
+    }
+
+    if (CallbackContext)
+    {
+        SetupTermDefaultQueueCallback(CallbackContext);
+        CallbackContext = NULL;
+    }
+
+    if (Err != ERROR_SUCCESS)
+    {
+        ERR("SetupDiInstallClassExW: Err %X\n", Err);
+        goto Finish;
+    }
+
+    ERR("SetupDiInstallClassExW: '%S' call _SetupInstallFromInfSection('%S')\n", InfFileName, SectionBuffer);
+    if (!_SetupInstallFromInfSection(NULL,
+                                     InfHandle,
+                                     SectionBuffer,
+                                     0x1EE,
+                                     hClassKey,
+                                     NULL,
+                                     0,
+                                     NULL,
+                                     NULL,
+                                     INVALID_HANDLE_VALUE,
+                                     NULL,
+                                     TRUE,
+                                     (InterfaceClassGuid ? NULL : &RegModContext)))
+    {
+        Err = GetLastError();
+        ERR("SetupDiInstallClassExW: Err %X\n", Err);
+        goto Finish;
+    }
+    ERR("SetupDiInstallClassExW: '%S' _SetupInstallFromInfSection('%S') ret %X\n", InfFileName, SectionBuffer, GetLastError());
+
+    if (OsVersionInfo.dwPlatformId == 2)//OSVersionInfo
+    {
+        //pSetupWriteLogEntry(LogContext, 0x5000, 0xEF1D, 0);
+        ERR("SetupDiInstallClassExW: Install Device: Installing required Windows services.\n");
+
+        lstrcpyW(ServicesSectionBuffer, SectionBuffer);
+        lstrcatW(ServicesSectionBuffer, L".Services");
+
+        IsNullSerice = FALSE;
+        Err = InstallNtService(NULL, InfHandle, InfFileName, ServicesSectionBuffer, NULL, 0x80000000, &IsNullSerice);
+    }
+
+Finish:
+    //_SEH2_EXCEPT
+    //_SEH2_END;
+
+    if (hClassKey)
+    {
+        RegCloseKey(hClassKey);
+
+        if (Err != ERROR_SUCCESS)
+        {
+            ERR("SetupDiInstallClassExW: Err %X\n", Err);
+
+            if (IsCreatedClassKey && !InterfaceClassGuid)
+                CM_Delete_Class_Key_Ex(&ClassGuid, 1, 0);
+        }
+    }
+
+    if (InfHandle != INVALID_HANDLE_VALUE)
+        SetupCloseInfFile(InfHandle);
+
+    if (Err != ERROR_SUCCESS)
+    {
+        if (pSetupStringFromGuid(&ClassGuid, GuidStrBuffer, 39))
+        {
+            GuidStrBuffer[0] = '*';
+            GuidStrBuffer[1] = 0;
+        }
+
+        //pSetupWriteLogEntry(LogContext, 0x20001000, 0xEED6, 0, GuidStrBuffer);
+        //pSetupWriteLogError(LogContext, 0x1000, Err);
+        ERR("SetupDiInstallClassExW: Class '%S'. Install failed (Err %X)\n", GuidStrBuffer, Err);
+
+        if (IsNewlyCopied)
+        {
+            ERR("%s: FIXME\n", __FUNCTION__);
+            ASSERT(0);
+          #if 0
+            pSetupUninstallOEMInf(FinalNameBuffer, LogContext, 1, 0);
+          #endif
+        }
+    }
+    else
+    {
+        //pSetupWriteLogEntry(LogContext, 0x3000, 0xEED5, 0, 0);
+        ERR("SetupDiInstallClassExW: Class install completed with no errors.\n");
+    }
+
+    if (LogContext)
+    {
+        ERR("%s: FIXME\n", __FUNCTION__);
+        ASSERT(0);
+      #if 0
+        DeleteLogContext(LogContext);
+      #endif
+    }
+
+    SetLastError(Err);
+
+    return (Err == ERROR_SUCCESS);
 }
 #endif
 

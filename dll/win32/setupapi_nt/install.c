@@ -1201,6 +1201,58 @@ static BOOL iterate_section_fields( HINF hinf, PCWSTR section, PCWSTR key,
 }
 
 #else
+
+DWORD WINAPI 
+pSetupInstallFiles(PINF_FILE InfFile,
+                   PINF_FILE LayoutInfFile,
+                   PCWSTR InstallSection,
+                   PCWSTR SourceRootPath,
+                   PSP_FILE_CALLBACK_W MsgHandler,
+                   PVOID Context,
+                   DWORD CopyStyle,
+                   HWND Owner,
+                   HSPFILEQ FileQ,
+                   BOOL IsUnicode)
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(FALSE);
+    return 0;
+}
+
+BOOL WINAPI
+_SetupInstallFromInfSection(HWND Owner,
+                            HINF InfHandle,
+                            PCWSTR SectionName,
+                            DWORD Flags,
+                            HKEY RelativeKeyRoot,
+                            PCWSTR SourceRootPath,
+                            DWORD CopyFlags,
+                            PSP_FILE_CALLBACK_W MsgHandler,
+                            PVOID Context,
+                            HDEVINFO DeviceInfoSet,
+                            PSP_DEVINFO_DATA DeviceInfoData,
+                            BOOL IsUnicodeHandler,
+                            PREG_MOD_CONTEXT RegModContext)
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(FALSE);
+    return 0;
+}
+
+DWORD WINAPI
+InstallNtService(PDEV_INFO DevInfo,
+                 HINF InInfHandle,
+                 PCWSTR InfFileName,
+                 PCWSTR SectionName,
+                 PSP_SERVICE_ENTRY* OutServiceList,
+                 DWORD Flags,
+                 BOOL* OutIsNullSerice)
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(FALSE);
+    return 0;
+}
+
 #endif
 
 /***********************************************************************

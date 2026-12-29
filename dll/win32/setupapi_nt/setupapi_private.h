@@ -583,6 +583,132 @@ typedef struct _SP_FILE_QUEUE
     PVOID Hsbg;
 } SP_FILE_QUEUE, *PSP_FILE_QUEUE;
 
+typedef struct _SP_SERVICE_ENTRY
+{
+    struct _SP_SERVICE_ENTRY* Next;
+    WCHAR ServiceName[256];
+    BOOL IsEventLog;
+    WCHAR EventLogType[256];
+    WCHAR EventName[256];
+    DWORD Unknown;
+} SP_SERVICE_ENTRY, *PSP_SERVICE_ENTRY;
+
+typedef struct _COINSTALLER_ENTRY
+{
+    HMODULE Module;
+    FARPROC ProcAddress;
+    HANDLE ActCtx;
+} COINSTALLER_ENTRY, *PCOINSTALLER_ENTRY;
+
+typedef struct _INSTALL_PARAM_BLOCK
+{
+    DWORD Flags;
+    DWORD FlagsEx;
+    HWND hwndParent;
+    PVOID InstallMsgHandler;
+    PVOID InstallMsgHandlerContext;
+    BOOL IsUnicodeHandler;
+    HSPFILEQ UserFileQ;
+    DWORD ClassInstallReserved;
+    LONG DrvPathStringId;
+    HMODULE Module;
+    FARPROC ProcAddress;
+    HANDLE ActCtx;
+    LONG CoInstallerCount;
+    PCOINSTALLER_ENTRY CoInstallerList;
+    PVOID LogContext;
+} INSTALL_PARAM_BLOCK, *PINSTALL_PARAM_BLOCK;
+
+typedef struct _DRIVER_NODE
+{
+    struct _DRIVER_NODE* Next;
+    DWORD Rank;
+    FILETIME InfDate;
+    LONG DrvDescriptionNameId;
+    LONG DevDescriptionNameId;
+    LONG DevDescriptionDisplayNameId;
+    LONG ProviderNameId;
+    LONG ProviderDisplayNameId;
+    LONG MfgNameId;
+    LONG MfgDisplayNameId;
+    LONG InfFileNameId;
+    LONG InfSectionNameId;
+    LONG Unknown1;
+    LONG DeviceId;
+    DWORD NumCompatIds;
+    PLONG CompatIdList;
+    LONG MatchingDeviceId;
+    DWORD Flags;
+    DWORD_PTR PrivateData;
+    LONG GuidTableId;
+    FILETIME DriverDate;
+    DWORD Unknown2;
+    DWORDLONG DriverVersion;
+} DRIVER_NODE, *PDRIVER_NODE;
+
+typedef struct _DRV_LIST_OBJECT
+{
+    struct _DRV_LIST_OBJECT* Next;
+    DWORD RefCount;
+    DWORD Flags;
+    DWORD FlagsEx;
+    LONG DrvPathStringId;
+    GUID ClassGuid;
+    PDRIVER_NODE DriverListHead;
+} DRV_LIST_OBJECT, *PDRV_LIST_OBJECT;
+
+typedef struct _INTERFACE_CLASS_NODE
+{
+    struct _INTERFACE_CLASS_NODE* Next;
+    LONG DeviceIfStringId;
+    DWORD GuidTableIndex;
+    DWORD Flags;
+    struct _DEV_INFO* DevInfo;
+} INTERFACE_CLASS_NODE, *PINTERFACE_CLASS_NODE;
+
+typedef struct _INTERFACE_CLASS_LIST
+{
+    DWORD GuidTableIndex;
+    PINTERFACE_CLASS_NODE Node;
+    DWORD Unknown1;
+    DWORD Unknown2;
+} INTERFACE_CLASS_LIST, *PINTERFACE_CLASS_LIST;
+
+typedef struct _DEV_INFO
+{
+    struct _DEV_INFO_SET* DevInfoSet;
+    struct _DEV_INFO* Next;
+    DEVINST DevInst;
+    GUID ClassGuid;
+    DWORD Flags;//DiElemFlags
+    DWORD ClassDriverCount;
+    PDRIVER_NODE ClassDriverHead;
+    PDRIVER_NODE ClassDriverTail;
+    PDRIVER_NODE ClassDriverEnumHint;
+    DWORD ClassDriverEnumHintIndex;
+    DWORD CompatDriverCount;
+    PDRIVER_NODE CompatDriverHead;
+    PDRIVER_NODE CompatDriverTail;
+    PDRIVER_NODE CompatDriverEnumHint;
+    DWORD CompatDriverEnumHintIndex;
+    PDRIVER_NODE SelectedDriverNode;
+    DWORD SelectedDriverType;
+    INSTALL_PARAM_BLOCK InstallParamBlock;
+    LONG DeviceDescription;
+    LONG DeviceDescription2;
+    PINTERFACE_CLASS_LIST InterfaceClassList;
+    DWORD InterfaceClassCount;
+} DEV_INFO, *PDEV_INFO;
+
+typedef struct _REG_MOD_CONTEXT
+{
+    DWORD Flags;
+    HKEY Key;
+    LPGUID ClassGuid;
+    HMACHINE Machine;
+    DEVINST DevInst;
+} REG_MOD_CONTEXT, *PREG_MOD_CONTEXT;
+
 #endif
 
 /* FUNCTIONS *****************************************************************/
@@ -638,6 +764,18 @@ BOOL
 GetStringField( PINFCONTEXT context, DWORD index, PWSTR *value);
 
 #else
+
+DWORD WINAPI 
+pSetupInstallFiles(PINF_FILE InfFile, PINF_FILE LayoutInfFile, PCWSTR InstallSection, PCWSTR SourceRootPath, PSP_FILE_CALLBACK_W MsgHandler,
+                   PVOID Context, DWORD CopyStyle, HWND Owner, HSPFILEQ FileQ, BOOL IsUnicode);
+BOOL WINAPI
+_SetupInstallFromInfSection(HWND Owner, HINF InfHandle, PCWSTR SectionName, DWORD Flags, HKEY RelativeKeyRoot, PCWSTR SourceRootPath,
+                            DWORD CopyFlags, PSP_FILE_CALLBACK_W MsgHandler, PVOID Context, HDEVINFO DeviceInfoSet,
+                            PSP_DEVINFO_DATA DeviceInfoData, BOOL IsUnicodeHandler, PREG_MOD_CONTEXT RegModContext);
+DWORD WINAPI
+InstallNtService(PDEV_INFO DevInfo, HINF InInfHandle, PCWSTR InfFileName, PCWSTR SectionName,
+                 PSP_SERVICE_ENTRY* OutServiceList, DWORD Flags, BOOL* OutIsNullSerice);
+
 #endif
 
 /* interface.c */
@@ -712,6 +850,17 @@ BOOL EnumerateSectionsStartingWith(HINF hInf, LPCWSTR pStr, FIND_CALLBACK Callba
 #else
 
 BOOL WINAPI pSetupFileExists(LPCWSTR FileName, WIN32_FIND_DATAW* OutFindData);
+PWCHAR WINAPI pSetupGetVersionDatum(PVERSION_NODE Node, PWCHAR FindName);
+PCWSTR WINAPI pSetupGetField(PINFCONTEXT Context, DWORD FieldNumber);
+
+#endif
+
+/* queue.c */
+
+#if !NT_API
+#else
+
+BOOL WINAPI _SetupCommitFileQueue(HWND Owner, HSPFILEQ FileQ, PSP_FILE_CALLBACK_W MsgHandler, PVOID Context, BOOL IsUnicodeHandler);
 
 #endif
 

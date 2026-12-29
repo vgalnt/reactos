@@ -4123,7 +4123,8 @@ SetupDiInstallClassExA(
     IN PVOID Reserved1,
     IN PVOID Reserved2)
 #if !NT_API
-{    PWSTR InfFileNameW = NULL;
+{
+    PWSTR InfFileNameW = NULL;
     BOOL Result;
 
     if (!InfFileName)
@@ -4252,16 +4253,9 @@ BOOL WINAPI SetupDiInstallClassW(
         PCWSTR InfFileName,
         DWORD Flags,
         HSPFILEQ FileQueue)
-#if !NT_API
-{    return SetupDiInstallClassExW(hwndParent, InfFileName, Flags, FileQueue, NULL, NULL, NULL);
-}
-#else
 {
-    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
-    ASSERT(0);
-    return 0;
+    return SetupDiInstallClassExW(hwndParent, InfFileName, Flags, FileQueue, NULL, NULL, NULL);
 }
-#endif
 
 /***********************************************************************
  *		SetupDiOpenClassRegKey  (SETUPAPI.@)
