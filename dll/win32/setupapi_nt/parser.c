@@ -5901,9 +5901,10 @@ BOOL WINAPI SetupFindFirstLineW(HINF InfHandle, PCWSTR Section, PCWSTR Key, PINF
 /***********************************************************************
  *            SetupFindNextLine   (SETUPAPI.@)
  */
-BOOL WINAPI SetupFindNextLine( PINFCONTEXT context_in, PINFCONTEXT context_out )
 #if !NT_API
-{    struct inf_file *file = context_in->CurrentInf;
+BOOL WINAPI SetupFindNextLine( PINFCONTEXT context_in, PINFCONTEXT context_out )
+{
+    struct inf_file *file = context_in->CurrentInf;
     struct section *section;
 
     if (context_in->Section >= file->nb_sections) goto error;
@@ -5938,10 +5939,9 @@ BOOL WINAPI SetupFindNextLine( PINFCONTEXT context_in, PINFCONTEXT context_out )
     return FALSE;
 }
 #else
+BOOL WINAPI SetupFindNextLine(PINFCONTEXT ContextIn, PINFCONTEXT ContextOut)
 {
-    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
-    ASSERT(0);
-    return 0;
+    return SetupFindNextMatchLine(ContextIn, NULL, ContextOut);
 }
 #endif
 
