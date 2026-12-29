@@ -23,7 +23,7 @@
 
 #include "setupapi_private.h"
 
-/* TYPES *********************************************************************/
+/* GLOBALS *******************************************************************/
 
 #if !NT_API
 
@@ -43,6 +43,16 @@ static const WCHAR REGSTR_DRIVER_DATE_DATA[]  = {'D','r','i','v','e','r','D','a'
 static const WCHAR REGSTR_DRIVER_VERSION[]  = {'D','r','i','v','e','r','V','e','r','s','i','o','n',0};
 static const WCHAR REGSTR_SECURITY[]  = {'S','e','c','u','r','i','t','y',0};
 static const WCHAR REGSTR_UI_NUMBER_DESC_FORMAT[]  = {'U','I','N','u','m','b','e','r','D','e','s','c','F','o','r','m','a','t',0};
+
+#else
+
+extern OSVERSIONINFOEXW OsVersionInfo; // OSVersionInfo
+
+#endif
+
+/* TYPES *********************************************************************/
+
+#if !NT_API
 
 struct CoInstallerElement
 {
@@ -418,7 +428,8 @@ SetupDiGetActualSectionToInstallExW(
     OUT PWSTR* Extension OPTIONAL,
     IN PVOID Reserved)
 #if !NT_API
-{    BOOL ret = FALSE;
+{
+    BOOL ret = FALSE;
 
     TRACE("%s(%p %s %p %p %lu %p %p %p)\n", __FUNCTION__, InfHandle, debugstr_w(InfSectionName),
         AlternatePlatformInfo, InfSectionWithExt, InfSectionWithExtSize,
@@ -520,9 +531,152 @@ done:
 }
 #else
 {
-    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
-    ASSERT(0);
-    return 0;
+    WCHAR SectionNameBuffer[256];
+    PINF_FILE InfFile = InfHandle;
+    PWCHAR ArchStr;
+    DWORD PlatformId;
+    DWORD ArchSize;
+    DWORD NumChars;
+    DWORD Length;
+    DWORD Err = ERROR_SUCCESS;
+    BOOL IsExt = TRUE;
+
+    //ERR("SetupDiGetActualSectionToInstallExW: %X, '%S', %X, %X, %X\n", InfHandle, InfSectionName, AlternatePlatformInfo, InfSectionWithExt, InfSectionWithExtSize);
+
+    if (Reserved)
+    {
+        ERR("SetupDiGetActualSectionToInstallExW: ERROR_INVALID_PARAMETER\n");
+        SetLastError(ERROR_INVALID_PARAMETER);
+        return FALSE;
+    }
+
+    NumChars = lstrlenW(InfSectionName);
+
+    if (NumChars >= 255)
+    {
+        ERR("SetupDiGetActualSectionToInstallExW: ERROR_SECTION_NAME_TOO_LONG\n");
+        SetLastError(ERROR_SECTION_NAME_TOO_LONG);
+        return FALSE;
+    }
+
+    if (AlternatePlatformInfo &&
+        AlternatePlatformInfo->cbSize != sizeof(SP_ALTPLATFORM_INFO_V2) &&
+        AlternatePlatformInfo->cbSize != sizeof(SP_ALTPLATFORM_INFO_V1))
+    {
+        ERR("SetupDiGetActualSectionToInstallExW: ERROR_INVALID_PARAMETER\n");
+        SetLastError(ERROR_INVALID_PARAMETER);
+        return FALSE;
+    }
+
+    CopyMemory(SectionNameBuffer, InfSectionName, (NumChars * sizeof(WCHAR)));
+
+    if (AlternatePlatformInfo)
+        PlatformId = AlternatePlatformInfo->Platform;
+    else
+        PlatformId = OsVersionInfo.dwPlatformId;//OSVersionInfo
+
+    if (PlatformId == 2)
+    {
+        if (!AlternatePlatformInfo || !AlternatePlatformInfo->ProcessorArchitecture)
+        {
+            ArchStr = L".NTx86";
+            ArchSize = sizeof(L".NTx86");
+            //ERR("SetupDiGetActualSectionToInstallExW: '%S', %d\n", ArchStr, ArchSize);
+        }
+        else if (AlternatePlatformInfo->ProcessorArchitecture == 2)
+        {
+            ArchStr = L".NTAlpha";
+            ArchSize = sizeof(L".NTAlpha");
+            ERR("SetupDiGetActualSectionToInstallExW: '%S', %d\n", ArchStr, ArchSize);
+        }
+        else if (AlternatePlatformInfo->ProcessorArchitecture == 6)
+        {
+            ArchStr = L".NTIA64";
+            ArchSize = sizeof(L".NTIA64");
+            ERR("SetupDiGetActualSectionToInstallExW: '%S', %d\n", ArchStr, ArchSize);
+        }
+        else if (AlternatePlatformInfo->ProcessorArchitecture == 7)
+        {
+            ArchStr = L".NTAXP64";
+            ArchSize = sizeof(L".NTAXP64");
+            ERR("SetupDiGetActualSectionToInstallExW: '%S', %d\n", ArchStr, ArchSize);
+        }
+        else if (AlternatePlatformInfo->ProcessorArchitecture == 9)
+        {
+            ArchStr = L".NTAMD64";
+            ArchSize = sizeof(L".NTAMD64");
+            ERR("SetupDiGetActualSectionToInstallExW: '%S', %d\n", ArchStr, ArchSize);
+        }
+        else
+        {
+            ERR("SetupDiGetActualSectionToInstallExW: ERROR_INVALID_PARAMETER\n");
+            SetLastError(ERROR_INVALID_PARAMETER);
+            return FALSE;
+        }
+
+        if (ArchSize <= ((255 - NumChars) * sizeof(WCHAR)))
+        {
+            CopyMemory(&SectionNameBuffer[NumChars], ArchStr, ArchSize);
+
+            if (SetupGetLineCountW(InfFile, SectionNameBuffer) != -1)
+                goto Finish;
+
+            CopyMemory(&SectionNameBuffer[NumChars], L".NT", sizeof(L".NT"));
+
+            if (SetupGetLineCountW(InfFile, SectionNameBuffer) != -1)
+                goto Finish;
+        }
+    }
+    else
+    {
+        if (((255 - NumChars) * sizeof(WCHAR)) >= sizeof(L".Win"))
+        {
+            CopyMemory(&SectionNameBuffer[NumChars], L".Win", sizeof(L".Win"));
+
+            if (SetupGetLineCountW(InfFile, SectionNameBuffer) != -1)
+                goto Finish;
+        }
+    }
+
+    SectionNameBuffer[NumChars] = 0;
+    ERR("SetupDiGetActualSectionToInstallExW: '%S'\n", SectionNameBuffer);
+
+    IsExt = FALSE;
+
+Finish:
+
+    Length = (lstrlenW(SectionNameBuffer) + 1);
+
+    //_SEH2_TRY
+
+    if (RequiredSize)
+        *RequiredSize = Length;
+
+    if (InfSectionWithExt)
+    {
+        if (Length <= InfSectionWithExtSize)
+        {
+            CopyMemory(InfSectionWithExt, SectionNameBuffer, (Length * sizeof(WCHAR)));
+            //ERR("SetupDiGetActualSectionToInstallExW: '%S'\n", InfSectionWithExt);
+
+            if (Extension)
+            {
+                *Extension = (IsExt ? &InfSectionWithExt[NumChars] : 0);
+                //ERR("SetupDiGetActualSectionToInstallExW: '%S'\n", &InfSectionWithExt[NumChars]);
+            }
+        }
+        else
+        {
+            ERR("SetupDiGetActualSectionToInstallExW: ERROR_INSUFFICIENT_BUFFER\n");
+            Err = ERROR_INSUFFICIENT_BUFFER;
+        }
+    }
+
+    //_SEH2_EXCEPT
+    //_SEH2_END;
+
+    SetLastError(Err);
+    return (Err == ERROR_SUCCESS);
 }
 #endif
 
@@ -2163,18 +2317,11 @@ BOOL WINAPI SetupDiGetActualSectionToInstallW(
         DWORD InfSectionWithExtSize,
         PDWORD RequiredSize,
         PWSTR *Extension)
-#if !NT_API
-{    return SetupDiGetActualSectionToInstallExW(InfHandle, InfSectionName,
+{
+    return SetupDiGetActualSectionToInstallExW(InfHandle, InfSectionName,
         NULL, InfSectionWithExt, InfSectionWithExtSize, RequiredSize,
         Extension, NULL);
 }
-#else
-{
-    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
-    ASSERT(0);
-    return 0;
-}
-#endif
 
 /***********************************************************************
  *		SetupDiGetActualSectionToInstallExA  (SETUPAPI.@)
