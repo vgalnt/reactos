@@ -260,6 +260,82 @@ Exit:
     return BindingHandle;
 }
 
+BOOL WINAPI PnPGetGlobalHandles(PMACHINE_INFO hMachine, PSTRING_TABLE* OutStringTable, handle_t* OutBindingHandle)
+{
+    BOOL Result = TRUE;
+
+    EnablePnPPrivileges();
+
+    if (OutStringTable)
+    {
+        if (hMachine)
+        {
+            //if (hMachine->Tag != 'HMPP')
+            //    return FALSE;
+
+            *OutStringTable = hMachine->StringTable;
+        }
+        else
+        {
+            //EnterCriticalSection(&StringTableCriticalSection);
+
+            if (!LocalStringTable)//hLocalStringTable
+            {
+                LocalStringTable = pSetupStringTableInitialize();
+                if (!LocalStringTable)
+                {
+                    //DbgPrintEx(0x23, 0x80000001, "CFGMGR32: failed to initialize local string table\n");
+                    ERR("PnPGetGlobalHandles: failed to initialize local string table\n");
+                    *OutStringTable = NULL;
+                    return FALSE;
+                }
+
+                pSetupStringTableAddString(LocalStringTable, L"PLT", 1);
+            }
+
+            *OutStringTable = LocalStringTable;
+
+            //LeaveCriticalSection(&StringTableCriticalSection);
+        }
+    }
+
+    if (!OutBindingHandle)
+        return Result;
+
+    if (hMachine)
+    {
+        //if (hMachine->Tag == 'HMPP')
+        {
+            *OutBindingHandle = hMachine->BindingHandle;
+            return Result;
+        }
+
+        return FALSE;
+    }
+
+    //EnterCriticalSection(&BindingCriticalSection);
+
+    if (!LocalBindingHandle)//hLocalBindingHandle
+    {
+        LocalBindingHandle = PNP_HANDLE_bind(NULL);
+        //pnp_handle = LocalBindingHandle;
+
+        if (!LocalBindingHandle)
+        {
+            //DbgPrintEx(0x23, 0x80000001, "CFGMGR32: failed to initialize local binding handle\n");
+            ERR("PnPGetGlobalHandles: failed to initialize local binding handle\n");
+            *OutBindingHandle = NULL;
+            return FALSE;
+        }
+    }
+
+    *OutBindingHandle = LocalBindingHandle;
+
+    //LeaveCriticalSection(&BindingCriticalSection);
+
+    return Result;
+}
+
 #endif
 
 void __RPC_FAR * __RPC_USER

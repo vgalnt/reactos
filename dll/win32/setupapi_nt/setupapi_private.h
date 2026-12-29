@@ -709,6 +709,15 @@ typedef struct _REG_MOD_CONTEXT
     DEVINST DevInst;
 } REG_MOD_CONTEXT, *PREG_MOD_CONTEXT;
 
+typedef struct _MACHINE_INFO
+{
+    PSTRING_TABLE StringTable;
+    RPC_BINDING_HANDLE BindingHandle;
+    DWORD Unknown;
+    DWORD Tag;
+    WCHAR szMachineName[SP_MAX_MACHINENAME_LENGTH];
+} MACHINE_INFO, *PMACHINE_INFO;
+
 #endif
 
 /* FUNCTIONS *****************************************************************/
@@ -861,6 +870,14 @@ PCWSTR WINAPI pSetupGetField(PINFCONTEXT Context, DWORD FieldNumber);
 #else
 
 BOOL WINAPI _SetupCommitFileQueue(HWND Owner, HSPFILEQ FileQ, PSP_FILE_CALLBACK_W MsgHandler, PVOID Context, BOOL IsUnicodeHandler);
+
+#endif
+
+/* rpc.c */
+#if !NT_API
+#else
+
+BOOL WINAPI PnPGetGlobalHandles(PMACHINE_INFO hMachine, PSTRING_TABLE* OutStringTable, handle_t* OutBindingHandle);
 
 #endif
 
