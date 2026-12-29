@@ -5350,7 +5350,8 @@ Exit:
  */
 BOOL WINAPI SetupOpenAppendInfFileA( PCSTR name, HINF parent_hinf, UINT *error )
 #if !NT_API
-{    HINF child_hinf;
+{
+    HINF child_hinf;
 
     if (!name) return SetupOpenAppendInfFileW( NULL, parent_hinf, error );
     child_hinf = SetupOpenInfFileA( name, NULL, INF_STYLE_WIN4, error );
@@ -5370,9 +5371,10 @@ BOOL WINAPI SetupOpenAppendInfFileA( PCSTR name, HINF parent_hinf, UINT *error )
 /***********************************************************************
  *            SetupOpenAppendInfFileW    (SETUPAPI.@)
  */
-BOOL WINAPI SetupOpenAppendInfFileW( PCWSTR name, HINF parent_hinf, UINT *error )
 #if !NT_API
-{    HINF child_hinf;
+BOOL WINAPI SetupOpenAppendInfFileW( PCWSTR name, HINF parent_hinf, UINT *error )
+{
+    HINF child_hinf;
 
     if (!name)
     {
@@ -5398,10 +5400,208 @@ BOOL WINAPI SetupOpenAppendInfFileW( PCWSTR name, HINF parent_hinf, UINT *error 
     return TRUE;
 }
 #else
+BOOL WINAPI SetupOpenAppendInfFileW(PCWSTR FileName, HINF InfHandle, UINT* OutErrorLine)
 {
-    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
-    ASSERT(0);
-    return 0;
+    PINF_FILE InfFile = InfHandle;
+    PINF_FILE Inf = NULL;
+    PINF_SECTION InfSection;
+    PINF_LINE InfLine = NULL;
+    WIN32_FIND_DATAW FindData;
+    PCWSTR FileTitle;
+    PWSTR InfSourcePath = NULL;
+    PWSTR FilePart;
+    WCHAR Buffer[520];
+    UINT ErrorLine = 0;
+    DWORD LineNumber;
+    DWORD PathLength;
+    DWORD FieldNumber;
+    DWORD MaxIdx;
+    DWORD ix;
+    DWORD Err = ERROR_SUCCESS;
+    BOOL IsNotInfDirectory;
+    BOOL IsCacheEnabled;
+
+    ERR("SetupOpenAppendInfFileW: '%S', %X\n", FileName, InfFile);
+
+    //_SEH2_TRY
+
+    if (!BeginSynchronizedAccess(&InfFile->PrivateResource))
+    {
+        ERR("SetupOpenAppendInfFileW: ERROR_INVALID_HANDLE\n");
+        Err = ERROR_INVALID_HANDLE;
+        goto Finish;
+    }
+
+    if (InfFile->Tag != '$fnI')
+    {
+        ERR("SetupOpenAppendInfFileW: ERROR_INVALID_HANDLE\n");
+        goto Finish;
+    }
+
+    if (InfFile->InfStyle != 2)
+    {
+        ERR("SetupOpenAppendInfFileW: ERROR_INVALID_PARAMETER\n");
+        Err = ERROR_INVALID_PARAMETER;
+        goto Finish;
+    }
+
+    if (!FileName)
+    {
+        for (Inf = InfFile; Inf->Next; Inf = Inf->Next)
+            ;
+
+        for (; Inf; Inf = Inf->Prev)
+        {
+            InfSection = InfLocateSection(Inf, L"Version", 0);
+            if (!InfSection)
+                continue;
+
+            LineNumber = 0;
+
+            if (InfLocateLine(Inf, InfSection, L"LayoutFile", &LineNumber, &InfLine))
+            {
+                FileName = InfGetField(Inf, InfLine, 1, 0);
+                break;
+            }
+
+            InfLine = 0;
+        }
+
+        if (!FileName)
+        {
+            ERR("SetupOpenAppendInfFileW: ERROR_INVALID_DATA\n");
+            Err = ERROR_INVALID_DATA;
+            goto Finish;
+        }
+    }
+
+    FieldNumber = 1;
+
+    while (FileName)
+    {
+        IsNotInfDirectory = TRUE;
+        IsCacheEnabled = FALSE;
+
+        MaxIdx = 0;
+
+        FileTitle = pSetupGetFileTitle(FileName);
+        ERR("SetupOpenAppendInfFileW: FileName '%S', FileTitle '%S'\n", FileName, FileTitle);
+
+        if (FileName == FileTitle)
+        {
+            if (Inf)
+            {
+                lstrcpynW(Buffer, Inf->VersionBlock.Filename, (INT)(pSetupGetFileTitle(Inf->VersionBlock.Filename) - Inf->VersionBlock.Filename));
+
+                if (!lstrcmpiW(Buffer, InfDirectory))
+                {
+                    IsCacheEnabled = TRUE;
+                    IsNotInfDirectory = FALSE;
+                }
+
+                pSetupConcatenatePaths(Buffer, FileName, 260, 0);
+                MaxIdx = 1;
+
+                if (!IsCacheEnabled)
+                    InfSourcePathFromFileName(Buffer, &InfSourcePath, &IsCacheEnabled);
+            }
+
+            if (IsNotInfDirectory)
+            {
+                lstrcpyW(&Buffer[MaxIdx * 260], InfDirectory);
+                pSetupConcatenatePaths(&Buffer[MaxIdx * 260], FileName, 260, 0);
+
+                if (!MaxIdx)
+                    IsCacheEnabled = TRUE;
+
+                MaxIdx++;
+            }
+        }
+        else
+        {
+            PathLength = GetFullPathNameW(FileName, 260, Buffer, &FilePart);
+            if (!PathLength)
+            {
+                Err = GetLastError();
+                ERR("SetupOpenAppendInfFileW: Err %X\n", Err);
+                break;
+            }
+
+            if (PathLength >= 260)
+            {
+                ERR("SetupOpenAppendInfFileW: ERROR_BUFFER_OVERFLOW\n");
+                ASSERT(0);
+                Err = ERROR_BUFFER_OVERFLOW;
+                break;
+            }
+
+            InfSourcePathFromFileName(Buffer, &InfSourcePath, &IsCacheEnabled);
+            MaxIdx = 1;
+        }
+
+        ERR("SetupOpenAppendInfFileW: MaxIdx %X\n", MaxIdx);
+
+        for (ix = 0; ix < MaxIdx; ix++)
+        {
+            if (pSetupFileExists(&Buffer[260 * ix], &FindData))
+            {
+                Err = LoadInfFile(&Buffer[260 * ix],
+                                  &FindData,
+                                  2,
+                                  (IsCacheEnabled | ix) != 0 ? 2 : 0,
+                                  NULL,
+                                  ((IsCacheEnabled | ix) == 0 ? InfSourcePath : NULL),
+                                  NULL,
+                                  InfFile,
+                                  InfFile->LogContext,
+                                  &InfFile,
+                                  &ErrorLine,
+                                  NULL);
+
+                if (Err == ERROR_SUCCESS)
+                    break;
+            }
+            else
+            {
+                Err = GetLastError();
+                ERR("SetupOpenAppendInfFileW: Err %X\n", Err);
+            }
+        }
+
+        if (InfSourcePath)
+        {
+            MyFree(InfSourcePath);//pSetupFree
+            InfSourcePath = NULL;
+        }
+
+        if (Err != ERROR_SUCCESS)
+        {
+            ERR("SetupOpenAppendInfFileW: Err %X\n", Err);
+            break;
+        }
+
+        if (!InfLine)
+            break;
+
+        FieldNumber++;
+        FileName = InfGetField(Inf, InfLine, FieldNumber, 0);
+    }
+
+Finish:
+
+    if (OutErrorLine)
+        *OutErrorLine = ErrorLine;
+
+    //_SEH2_EXCEPT
+    //_SEH2_END;
+
+    if (InfFile)
+        EndSynchronizedAccess(&InfFile->PrivateResource);
+
+    SetLastError(Err);
+
+    ERR("SetupOpenAppendInfFileW: '%S' exit (Err %X)\n", FileName, Err);
+    return (Err == ERROR_SUCCESS);
 }
 #endif
 
