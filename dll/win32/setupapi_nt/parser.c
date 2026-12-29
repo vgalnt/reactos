@@ -6329,9 +6329,10 @@ BOOL WINAPI SetupGetStringFieldW( PINFCONTEXT context, DWORD index, PWSTR buffer
 /***********************************************************************
  *		SetupGetIntField    (SETUPAPI.@)
  */
-BOOL WINAPI SetupGetIntField( PINFCONTEXT context, DWORD index, PINT result )
 #if !NT_API
-{    char localbuff[20];
+BOOL WINAPI SetupGetIntField( PINFCONTEXT context, DWORD index, PINT result )
+{
+    char localbuff[20];
     char *end, *buffer = localbuff;
     DWORD required;
     INT res;
@@ -6361,10 +6362,18 @@ BOOL WINAPI SetupGetIntField( PINFCONTEXT context, DWORD index, PINT result )
     return ret;
 }
 #else
+BOOL WINAPI SetupGetIntField(PINFCONTEXT Context, DWORD FieldNumber, INT* OutValue)
 {
-    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
-    ASSERT(0);
-    return 0;
+    PCWSTR IntFieldString = pSetupGetField(Context, FieldNumber);
+
+  #if 0
+    if (IntFieldString)
+        ERR("SetupGetIntField: '%S'\n", IntFieldString);
+    else
+        ERR("SetupGetIntField: 'IntFieldString is NULL\n");
+  #endif
+
+    return pAToI((PWCHAR)IntFieldString, OutValue);
 }
 #endif
 
