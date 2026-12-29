@@ -2154,11 +2154,12 @@ pSetupGuidFromString(PCWSTR pString, LPGUID lpGUID)
 /*
  * implemented
  */
+#if !NT_API
 DWORD
 WINAPI
-pSetupStringFromGuid(LPGUID lpGUID, PWSTR pString, DWORD dwStringLen)
-#if !NT_API
-{    RPC_STATUS Status;
+pSetupStringFromGuid(CONST GUID* lpGUID, PWSTR pString, DWORD dwStringLen)
+{
+    RPC_STATUS Status;
     RPC_WSTR rpcBuffer;
     WCHAR szBuffer[39];
 
@@ -2183,10 +2184,50 @@ pSetupStringFromGuid(LPGUID lpGUID, PWSTR pString, DWORD dwStringLen)
     return NO_ERROR;
 }
 #else
+
+static BYTE GuidByteOrder[] = {3, 2, 1, 0, '-', 5, 4, '-', 7, 6, '-', 8, 9, '-', 10, 11, 12, 13, 14, 15};
+static WCHAR HexDigits[] = L"0123456789ABCDEF";
+
+DWORD WINAPI pSetupStringFromGuid(CONST GUID* Guid, PWSTR OutString, DWORD StringLen)
 {
-    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
-    ASSERT(0);
-    return 0;
+    DWORD ix;
+    PWSTR Str = OutString;
+
+    if (StringLen < 39)
+    {
+        ERR("pSetupStringFromGuid: ERROR_INSUFFICIENT_BUFFER (%d)\n", StringLen);
+        return ERROR_INSUFFICIENT_BUFFER;
+    }
+
+    *OutString = '{';
+    OutString++;
+
+    ix = 0;
+    do
+    {
+        if (GuidByteOrder[ix] == '-')
+        {
+            *OutString = '-';
+        }
+        else
+        {
+            *OutString = HexDigits[(((PBYTE)Guid)[GuidByteOrder[ix]] & 0xF0) >> 4];
+            OutString++;
+
+            *OutString = HexDigits[(((PBYTE)Guid)[GuidByteOrder[ix]] & 0x0F)];
+        }
+
+        OutString++;
+        ix++;
+    }
+    while (ix < sizeof(GuidByteOrder));
+
+    *OutString = '}';
+    OutString[1] = 0;
+
+    TRACE("pSetupStringFromGuid: '%S'\n", Str);
+
+    return ERROR_SUCCESS;
 }
 #endif
 
