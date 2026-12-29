@@ -6436,19 +6436,51 @@ BOOL WINAPI SetupGetLineTextA( PINFCONTEXT context, HINF hinf, PCSTR section_nam
 /***********************************************************************
  *		SetupGetFieldCount    (SETUPAPI.@)
  */
-DWORD WINAPI SetupGetFieldCount( PINFCONTEXT context )
 #if !NT_API
-{    struct inf_file *file = context->CurrentInf;
+DWORD WINAPI SetupGetFieldCount( PINFCONTEXT context )
+{
+    struct inf_file *file = context->CurrentInf;
     struct line *line = get_line( file, context->Section, context->Line );
 
     if (!line) return 0;
     return line->nb_fields;
 }
 #else
+DWORD WINAPI SetupGetFieldCount(PINFCONTEXT Context)
 {
-    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
-    ASSERT(0);
-    return 0;
+    PINF_FILE InfFile = Context->Inf;
+    PINF_LINE InfLine;
+    DWORD Count = 0;
+    DWORD Err = ERROR_SUCCESS;
+
+    if (!BeginSynchronizedAccess(&InfFile->PrivateResource))
+    {
+        ERR( "SetupGetFieldCount: ERROR_INVALID_PARAMETER\n");
+        SetLastError(ERROR_INVALID_PARAMETER);
+        return 0;
+    }
+
+    InfLine = InfLineFromContext(Context);
+    if (!InfLine)
+    {
+        ERR( "SetupGetFieldCount: ERROR_INVALID_PARAMETER\n");
+        Err = ERROR_INVALID_PARAMETER;
+        goto Finish;
+    }
+
+    if (InfLine->Flags & 1)
+        Count = (InfLine->NumberOfValues - 2);
+    else if (InfLine->Flags & 2)
+        Count = 1;
+    else
+        Count = InfLine->NumberOfValues;
+
+Finish:
+
+    EndSynchronizedAccess(&InfFile->PrivateResource);
+    SetLastError(Err);
+
+    return Count;
 }
 #endif
 
