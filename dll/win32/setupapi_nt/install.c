@@ -1327,9 +1327,192 @@ pSetupInstallFiles(PINF_FILE InfFile,
                    HSPFILEQ FileQ,
                    BOOL IsUnicode)
 {
-    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
-    ASSERT(FALSE);
-    return 0;
+    PSP_FILE_QUEUE FileQueue;
+    INFCONTEXT InfContext;
+    PWCHAR pFilename;
+    PCWSTR Section;
+    PCWSTR Key[3];
+    DWORD FieldCount;
+    DWORD MediaType;
+    DWORD Err = ERROR_SUCCESS;
+    DWORD jx;
+    DWORD ix;
+    BOOL IsFreeSourceRootPath;
+    BOOL IsFound;
+    BOOL Result;
+
+    ERR("pSetupInstallFiles: %X, %X, '%S'\n", InfFile, LayoutInfFile, InstallSection);
+
+    Key[0] = L"Copyfiles";
+    Key[1] = L"Renfiles";
+    Key[2] = L"Delfiles";
+
+    if (!SetupFindFirstLineW(InfFile, InstallSection, 0, &InfContext))
+    {
+        Err = GetLastError();
+        if (Err != ERROR_SUCCESS)
+        {
+            if (Err != ERROR_SECTION_NOT_FOUND && Err != ERROR_LINE_NOT_FOUND)
+            {
+                ERR("pSetupInstallFiles: Parsing install section '%S in %X failed. Err %X\n", InstallSection, InfFile, Err);
+                //pSetupLogSectionError(InfFile, 0, 0, FileQ, InstallSection, 0xEE88, Err, 0);
+                return Err;
+            }
+        }
+    }
+
+    if (!LayoutInfFile || LayoutInfFile == INVALID_HANDLE_VALUE)
+        LayoutInfFile = InfFile;
+
+    if (FileQ)
+    {
+        FileQueue = FileQ;
+    }
+    else
+    {
+        FileQueue = SetupOpenFileQueue();
+        if (FileQueue == INVALID_HANDLE_VALUE)
+        {
+            Err = GetLastError();
+            ERR("pSetupInstallFiles: Err %X\n", Err);
+            return Err;
+        }
+    }
+
+    //FIXME
+    //ShareLogContext(&LayoutInfFile->LogContext, &FileQueue->LogContext);
+
+    IsFreeSourceRootPath = FALSE;
+
+    if (!SourceRootPath)
+    {
+        SourceRootPath = pSetupGetDefaultSourcePath(InfFile, 0, &MediaType);
+
+        if (SourceRootPath)
+        {
+            if (MediaType == 2)
+            {
+                MyFree((PVOID)SourceRootPath);//pSetupFree
+                SourceRootPath = L"A:\\";
+            }
+            else
+            {
+                IsFreeSourceRootPath = TRUE;
+            }
+        }
+        else
+        {
+            if (BeginSynchronizedAccess(&InfFile->PrivateResource))
+            {
+                if (pSetupInfIsFromOemLocation(InfFile->VersionBlock.Filename, 1))
+                {
+                    SourceRootPath = pSetupDuplicateString(InfFile->VersionBlock.Filename);//TrackedDuplicateString
+                    if (SourceRootPath)
+                    {
+                        pFilename = wcsrchr(SourceRootPath, '\\');
+                        if (pFilename)
+                            *pFilename = 0;
+
+                        IsFreeSourceRootPath = TRUE;
+                    }
+                }
+
+                EndSynchronizedAccess(&InfFile->PrivateResource);
+            }
+        }
+    }
+
+    Result = TRUE;
+    ix = 0;
+    do
+    {
+        if (ix >= 3)
+            break;
+
+        IsFound = SetupFindFirstLineW(InfFile, InstallSection, Key[ix], &InfContext);
+Start:
+        if (IsFound)
+        {
+            FieldCount = SetupGetFieldCount(&InfContext);
+
+            for (jx = 1; ; jx++)
+            {
+                if (!Result || jx > FieldCount)
+                {
+                    IsFound = SetupFindNextMatchLineW(&InfContext, Key[ix], &InfContext);
+                    goto Start;
+                }
+
+                Section = pSetupGetField(&InfContext, jx);
+                if (!Section)
+                    continue;
+
+                if (ix == 0 && *Section == '@')
+                {
+                    Result = SetupQueueDefaultCopyW(FileQueue, LayoutInfFile, SourceRootPath, (Section + 1), (Section + 1), CopyStyle);
+                    if (Result)
+                        continue;
+
+                    Err = GetLastError();
+                    ERR("pSetupInstallFiles: Immediate copy '%S' failed. Err %X\n", (Section + 1), Err);
+                    //pSetupLogSectionError(InfFile, 0, 0, FileQueue, (Section + 1), 0xEE8A, Err, L"Copyfiles");
+                    continue;
+                }
+
+                if (SetupGetLineCountW(InfFile, Section) <= 0)
+                    continue;
+
+                if (ix == 0)
+                {
+                    Result = SetupQueueCopySectionW(FileQueue, SourceRootPath, LayoutInfFile, InfFile, Section, CopyStyle);
+                }
+                else if (ix == 1)
+                {
+                    Result = SetupQueueRenameSectionW(FileQueue, InfFile, 0, Section);
+                }
+                else if (ix == 2)
+                {
+                    Result = SetupQueueDeleteSectionW(FileQueue, InfFile, 0, Section);
+                }
+
+                if (!Result)
+                {
+                    Err = GetLastError();
+                    ERR("pSetupInstallFiles: Parsing '%S' section '%S' failed. Err %X\n", Key[ix], Section, Err);
+                    //pSetupLogSectionError(InfFile, 0, 0, FileQueue, Section, 0xEE89, Err, Key[ix]);
+                    continue;
+                }
+            }
+        }
+
+        ix++;
+    }
+    while (Result);
+
+    if (Result)
+    {
+        if (FileQueue != FileQ)
+        {
+            if (_SetupCommitFileQueue(Owner, FileQueue, MsgHandler, Context, IsUnicode))
+            {
+                Err = ERROR_SUCCESS;
+            }
+            else
+            {
+                Err = GetLastError();
+                ERR("pSetupInstallFiles: Err %X\n", Err);
+            }
+        }
+    }
+
+    if (FileQueue != FileQ)
+        SetupCloseFileQueue(FileQueue);
+
+    if (IsFreeSourceRootPath)
+        MyFree((PVOID)SourceRootPath);//pSetupFree
+
+    //ERR("pSetupInstallFiles: ret Err %X\n", Err);
+    return Err;
 }
 
 BOOL WINAPI
