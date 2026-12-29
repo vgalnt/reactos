@@ -2093,12 +2093,12 @@ DWORD WINAPI SetupDecompressOrCopyFileW( PCWSTR source, PCWSTR target, PUINT typ
 #endif
 
 #if !NT_API
-
 /*
  * implemented (used by pSetupGuidFromString)
  */
 static BOOL TrimGuidString(PCWSTR szString, LPWSTR szNewString)
-{    WCHAR szBuffer[39];
+{
+    WCHAR szBuffer[39];
     INT Index;
 
     if (wcslen(szString) == 38)
@@ -2117,17 +2117,14 @@ static BOOL TrimGuidString(PCWSTR szString, LPWSTR szNewString)
     return FALSE;
 }
 
-#else
-#endif
-
 /*
  * implemented
  */
 DWORD
 WINAPI
 pSetupGuidFromString(PCWSTR pString, LPGUID lpGUID)
-#if !NT_API
-{    RPC_STATUS Status;
+{
+    RPC_STATUS Status;
     WCHAR szBuffer[39];
 
     if (!TrimGuidString(pString, szBuffer))
@@ -2144,10 +2141,39 @@ pSetupGuidFromString(PCWSTR pString, LPGUID lpGUID)
     return NO_ERROR;
 }
 #else
+DWORD WINAPI pSetupGuidFromString(PCWSTR GuidString, GUID* OutGuid)
 {
-    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
-    ASSERT(0);
-    return 0;
+    WCHAR Buffer[38];
+
+    if (GuidString[0] != '{')
+    {
+        ERR("pSetupGuidFromString: RPC_S_INVALID_STRING_UUID ('%S')\n", GuidString);
+        return RPC_S_INVALID_STRING_UUID;
+    }
+
+    lstrcpynW(Buffer, (GuidString + 1), 38);
+
+    if (lstrlenW(Buffer) != 37)
+    {
+        ERR("pSetupGuidFromString: RPC_S_INVALID_STRING_UUID ('%S')\n", GuidString);
+        return RPC_S_INVALID_STRING_UUID;
+    }
+
+    if (Buffer[36] != '}')
+    {
+        ERR("pSetupGuidFromString: RPC_S_INVALID_STRING_UUID ('%S')\n", GuidString);
+        return RPC_S_INVALID_STRING_UUID;
+    }
+
+    Buffer[36] = 0;
+
+    if (UuidFromStringW(Buffer, OutGuid))
+    {
+        ERR("pSetupGuidFromString: RPC_S_INVALID_STRING_UUID ('%S')\n", GuidString);
+        return RPC_S_INVALID_STRING_UUID;
+    }
+
+    return ERROR_SUCCESS;
 }
 #endif
 
