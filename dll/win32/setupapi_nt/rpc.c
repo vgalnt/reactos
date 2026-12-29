@@ -195,6 +195,71 @@ BOOL WINAPI EnablePnPPrivileges()
     return Result;
 }
 
+RPC_BINDING_HANDLE WINAPI PNP_HANDLE_bind(PWSTR pszMachine)
+{
+    RPC_BINDING_HANDLE BindingHandle = NULL;
+    RPC_WSTR StringBinding = NULL;
+    RPC_STATUS RpcStatus;
+    NTSTATUS Status;
+
+    if (!pszMachine)
+    {
+        if (RpcStringBindingComposeW(NULL, L"ncalrpc", NULL, L"ntsvcs", L"Security=Impersonation Dynamic True", &StringBinding))
+        {
+            ERR("PNP_HANDLE_bind: STATUS_UNSUCCESSFUL\n");
+            Status = STATUS_UNSUCCESSFUL;
+            goto Exit;
+        }
+
+        RpcStatus = RpcBindingFromStringBindingW(StringBinding, &BindingHandle);
+        RpcStringFreeW(&StringBinding);
+
+        if (RpcStatus != RPC_S_OK)
+        {
+            ERR("PNP_HANDLE_bind: STATUS_UNSUCCESSFUL\n");
+            Status = STATUS_UNSUCCESSFUL;
+            goto Exit;
+        }
+
+        SetLastError(ERROR_SUCCESS);
+
+        return BindingHandle;
+    }
+
+    ERR("PNP_HANDLE_bind: FIXME\n");
+    ASSERT(0);
+  #if 0
+    Status = RpcpBindRpc(pszMachine, L"ntsvcs", L"Security=Impersonation Dynamic True", &BindingHandle);
+    if (Status == STATUS_SUCCESS)
+    {
+        SetLastError(ERROR_SUCCESS);
+        return BindingHandle;
+    }
+  #endif
+
+Exit:
+
+    BindingHandle = NULL;
+
+    if (Status == STATUS_NO_MEMORY)
+    {
+        ERR("PNP_HANDLE_bind: ERROR_NOT_ENOUGH_MEMORY\n");
+        SetLastError(ERROR_NOT_ENOUGH_MEMORY);
+    }
+    else if (Status == STATUS_INVALID_COMPUTER_NAME)
+    {
+        ERR("PNP_HANDLE_bind: ERROR_INVALID_COMPUTERNAME\n");
+        SetLastError(ERROR_INVALID_COMPUTERNAME);
+    }
+    else
+    {
+        ERR("PNP_HANDLE_bind: ERROR_GEN_FAILURE\n");
+        SetLastError(ERROR_GEN_FAILURE);
+    }
+
+    return BindingHandle;
+}
+
 #endif
 
 void __RPC_FAR * __RPC_USER
