@@ -30,6 +30,10 @@ static RPC_BINDING_HANDLE LocalBindingHandle = NULL;
 static HSTRING_TABLE LocalStringTable = NULL;
 
 #else
+
+LUID gLuidLoadDriverPrivilege = {0, 0};
+LUID gLuidUndockPrivilege = {0, 0};
+
 #endif
 
 /* FUNCTIONS *****************************************************************/
@@ -117,6 +121,80 @@ PnpUnbindLocalBindingHandle(VOID)
 }
 
 #else
+
+BOOL WINAPI EnablePnPPrivileges()
+{
+    PTOKEN_PRIVILEGES Token;
+    HANDLE TokenHandle;
+    BOOL Result;
+
+    if (!gLuidLoadDriverPrivilege.LowPart &&
+        !gLuidLoadDriverPrivilege.HighPart)
+    {
+        if (!LookupPrivilegeValue(NULL, L"SeLoadDriverPrivilege", &gLuidLoadDriverPrivilege))
+        {
+            //DbgPrintEx(0x23, 0x80000001, "CFGMGR32: LookupPrivilegeValue failed, error = %d\n", GetLastError());
+            ERR("EnablePnPPrivileges: LookupPrivilegeValue failed (%X)\n", GetLastError());
+            return FALSE;
+        }
+    }
+    if (!gLuidUndockPrivilege.LowPart &&
+        !gLuidUndockPrivilege.HighPart)
+    {
+        if (!LookupPrivilegeValue(NULL, L"SeUndockPrivilege", &gLuidUndockPrivilege))
+        {
+            //DbgPrintEx(0x23, 0x80000001, "CFGMGR32: LookupPrivilegeValue failed, error = %d\n", GetLastError());
+            ERR("EnablePnPPrivileges: LookupPrivilegeValue failed (%X)\n", GetLastError());
+            return FALSE;
+        }
+    }
+
+    if (!OpenThreadToken(GetCurrentThread(), 0x20, 1, &TokenHandle))
+    {
+        if (GetLastError() != ERROR_NO_TOKEN)
+        {
+            //DbgPrintEx(0x23, 0x80000001, "CFGMGR32: OpenThreadToken returned %d\n", GetLastError());
+            ERR("EnablePnPPrivileges: OpenThreadToken returned %X\n", GetLastError());
+            return FALSE;
+        }
+
+        if (!OpenProcessToken(GetCurrentProcess(), 0x20, &TokenHandle))
+        {
+            //DbgPrintEx(0x23, 0x80000001, "CFGMGR32: OpenProcessToken returned %d\n", GetLastError());
+            ERR("EnablePnPPrivileges: OpenProcessToken returned  (%X)\n", GetLastError());
+            return FALSE;
+        }
+    }
+
+    Token = MyMalloc(sizeof(TOKEN_PRIVILEGES) + sizeof(LUID_AND_ATTRIBUTES));//pSetupMalloc//0x1C
+    if (!Token)
+    {
+        ERR("EnablePnPPrivileges: MyMalloc failed\n");
+        CloseHandle(TokenHandle);
+        return FALSE;
+    }
+
+    Token->PrivilegeCount = 2;
+
+    Token->Privileges[0].Luid = gLuidLoadDriverPrivilege;
+    Token->Privileges[0].Attributes = 2;
+
+    Token->Privileges[1].Luid = gLuidUndockPrivilege;
+    Token->Privileges[1].Attributes = 2;
+
+    Result = AdjustTokenPrivileges(TokenHandle, FALSE, Token, 0, NULL, NULL);
+    if (!Result)
+    {
+        //DbgPrintEx(0x23, 0x80000001, "CFGMGR32: AdjustTokenPrivileges failed: %u\n", GetLastError());
+        ERR("EnablePnPPrivileges: AdjustTokenPrivileges failed (%X)\n", GetLastError());
+    }
+
+    MyFree(Token);//pSetupFree
+    CloseHandle(TokenHandle);
+
+    return Result;
+}
+
 #endif
 
 void __RPC_FAR * __RPC_USER
