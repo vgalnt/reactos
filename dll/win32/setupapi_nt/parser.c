@@ -5762,7 +5762,8 @@ Exit:
  */
 BOOL WINAPI SetupFindFirstLineA( HINF hinf, PCSTR section, PCSTR key, INFCONTEXT *context )
 #if !NT_API
-{    UNICODE_STRING sectionW, keyW;
+{
+    UNICODE_STRING sectionW, keyW;
     BOOL ret = FALSE;
 
     if (!RtlCreateUnicodeStringFromAsciiz( &sectionW, section ))
@@ -5795,9 +5796,10 @@ BOOL WINAPI SetupFindFirstLineA( HINF hinf, PCSTR section, PCSTR key, INFCONTEXT
 /***********************************************************************
  *            SetupFindFirstLineW   (SETUPAPI.@)
  */
-BOOL WINAPI SetupFindFirstLineW( HINF hinf, PCWSTR section, PCWSTR key, INFCONTEXT *context )
 #if !NT_API
-{    struct inf_file *file;
+BOOL WINAPI SetupFindFirstLineW( HINF hinf, PCWSTR section, PCWSTR key, INFCONTEXT *context )
+{
+    struct inf_file *file;
     int section_index;
 
     for (file = hinf; file; file = file->next)
@@ -5829,10 +5831,70 @@ BOOL WINAPI SetupFindFirstLineW( HINF hinf, PCWSTR section, PCWSTR key, INFCONTE
     return FALSE;
 }
 #else
+BOOL WINAPI SetupFindFirstLineW(HINF InfHandle, PCWSTR Section, PCWSTR Key, PINFCONTEXT InfContext)
 {
-    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
-    ASSERT(0);
-    return 0;
+    PINF_FILE InfFile = InfHandle;
+    PINF_FILE Inf;
+    PINF_SECTION InfSection;
+    PINF_LINE InfLine;
+    DWORD Err = ERROR_SUCCESS;
+    DWORD SectionNumber;
+    DWORD LineNumber;
+
+    //_SEH2_TRY
+    if (!BeginSynchronizedAccess(&InfFile->PrivateResource))
+    {
+        ERR( "SetupFindFirstLineW: ERROR_INVALID_HANDLE\n");
+        Err = ERROR_INVALID_HANDLE;
+    }
+    //_SEH2_EXCEPT
+    //_SEH2_END;
+
+    if (Err != ERROR_SUCCESS)
+    {
+        ERR( "SetupFindFirstLineW: Err %X\n", Err);
+        SetLastError(Err);
+        return FALSE;
+    }
+
+    //_SEH2_TRY
+
+    for (Inf = InfFile; Inf; Inf = Inf->Next)
+    {
+        InfSection = InfLocateSection(Inf, Section, &SectionNumber);
+        if (!InfSection)
+            continue;
+
+        LineNumber = 0;
+        if (InfLocateLine(Inf, InfSection, Key, &LineNumber, &InfLine))
+            break;
+    }
+
+    //_SEH2_EXCEPT
+    //_SEH2_END;
+
+    EndSynchronizedAccess(&InfFile->PrivateResource);
+
+    if (Inf)
+    {
+        ASSERT(Key || !LineNumber);
+
+        //_SEH2_TRY
+        InfContext->Inf = InfFile;
+        InfContext->CurrentInf = Inf;
+        InfContext->Section = SectionNumber;
+        InfContext->Line = LineNumber;
+        //_SEH2_EXCEPT
+        //_SEH2_END;
+    }
+    else
+    {
+        TRACE( "SetupFindFirstLineW: ERROR_LINE_NOT_FOUND for InfFile %X, Section '%S', Key '%S'\n", InfFile, Section, Key);
+        Err = ERROR_LINE_NOT_FOUND;
+    }
+
+    SetLastError(Err);
+    return (Err == ERROR_SUCCESS);
 }
 #endif
 
