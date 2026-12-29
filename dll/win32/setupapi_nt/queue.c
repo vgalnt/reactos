@@ -501,6 +501,15 @@ BOOL WINAPI _SetupCommitFileQueue(HWND Owner, HSPFILEQ FileQ, PSP_FILE_CALLBACK_
     return 0;
 }
 
+BOOL WINAPI 
+pSetupQueueSingleCopy(PSP_FILE_QUEUE FileQueue, HINF InfHandle, HINF ListInfHandle, PCWSTR SectionName, PCWSTR SourceRootPath,
+                      PCWSTR SourceFilename, PCWSTR TargetFilename, DWORD CopyStyle, PWCHAR SecurityInfo, PWCHAR CacheName)
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(FALSE);
+    return 0;
+}
+
 #endif
 
 /***********************************************************************
@@ -938,7 +947,8 @@ BOOL WINAPI SetupQueueRenameW( HSPFILEQ handle, PCWSTR SourcePath, PCWSTR Source
 BOOL WINAPI SetupQueueCopySectionA( HSPFILEQ queue, PCSTR src_root, HINF hinf, HINF hlist,
                                     PCSTR section, DWORD style )
 #if !NT_API
-{    UNICODE_STRING sectionW;
+{
+    UNICODE_STRING sectionW;
     BOOL ret = FALSE;
 
     if (!RtlCreateUnicodeStringFromAsciiz( &sectionW, section ))
@@ -972,10 +982,11 @@ BOOL WINAPI SetupQueueCopySectionA( HSPFILEQ queue, PCSTR src_root, HINF hinf, H
 /***********************************************************************
  *            SetupQueueCopySectionW   (SETUPAPI.@)
  */
+#if !NT_API
 BOOL WINAPI SetupQueueCopySectionW( HSPFILEQ queue, PCWSTR src_root, HINF hinf, HINF hlist,
                                     PCWSTR section, DWORD style )
-#if !NT_API
-{    SP_FILE_COPY_PARAMS_W params;
+{
+    SP_FILE_COPY_PARAMS_W params;
     LPWSTR security_key, security_descriptor = NULL;
     INFCONTEXT context, security_context;
     WCHAR dest[MAX_PATH], src[MAX_PATH];
@@ -1048,10 +1059,186 @@ done:
     return ret;
 }
 #else
+BOOL WINAPI pSetupGetSecurityInfo(HINF InfHandle, LPCWSTR lpString, PWCHAR* OutSecurityInfo)
 {
     ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
-    ASSERT(0);
     return 0;
+}
+
+PCWSTR WINAPI pSetupFilenameFromLine(PINFCONTEXT Context, BOOL IsSourceOrTarget)
+{
+    return pSetupGetField(Context, (IsSourceOrTarget ? 2 : 1));
+}
+
+BOOL WINAPI SetupQueueCopySectionW(HSPFILEQ FileQ, PCWSTR SourceRootPath, HINF InfHandle, HINF ListInfHandle, PCWSTR Section, DWORD CopyStyle)
+{
+    PSP_FILE_QUEUE FileQueue = FileQ;
+    PCWSTR SourceFilename;
+    PCWSTR TargetFilename;
+    PWCHAR SecurityInfo = NULL;
+    PWCHAR CacheName = NULL;
+    //HINF DrvIndeHandle;
+    INFCONTEXT Context;
+    PINF_FILE InfFile;
+    LONG LineCount;
+    BOOL Result;
+    DWORD Err;
+    INT Flags;
+
+    ERR( "SetupQueueCopySectionW: '%S', '%S'\n", SourceRootPath, Section);
+
+    if (!ListInfHandle || (ListInfHandle == INVALID_HANDLE_VALUE))
+        ListInfHandle = InfHandle;
+
+    InfFile = ListInfHandle;
+
+    LineCount = SetupGetLineCountW(InfFile, Section);
+    if (LineCount == -1)
+    {
+        Err = GetLastError();
+        ERR("SetupQueueCopySectionW: Could not locate a non-empty copy section '%S' in %X. Err %X\n", Section, InfFile, Err);
+        //pSetupLogSectionError(InfFile, 0, 0, FileQ, Section, 0xEE96, Err, 0);
+        SetLastError(ERROR_SECTION_NOT_FOUND);
+        return FALSE;
+    }
+
+    if (!LineCount)
+        return TRUE;
+
+    if (!SetupFindFirstLineW(InfFile, Section, 0, &Context))
+    {
+        Err = GetLastError();
+        ERR("SetupQueueCopySectionW: Err %X\n", Err);
+        //pSetupLogSectionError(InfFile, 0, 0, FileQ, Section, 0xEE96, Err, 0);
+        SetLastError(ERROR_SECTION_NOT_FOUND);
+        return FALSE;
+    }
+
+    //FIXME
+    //if (!pSetupGetSecurityInfo(InfFile, Section, &SecurityInfo))
+        SecurityInfo = NULL;
+
+  #if 0 // driver.cab
+    DrvIndeHandle = SetupOpenInfFileW(L"drvindex.inf", 0, 2, 0);
+    if (DrvIndeHandle != INVALID_HANDLE_VALUE)
+        CopyStyle |= 0x80000000;
+  #endif
+
+    do
+    {
+        TargetFilename = pSetupFilenameFromLine(&Context, 0);
+        if (!TargetFilename)
+        {
+          #if 0 // driver.cab
+            if (DrvIndeHandle != INVALID_HANDLE_VALUE)
+                SetupCloseInfFile(DrvIndeHandle);
+          #endif
+
+            //_SEH2_TRY
+
+            if (FileQueue && FileQueue != INVALID_HANDLE_VALUE && FileQueue->Tag == 0xC78E1098)
+            {
+                //pSetupWriteLogEntry(FileQueue->LogContext, 0x10, 0xEE8E, 0, Section);
+                ERR("SetupQueueCopySectionW: Failed to read next target filename out of section '%S'\n", Section);
+            }
+
+            //_SEH2_EXCEPT
+            //_SEH2_END;
+
+            SetLastError(ERROR_INVALID_DATA);
+            ERR("SetupQueueCopySectionW: ERROR_INVALID_DATA\n");
+
+            return FALSE;
+        }
+
+        SourceFilename = pSetupFilenameFromLine(&Context, 1);
+        if (!SourceFilename || !*SourceFilename)
+            SourceFilename = TargetFilename;
+
+      #if 0 // driver.cab
+        if (DrvIndeHandle != INVALID_HANDLE_VALUE)
+        {
+            if (!pIsFileInDriverCache(DrvIndeHandle, SourceFilename, 0, &CacheName))
+            {
+                CopyStyle &= ~0x80000000;
+            }
+        }
+      #endif
+
+        if (SetupGetIntField(&Context, 4, &Flags))
+        {
+            if (Flags & 1)
+                CopyStyle |= 0x4000;
+
+            if (Flags & 2)
+                CopyStyle |= 0x400;
+
+            if (Flags & 4)
+                CopyStyle &= ~4;
+
+            if (Flags & 8)
+                CopyStyle |= 0x300;
+
+            if (Flags & 0x10)
+                CopyStyle |= 0x1000;
+
+            if (Flags & 0x20)
+                CopyStyle |= 0x2000;
+
+            if (Flags & 0x40)
+                CopyStyle |= 0x10000;
+
+            if (Flags & 0x0400)
+                CopyStyle |= 2;
+
+            if (Flags & 0x0800)
+                CopyStyle |= 0x10;
+
+            if (Flags & 0x1000)
+                CopyStyle |= 0x80000;
+
+            if (Flags & 0x2000)
+                CopyStyle |= 0x100000;
+        }
+
+        Result = pSetupQueueSingleCopy(FileQ,
+                                       InfHandle,
+                                       ListInfHandle,
+                                       Section,
+                                       SourceRootPath,
+                                       SourceFilename,
+                                       TargetFilename,
+                                       CopyStyle,
+                                       SecurityInfo,
+                                       CacheName);
+        if (CacheName)
+        {
+            MyFree(CacheName);//pSetupFree
+            CacheName = NULL;
+        }
+
+        if (!Result)
+        {
+            Err = GetLastError();
+            ERR("SetupQueueCopySectionW: Err %X\n", Err);
+
+          #if 0 // driver.cab
+            if (DrvIndeHandle != INVALID_HANDLE_VALUE)
+                SetupCloseInfFile(DrvIndeHandle);
+          #endif
+
+            SetLastError(Err);
+            return FALSE;
+        }
+    }
+    while (SetupFindNextLine(&Context, &Context));
+
+  #if 0 // driver.cab
+    if (DrvIndeHandle != INVALID_HANDLE_VALUE)
+        SetupCloseInfFile(DrvIndeHandle);
+  #endif
+
+    return TRUE;
 }
 #endif
 
