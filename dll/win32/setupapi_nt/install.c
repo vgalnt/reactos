@@ -25,7 +25,7 @@
 #include <winsvc.h>
 #include <ndk/cmfuncs.h>
 
-/* TYPES *********************************************************************/
+/* GLOBALS *******************************************************************/
 
 #if !NT_API
 
@@ -58,6 +58,40 @@ static const WCHAR IconIndex[] = {'I','c','o','n','I','n','d','e','x',0};
 static const WCHAR HotKey[] = {'H','o','t','K','e','y',0};
 static const WCHAR InfoTip[] = {'I','n','f','o','T','i','p',0};
 static const WCHAR DisplayResource[] = {'D','i','s','p','l','a','y','R','e','s','o','u','r','c','e',0};
+
+/* Unicode constants */
+static const WCHAR AddService[] = {'A','d','d','S','e','r','v','i','c','e',0};
+static const WCHAR CopyFiles[]  = {'C','o','p','y','F','i','l','e','s',0};
+static const WCHAR DelFiles[]   = {'D','e','l','F','i','l','e','s',0};
+static const WCHAR RenFiles[]   = {'R','e','n','F','i','l','e','s',0};
+static const WCHAR Ini2Reg[]    = {'I','n','i','2','R','e','g',0};
+static const WCHAR LogConf[]    = {'L','o','g','C','o','n','f',0};
+static const WCHAR AddReg[]     = {'A','d','d','R','e','g',0};
+static const WCHAR DelReg[]     = {'D','e','l','R','e','g',0};
+static const WCHAR BitReg[]     = {'B','i','t','R','e','g',0};
+static const WCHAR UpdateInis[] = {'U','p','d','a','t','e','I','n','i','s',0};
+static const WCHAR CopyINF[]    = {'C','o','p','y','I','N','F',0};
+static const WCHAR UpdateIniFields[] = {'U','p','d','a','t','e','I','n','i','F','i','e','l','d','s',0};
+static const WCHAR RegisterDlls[]    = {'R','e','g','i','s','t','e','r','D','l','l','s',0};
+static const WCHAR UnregisterDlls[]  = {'U','n','r','e','g','i','s','t','e','r','D','l','l','s',0};
+static const WCHAR ProfileItems[]    = {'P','r','o','f','i','l','e','I','t','e','m','s',0};
+static const WCHAR Include[]         = {'I','n','c','l','u','d','e',0};
+static const WCHAR Needs[]           = {'N','e','e','d','s',0};
+static const WCHAR DotSecurity[]     = {'.','S','e','c','u','r','i','t','y',0};
+#ifdef __WINESRC__
+static const WCHAR WineFakeDlls[]    = {'W','i','n','e','F','a','k','e','D','l','l','s',0};
+#endif
+
+
+#else
+
+extern LPCWSTR SystemSourcePath;
+
+#endif
+
+/* TYPES *********************************************************************/
+
+#if !NT_API
 
 /* info passed to callback functions dealing with files */
 struct files_callback_info
@@ -106,29 +140,6 @@ static BOOL GetLineText( HINF hinf, PCWSTR section_name, PCWSTR key_name, PWSTR 
 typedef HRESULT (WINAPI *COINITIALIZE)(IN LPVOID pvReserved);
 typedef HRESULT (WINAPI *COCREATEINSTANCE)(IN REFCLSID rclsid, IN LPUNKNOWN pUnkOuter, IN DWORD dwClsContext, IN REFIID riid, OUT LPVOID *ppv);
 typedef HRESULT (WINAPI *COUNINITIALIZE)(VOID);
-
-/* Unicode constants */
-static const WCHAR AddService[] = {'A','d','d','S','e','r','v','i','c','e',0};
-static const WCHAR CopyFiles[]  = {'C','o','p','y','F','i','l','e','s',0};
-static const WCHAR DelFiles[]   = {'D','e','l','F','i','l','e','s',0};
-static const WCHAR RenFiles[]   = {'R','e','n','F','i','l','e','s',0};
-static const WCHAR Ini2Reg[]    = {'I','n','i','2','R','e','g',0};
-static const WCHAR LogConf[]    = {'L','o','g','C','o','n','f',0};
-static const WCHAR AddReg[]     = {'A','d','d','R','e','g',0};
-static const WCHAR DelReg[]     = {'D','e','l','R','e','g',0};
-static const WCHAR BitReg[]     = {'B','i','t','R','e','g',0};
-static const WCHAR UpdateInis[] = {'U','p','d','a','t','e','I','n','i','s',0};
-static const WCHAR CopyINF[]    = {'C','o','p','y','I','N','F',0};
-static const WCHAR UpdateIniFields[] = {'U','p','d','a','t','e','I','n','i','F','i','e','l','d','s',0};
-static const WCHAR RegisterDlls[]    = {'R','e','g','i','s','t','e','r','D','l','l','s',0};
-static const WCHAR UnregisterDlls[]  = {'U','n','r','e','g','i','s','t','e','r','D','l','l','s',0};
-static const WCHAR ProfileItems[]    = {'P','r','o','f','i','l','e','I','t','e','m','s',0};
-static const WCHAR Include[]         = {'I','n','c','l','u','d','e',0};
-static const WCHAR Needs[]           = {'N','e','e','d','s',0};
-static const WCHAR DotSecurity[]     = {'.','S','e','c','u','r','i','t','y',0};
-#ifdef __WINESRC__
-static const WCHAR WineFakeDlls[]    = {'W','i','n','e','F','a','k','e','D','l','l','s',0};
-#endif
 
 #else
 #endif
@@ -1201,6 +1212,108 @@ static BOOL iterate_section_fields( HINF hinf, PCWSTR section, PCWSTR key,
 }
 
 #else
+
+PCWSTR WINAPI pSetupGetDefaultSourcePath(PINF_FILE InfFile, DWORD Flags, DWORD* OutMediaType)
+{
+    PCWSTR SourcePath = NULL;
+    PWCHAR FileTitle;
+    PWCHAR pChar;
+    DWORD Err = ERROR_SUCCESS;
+
+    //ERR("pSetupGetDefaultSourcePath: Flags %X\n", Flags);
+
+    *OutMediaType = 1;
+
+    if (BeginSynchronizedAccess(&InfFile->PrivateResource))
+    {
+        if (InfFile->SourcePath)
+        {
+            SourcePath = pSetupDuplicateString(InfFile->SourcePath);//TrackedDuplicateString
+            if (!SourcePath)
+            {
+                ERR( "pSetupGetDefaultSourcePath: ERROR_NOT_ENOUGH_MEMORY\n");
+                Err = ERROR_NOT_ENOUGH_MEMORY;
+                goto Finish;
+            }
+        }
+
+        *OutMediaType = InfFile->MediaType;
+
+        if (!(Flags & 2))
+            goto Finish;
+
+        if (InfFile->MediaType != 1)
+        {
+            if (SourcePath)
+            {
+                MyFree((PVOID)SourcePath);//pSetupFree
+                SourcePath = NULL;
+            }
+
+            *OutMediaType = 1;
+        }
+
+        if (SourcePath)
+            goto Finish;
+
+        SourcePath = pSetupDuplicateString(InfFile->VersionBlock.Filename);//TrackedDuplicateString
+        if (!SourcePath)
+        {
+            ERR( "pSetupGetDefaultSourcePath: ERROR_NOT_ENOUGH_MEMORY\n");
+            Err = ERROR_NOT_ENOUGH_MEMORY;
+            goto Finish;
+        }
+
+        FileTitle = (PWCHAR)pSetupGetFileTitle(SourcePath);
+        *FileTitle = 0;
+
+        if (((((DWORD_PTR)FileTitle - (DWORD_PTR)SourcePath)) & 0xFFFFFFFE) == (3 * sizeof(WCHAR)) &&
+            !lstrcmpW(CharNextW(SourcePath), L":\\"))
+        {
+            goto Finish;
+        }
+
+        pChar = CharPrevW(SourcePath, FileTitle);
+        ASSERT(*pChar == '\\');
+
+        if (pChar > SourcePath)
+            *pChar = 0;
+Finish:
+        EndSynchronizedAccess(&InfFile->PrivateResource);
+    }
+
+    if (!(Flags & 2))
+    {
+        if (!SourcePath && *OutMediaType == 1)
+        {
+            if (Flags & 1)
+            {
+                SourcePath = pSetupDuplicateString(SystemSourcePath);//TrackedDuplicateString
+                if (!SourcePath)
+                {
+                    ERR( "pSetupGetDefaultSourcePath: ERROR_NOT_ENOUGH_MEMORY\n");
+                    Err = ERROR_NOT_ENOUGH_MEMORY;
+                }
+            }
+        }
+
+        SetLastError(Err);
+        return SourcePath;
+    }
+
+    if (SourcePath)
+    {
+        SetLastError(Err);
+        return SourcePath;
+    }
+
+    *OutMediaType = 1;
+
+    ASSERT(Err != NO_ERROR);
+    SetLastError(Err);
+
+    return NULL;
+}
 
 DWORD WINAPI 
 pSetupInstallFiles(PINF_FILE InfFile,
