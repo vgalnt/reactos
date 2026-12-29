@@ -7174,7 +7174,8 @@ CM_Open_Class_Key_ExA(
     _In_ ULONG ulFlags,
     _In_opt_ HMACHINE hMachine)
 #if !NT_API
-{    LPWSTR pszClassNameW = NULL;
+{
+    LPWSTR pszClassNameW = NULL;
     CONFIGRET ret;
 
     TRACE("CM_Open_Class_Key_ExA(%p %s %lx %lx %p %lx %p)\n",
@@ -7217,7 +7218,8 @@ CM_Open_Class_Key_ExW(
     _In_ ULONG ulFlags,
     _In_opt_ HMACHINE hMachine)
 #if !NT_API
-{    WCHAR szKeyName[MAX_PATH];
+{
+    WCHAR szKeyName[MAX_PATH];
     LPWSTR lpGuidString;
     DWORD dwDisposition;
     DWORD dwError;
@@ -7307,9 +7309,140 @@ CM_Open_Class_Key_ExW(
 }
 #else
 {
-    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
-    ASSERT(0);
-    return 0;
+    PSTRING_TABLE StringTable = NULL;
+    LPCWSTR lpMachineName = NULL;
+    LPWSTR szKeyName = NULL;
+    CONFIGRET Cr = CR_SUCCESS;
+    HKEY MachineKey = NULL;
+    HKEY hKey;
+    DWORD dwDisposition;
+    DWORD Err;
+    WCHAR GuidStringBuffer[40];
+
+    ERR("CM_Open_Class_Key_ExW: %X, '%s', %X, %X, %X, %X, %X\n", debugstr_guid(pClassGuid), debugstr_w(pszClassName), samDesired, Disposition, phkClass, ulFlags, hMachine);
+
+    //_SEH2_TRY
+
+    if (!phkClass)
+    {
+        ERR("CM_Open_Class_Key_ExW: CR_INVALID_POINTER\n");
+        Cr = CR_INVALID_POINTER;
+        goto Finish;
+    }
+
+    *phkClass = NULL;
+
+    if (Disposition & ~1)
+    {
+        ERR("CM_Open_Class_Key_ExW: CR_INVALID_DATA\n");
+        Cr = CR_INVALID_DATA;
+        goto Finish;
+    }
+
+    if (ulFlags & ~1)
+    {
+        ERR("CM_Open_Class_Key_ExW: CR_INVALID_FLAG\n");
+        Cr = CR_INVALID_FLAG;
+        goto Finish;
+    }
+
+    if (ulFlags == 1 && pszClassName)
+    {
+        ERR("CM_Open_Class_Key_ExW: CR_INVALID_DATA\n");
+        Cr = CR_INVALID_DATA;
+        goto Finish;
+    }
+
+    if (hMachine)
+    {
+        if (!PnPGetGlobalHandles(hMachine, &StringTable, NULL))
+        {
+            ERR("CM_Open_Class_Key_ExW: CR_FAILURE\n");
+            Cr = CR_FAILURE;
+            goto Finish;
+        }
+
+        lpMachineName = MyMalloc(526);//pSetupMalloc
+        if (!lpMachineName)
+        {
+            ERR("CM_Open_Class_Key_ExW: CR_OUT_OF_MEMORY\n");
+            Cr = CR_OUT_OF_MEMORY;
+            goto Finish;
+        }
+
+        ERR("CM_Open_Class_Key_ExW: FIXME PnPRetrieveMachineName()\n");
+        ASSERT(0);
+        //PnPRetrieveMachineName(hMachine, lpMachineName);
+
+        Err = RegConnectRegistryW(lpMachineName, HKEY_LOCAL_MACHINE, &MachineKey);
+
+        MyFree((PVOID)lpMachineName);//pSetupFree
+        lpMachineName = NULL;
+
+        if (Err != ERROR_SUCCESS)
+        {
+            ERR("CM_Open_Class_Key_ExW: CR_REGISTRY_ERROR\n");
+            Cr = CR_REGISTRY_ERROR;
+            goto Finish;
+        }
+
+        hKey = MachineKey;
+    }
+    else
+    {
+        hKey = HKEY_LOCAL_MACHINE;
+    }
+
+    szKeyName = MyMalloc(520);//pSetupMalloc
+    if (!szKeyName)
+    {
+        ERR("CM_Open_Class_Key_ExW: CR_OUT_OF_MEMORY\n");
+        Cr = CR_OUT_OF_MEMORY;
+        goto Finish;
+    }
+
+    if (ulFlags == 1)
+        lstrcpyW(szKeyName, L"System\\CurrentControlSet\\Control\\DeviceClasses");
+    else
+        lstrcpyW(szKeyName, L"System\\CurrentControlSet\\Control\\Class");
+
+    if (pClassGuid && !pSetupStringFromGuid(pClassGuid, GuidStringBuffer, 39))
+    {
+        lstrcatW(szKeyName, L"\\");
+        lstrcatW(szKeyName, GuidStringBuffer);
+    }
+
+    if (Disposition)
+        Err = RegOpenKeyExW(hKey, szKeyName, 0, samDesired, phkClass);
+    else
+        Err = RegCreateKeyExW(hKey, szKeyName, 0, NULL, 0, samDesired, 0, phkClass, &dwDisposition);
+
+    if (pszClassName  && Err == ERROR_SUCCESS)
+    {
+        RegSetValueExW(*phkClass, L"Class", 0, REG_SZ, (LPBYTE)pszClassName, ((lstrlenW(pszClassName) + 1) * sizeof(WCHAR)));
+    }
+
+    if (Err != ERROR_SUCCESS)
+    {
+        ERR("CM_Open_Class_Key_ExW: CR_NO_SUCH_REGISTRY_KEY\n");
+        Cr = CR_NO_SUCH_REGISTRY_KEY;
+        *phkClass = NULL;
+    }
+
+Finish:
+    //_SEH2_EXCEPT
+    //_SEH2_END;
+
+    if (lpMachineName)
+        MyFree((PVOID)lpMachineName);//pSetupFree
+
+    if (szKeyName)
+        MyFree((PVOID)szKeyName);//pSetupFree
+
+    if (MachineKey)
+        RegCloseKey(MachineKey);
+
+    return Cr;
 }
 #endif
 

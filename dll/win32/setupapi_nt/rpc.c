@@ -31,6 +31,9 @@ static HSTRING_TABLE LocalStringTable = NULL;
 
 #else
 
+RPC_BINDING_HANDLE LocalBindingHandle = NULL;
+PSTRING_TABLE LocalStringTable = NULL;
+
 LUID gLuidLoadDriverPrivilege = {0, 0};
 LUID gLuidUndockPrivilege = {0, 0};
 
