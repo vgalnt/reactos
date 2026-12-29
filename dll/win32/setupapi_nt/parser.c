@@ -5951,7 +5951,8 @@ BOOL WINAPI SetupFindNextLine( PINFCONTEXT context_in, PINFCONTEXT context_out )
 BOOL WINAPI SetupFindNextMatchLineA( PINFCONTEXT context_in, PCSTR key,
                                      PINFCONTEXT context_out )
 #if !NT_API
-{    UNICODE_STRING keyW;
+{
+    UNICODE_STRING keyW;
     BOOL ret = FALSE;
 
     if (!key) return SetupFindNextLine( context_in, context_out );
@@ -5976,10 +5977,11 @@ BOOL WINAPI SetupFindNextMatchLineA( PINFCONTEXT context_in, PCSTR key,
 /***********************************************************************
  *            SetupFindNextMatchLineW   (SETUPAPI.@)
  */
+#if !NT_API
 BOOL WINAPI SetupFindNextMatchLineW( PINFCONTEXT context_in, PCWSTR key,
                                      PINFCONTEXT context_out )
-#if !NT_API
-{    struct inf_file *file = context_in->CurrentInf;
+{
+    struct inf_file *file = context_in->CurrentInf;
     struct section *section;
     struct line *line;
     unsigned int i;
@@ -6034,10 +6036,86 @@ BOOL WINAPI SetupFindNextMatchLineW( PINFCONTEXT context_in, PCWSTR key,
     return FALSE;
 }
 #else
+BOOL WINAPI SetupFindNextMatchLineW(PINFCONTEXT ContextIn, PCWSTR Key, PINFCONTEXT ContextOut)
 {
-    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
-    ASSERT(0);
-    return 0;
+    PINF_FILE InfFile = ContextIn->Inf;
+    PINF_FILE Inf;
+    PINF_SECTION InfSection;
+    PINF_LINE InfLine;
+    LPCWSTR SectionName;
+    DWORD SectionNumber;
+    DWORD LineNumber;
+    DWORD Err = ERROR_SUCCESS;
+
+    //_SEH2_TRY
+    if (!BeginSynchronizedAccess(&InfFile->PrivateResource))
+    {
+        ERR( "SetupFindNextMatchLineW: ERROR_INVALID_HANDLE\n");
+        Err = ERROR_INVALID_HANDLE;
+    }
+    //_SEH2_EXCEPT
+    //_SEH2_END;
+
+    if (Err != ERROR_SUCCESS)
+    {
+        //ERR( "SetupFindNextMatchLineW: Err %X\n", Err);
+        SetLastError(Err);
+        return FALSE;
+    }
+
+    //_SEH2_TRY
+
+    Inf = ContextIn->CurrentInf;
+    SectionNumber = ContextIn->Section;
+    InfSection = &Inf->SectionBlock[SectionNumber];
+
+    SectionName = _pSpUtilsStringTableStringFromId(Inf->StringTable, InfSection->Id);
+    ASSERT(SectionName);
+
+    LineNumber = (ContextIn->Line + 1);
+    do
+    {
+        if (InfSection && InfLocateLine(Inf, InfSection, Key, &LineNumber, &InfLine))
+            break;
+
+        Inf = Inf->Next;
+        if (!Inf)
+            break;
+
+        InfSection = InfLocateSection(Inf, SectionName, &SectionNumber);
+        LineNumber = 0;
+    }
+    while (Inf);
+
+    //_SEH2_EXCEPT
+    //_SEH2_END;
+
+    EndSynchronizedAccess(&InfFile->PrivateResource);
+
+    if (Err != ERROR_SUCCESS)
+    {
+        ERR( "SetupFindNextMatchLineW: Err %X\n", Err);
+        SetLastError(Err);
+        return FALSE;
+    }
+
+    if (Inf)
+    {
+        //_SEH2_TRY
+        ContextOut->Inf = InfFile;
+        ContextOut->CurrentInf = Inf;
+        ContextOut->Section = SectionNumber;
+        ContextOut->Line = LineNumber;
+        //_SEH2_EXCEPT
+        //_SEH2_END;
+    }
+    else
+    {
+        Err = ERROR_LINE_NOT_FOUND;
+    }
+
+    SetLastError(Err);
+    return (Err == ERROR_SUCCESS);
 }
 #endif
 
