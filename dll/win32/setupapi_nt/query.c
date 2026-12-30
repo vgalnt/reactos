@@ -592,7 +592,8 @@ BOOL WINAPI SetupGetSourceInfoW( HINF hinf, UINT source_id, UINT info,
 BOOL WINAPI SetupGetTargetPathA( HINF hinf, PINFCONTEXT context, PCSTR section, PSTR buffer,
                                  DWORD buffer_size, PDWORD required_size )
 #if !NT_API
-{    BOOL ret = FALSE;
+{
+    BOOL ret = FALSE;
     WCHAR *sectionW = NULL, *bufferW = NULL;
     DWORD required;
     INT size;
@@ -643,11 +644,11 @@ BOOL WINAPI SetupGetTargetPathA( HINF hinf, PINFCONTEXT context, PCSTR section, 
 /***********************************************************************
  *            SetupGetTargetPathW   (SETUPAPI.@)
  */
-
+#if !NT_API
 BOOL WINAPI SetupGetTargetPathW( HINF hinf, PINFCONTEXT context, PCWSTR section, PWSTR buffer,
                                  DWORD buffer_size, PDWORD required_size )
-#if !NT_API
-{    static const WCHAR destination_dirs[] =
+{
+    static const WCHAR destination_dirs[] =
         {'D','e','s','t','i','n','a','t','i','o','n','D','i','r','s',0};
     static const WCHAR default_dest_dir[]  =
         {'D','e','f','a','u','l','t','D','e','s','t','D','i','r',0};
@@ -689,11 +690,236 @@ BOOL WINAPI SetupGetTargetPathW( HINF hinf, PINFCONTEXT context, PCWSTR section,
     return TRUE;
 }
 #else
+
+PWCHAR WINAPI pSetupDirectoryIdToPath(PWCHAR DirectoryId, DWORD* OutDirId, PWCHAR AppendPath, PWCHAR InfPath, PWCHAR* OutOsLoaderPath)
+{
+    return pSetupDirectoryIdToPathEx(DirectoryId, OutDirId, AppendPath, InfPath, OutOsLoaderPath, NULL);
+}
+
+BOOL WINAPI _SetupGetTargetPath(HINF InfHandle, PINFCONTEXT InfContext, PCWSTR SectionName, PWSTR TargetPathBuffer, DWORD BufferSize, DWORD* OutLength)
+{
+    PINF_FILE InfFile;
+    PINF_FILE DefaultInf;
+    PINF_FILE Inf;
+    PINF_SECTION InfSection;
+    PINF_LINE DefaultInfLine;
+    PINF_LINE InfLine;
+    PWCHAR* OutOsLoaderPath;
+    PWCHAR DirectoryId;
+    PWCHAR SubDir;
+    PWCHAR InfPath;
+    PCWSTR TargetPath;
+    DWORD LineNumber;
+    DWORD Length;
+    DWORD DirId;
+    DWORD Err = ERROR_SUCCESS;
+    BOOL IsDefaultDestDir;
+    BOOL IsDirectoryId;
+
+    ERR("_SetupGetTargetPath: %X, %X, '%s', %X, %X\n", InfHandle, InfContext, debugstr_w(SectionName), TargetPathBuffer, BufferSize);
+
+    //_SEH2_TRY
+
+    if (InfContext)
+        InfFile = InfContext->Inf;
+    else
+        InfFile = InfHandle;
+
+    if (!BeginSynchronizedAccess(&InfFile->PrivateResource))
+    {
+        ERR("_SetupGetTargetPath: ERROR_INVALID_HANDLE\n");
+        Err = ERROR_INVALID_HANDLE;
+    }
+
+    //_SEH2_EXCEPT
+    //_SEH2_END;
+
+    if (Err != ERROR_SUCCESS)
+    {
+        SetLastError(Err);
+        return FALSE;
+    }
+
+    if (InfContext)
+    {
+        Inf = InfContext->CurrentInf;
+        InfPath = Inf->SourcePath;
+        SectionName = _pSpUtilsStringTableStringFromId(Inf->StringTable, Inf->SectionBlock[InfContext->Section].Id);
+    }
+    else
+    {
+        InfPath = InfFile->SourcePath;
+
+        if (!SectionName)
+            SectionName = L"DefaultDestDir";
+    }
+
+    IsDefaultDestDir = FALSE;
+    IsDirectoryId = FALSE;
+
+    Err = ERROR_SUCCESS;
+
+    if (InfContext)
+    {
+        Inf = InfContext->CurrentInf;
+
+        InfSection = InfLocateSection(Inf, L"DestinationDirs", NULL);
+        if (InfSection)
+        {
+            LineNumber = 0;
+
+            if (InfLocateLine(Inf, InfSection, SectionName, &LineNumber, &InfLine))
+            {
+                DirectoryId = InfGetField(Inf, InfLine, 1, NULL);
+                if (!DirectoryId)
+                {
+                    ERR("_SetupGetTargetPath: ERROR_INVALID_DATA\n");
+                    Err = ERROR_INVALID_DATA;
+                    goto Exit;
+                }
+
+                SubDir = InfGetField(Inf, InfLine, 2, NULL);
+                ERR("_SetupGetTargetPath: '%s', '%s'\n", debugstr_w(DirectoryId), debugstr_w(SubDir));
+
+                IsDirectoryId = TRUE;
+            }
+            else if (InfLocateLine(Inf, InfSection, L"DefaultDestDir", &LineNumber, &InfLine))
+            {
+                IsDefaultDestDir = TRUE;
+                DefaultInfLine = InfLine;
+                DefaultInf = Inf;
+            }
+        }
+    }
+
+    if (!IsDirectoryId)
+    {
+        if (!IsDefaultDestDir)
+        {
+            for (Inf = InfFile; Inf; Inf = Inf->Next)
+            {
+                InfSection = InfLocateSection(Inf, L"DestinationDirs", NULL);
+                if (!InfSection)
+                    continue;
+
+                LineNumber = 0;
+
+                if (InfLocateLine(Inf, InfSection, SectionName, &LineNumber, &InfLine))
+                {
+                    DirectoryId = InfGetField(Inf, InfLine, 1, NULL);
+                    if (!DirectoryId)
+                    {
+                        ERR("_SetupGetTargetPath: ERROR_INVALID_DATA\n");
+                        Err = ERROR_INVALID_DATA;
+                        goto Exit;
+                    }
+
+                    SubDir = InfGetField(Inf, InfLine, 2, NULL);
+                    ERR("_SetupGetTargetPath: '%s', '%s'\n", debugstr_w(DirectoryId), debugstr_w(SubDir));
+
+                    IsDirectoryId = TRUE;
+                    break;
+                }
+
+                if (!IsDefaultDestDir && InfLocateLine(Inf, InfSection, L"DefaultDestDir", &LineNumber, &InfLine))
+                {
+                    IsDefaultDestDir = TRUE;
+                    DefaultInfLine = InfLine;
+                    DefaultInf = Inf;
+                }
+            }
+        }
+
+        if (!IsDirectoryId)
+        {
+            if (IsDefaultDestDir)
+            {
+                DirectoryId = InfGetField(DefaultInf, DefaultInfLine, 1, NULL);
+                if (!DirectoryId)
+                {
+                    ERR("_SetupGetTargetPath: ERROR_INVALID_DATA\n");
+                    Err = ERROR_INVALID_DATA;
+                    goto Exit;
+                }
+
+                SubDir = InfGetField(DefaultInf, DefaultInfLine, 2, NULL);
+                ERR("_SetupGetTargetPath: '%s', '%s'\n", debugstr_w(DirectoryId), debugstr_w(SubDir));
+            }
+            else
+            {
+                SubDir = NULL;
+                DirectoryId = NULL;
+                DirId = 11;
+                Inf = NULL;
+            }
+        }
+    }
+
+    if (Inf && Inf->OsLoaderPath)
+        OutOsLoaderPath = &Inf->OsLoaderPath;
+    else
+        OutOsLoaderPath = NULL;
+
+    TargetPath = pSetupDirectoryIdToPath(DirectoryId, &DirId, SubDir, InfPath, OutOsLoaderPath);
+    if (!TargetPath)
+    {
+        Err = GetLastError();
+        if (Err != ERROR_SUCCESS)
+        {
+            ERR("_SetupGetTargetPath: Err %X\n", Err);
+            goto Exit;
+        }
+
+        TargetPath = pSetupVolatileDirIdToPath(0, DirId, SubDir, InfFile);
+        if (!TargetPath)
+        {
+            Err = GetLastError();
+            ERR("_SetupGetTargetPath: Err %X\n", Err);
+            goto Exit;
+        }
+        ERR("_SetupGetTargetPath: '%s'\n", debugstr_w(TargetPath));
+    }
+
+    Length = (lstrlenW(TargetPath) + 1);
+
+    if (OutLength)
+        *OutLength = Length;
+
+    if (TargetPathBuffer)
+    {
+        if (Length <= BufferSize)
+        {
+            lstrcpyW(TargetPathBuffer, TargetPath);
+        }
+        else
+        {
+            ERR("_SetupGetTargetPath: ERROR_INSUFFICIENT_BUFFER\n");
+            Err = ERROR_INSUFFICIENT_BUFFER;
+        }
+    }
+
+    MyFree((PVOID)TargetPath);//pSetupFree
+
+Exit:
+
+    EndSynchronizedAccess(&InfFile->PrivateResource);
+
+    if (Err == ERROR_SUCCESS)
+        return TRUE;
+
+    ERR("_SetupGetTargetPath: Err %X\n", Err);
+
+    SetLastError(Err);
+    return FALSE;
+}
+
+BOOL WINAPI SetupGetTargetPathW(HINF InfHandle, PINFCONTEXT InfContext, PCWSTR Section, PWSTR ReturnBuffer, DWORD ReturnBufferSize, PDWORD RequiredSize)
 {
     ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
     ASSERT(0);
     return 0;
 }
+
 #endif
 
 /***********************************************************************
