@@ -505,9 +505,158 @@ BOOL WINAPI
 _SetupGetSourceFileLocation(HINF InfHandle, PINFCONTEXT SourceInfContext, PCWSTR SourceFilename, PSP_ALTPLATFORM_INFO_V2 AltPlatformInfo,
                             DWORD* OutDiskId, PWCHAR Buffer, DWORD BufferSize, DWORD* OutLength, PINFCONTEXT OutInfContext)
 {
-    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
-    ASSERT(FALSE);
-    return 0;
+    WCHAR SectionNameBuffer[64];
+    PINFCONTEXT pInfContext;
+    INFCONTEXT infContext1;
+    INFCONTEXT infContext2;
+    PCWSTR ArchString;
+    PCWSTR SubDirName;
+    PCWSTR Key;
+    DWORD Length;
+    BOOL Result1;
+    BOOL Result2;
+
+    //ERR("_SetupGetSourceFileLocation: %X, %X, '%S'\n", InfHandle, SourceInfContext, SourceFilename);
+
+    //_SEH2_TRY
+    if (SourceInfContext)
+        Key = pSetupGetField(SourceInfContext, 1);
+    else
+        Key = SourceFilename;
+    //_SEH2_EXCEPT
+    //_SEH2_END;
+
+    if (!Key)
+    {
+        ERR("_SetupGetSourceFileLocation: ERROR_INVALID_PARAMETER\n");
+        SetLastError(ERROR_INVALID_PARAMETER);
+        return FALSE;
+    }
+
+    if (AltPlatformInfo)
+    {
+        switch (AltPlatformInfo->ProcessorArchitecture)
+        {
+            case PROCESSOR_ARCHITECTURE_INTEL:
+                ArchString = L"x86";
+                break;
+
+            case PROCESSOR_ARCHITECTURE_ALPHA:
+                ArchString = L"Alpha";
+                break;
+
+            case PROCESSOR_ARCHITECTURE_IA64:
+                ArchString = L"ia64";
+                break;
+
+            case PROCESSOR_ARCHITECTURE_ALPHA64:
+                ArchString = L"axp64";
+                break;
+
+            case PROCESSOR_ARCHITECTURE_AMD64:
+                ArchString = L"amd64";
+                break;
+
+            default :
+                ASSERT((AltPlatformInfo->ProcessorArchitecture == PROCESSOR_ARCHITECTURE_INTEL) ||
+                       (AltPlatformInfo->ProcessorArchitecture == PROCESSOR_ARCHITECTURE_ALPHA) ||
+                       (AltPlatformInfo->ProcessorArchitecture == PROCESSOR_ARCHITECTURE_IA64)  ||
+                       (AltPlatformInfo->ProcessorArchitecture == PROCESSOR_ARCHITECTURE_ALPHA64) ||
+                       (AltPlatformInfo->ProcessorArchitecture == PROCESSOR_ARCHITECTURE_AMD64));
+
+                ERR("_SetupGetSourceFileLocation: ERROR_INVALID_PARAMETER\n");
+                SetLastError(ERROR_INVALID_PARAMETER);
+                return FALSE;
+        }
+    }
+    else
+    {
+        ArchString = L"x86";//FIXME
+    }
+
+    _snwprintf(SectionNameBuffer, 64, L"%s.%s", L"SourceDisksFiles", ArchString);
+    Result1 = SetupFindFirstLineW(InfHandle, SectionNameBuffer, Key, &infContext1);
+
+    if (Result1 && infContext1.CurrentInf == InfHandle)
+    {
+        pInfContext = &infContext1;
+    }
+    else
+    {
+        Result2 = SetupFindFirstLineW(InfHandle, L"SourceDisksFiles", Key, &infContext2);
+
+        if (Result2  && (infContext2.CurrentInf == InfHandle))
+        {
+            pInfContext = &infContext2;
+        }
+        else if (Result1)
+        {
+            pInfContext = &infContext1;
+        }
+        else if (Result2)
+        {
+            pInfContext = &infContext2;
+        }
+        else
+        {
+            TRACE("_SetupGetSourceFileLocation: ERROR_LINE_NOT_FOUND\n");
+            SetLastError(ERROR_LINE_NOT_FOUND);
+            return FALSE;
+        }
+    }
+
+    CopyMemory(OutInfContext, pInfContext, sizeof(*OutInfContext));
+
+    if (OutDiskId && !SetupGetIntField(pInfContext, 1, (PINT)OutDiskId))
+    {
+        ERR("_SetupGetSourceFileLocation: ERROR_INVALID_DATA\n");
+        SetLastError(ERROR_INVALID_DATA);
+        return FALSE;
+    }
+    ERR("_SetupGetSourceFileLocation: DiskId %d\n", *OutDiskId);
+
+    if (!Buffer && !OutLength)
+    {
+        ERR("_SetupGetSourceFileLocation: ret TRUE\n");
+        return TRUE;
+    }
+
+    SubDirName = pSetupGetField(pInfContext, 2);
+    if (!SubDirName)
+        SubDirName = L"";
+
+    Length = lstrlenW(SubDirName);
+    if (*SubDirName == '\\')
+    {
+        Length--;
+        SubDirName++;
+    }
+
+    if (Length && *CharPrevW(SubDirName, &SubDirName[Length]) == '\\')
+        Length--;
+
+    if (OutLength)
+        *OutLength = (Length + 1);
+
+    if (!Buffer)
+    {
+        ERR("_SetupGetSourceFileLocation: ret TRUE\n");
+        return TRUE;
+    }
+
+    if (BufferSize <= Length)
+    {
+        ERR("_SetupGetSourceFileLocation: ERROR_INSUFFICIENT_BUFFER\n");
+        SetLastError(ERROR_INSUFFICIENT_BUFFER);
+        return FALSE;
+    }
+
+    CopyMemory(Buffer, SubDirName, (Length * sizeof(WCHAR)));
+
+    Buffer[Length] = 0;
+
+    ERR("_SetupGetSourceFileLocation: ret TRUE\n");
+    return TRUE;
 }
 
 BOOL WINAPI 
