@@ -915,9 +915,81 @@ Exit:
 
 BOOL WINAPI SetupGetTargetPathW(HINF InfHandle, PINFCONTEXT InfContext, PCWSTR Section, PWSTR ReturnBuffer, DWORD ReturnBufferSize, PDWORD RequiredSize)
 {
-    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
-    ASSERT(0);
-    return 0;
+    WCHAR Buffer[260];
+    PCWSTR SectionName;
+    DWORD Length;
+    DWORD Err = ERROR_SUCCESS;
+    BOOL Result;
+
+    if (Section)
+        Err = CaptureStringArg(Section, &SectionName);
+    else
+        SectionName = NULL;
+
+    if (Err != ERROR_SUCCESS)
+    {
+        ERR("SetupGetTargetPathW: Err %X\n", Err);
+        Result = FALSE;
+    }
+    else
+    {
+        Result = _SetupGetTargetPath(InfHandle, InfContext, SectionName, Buffer, 260, &Length);
+        Err = GetLastError();
+    }
+
+    if (!Result)
+    {
+        goto Exit;
+    }
+
+    Err = ERROR_SUCCESS;
+
+    if (RequiredSize)
+    {
+        //_SEH2_TRY
+        *RequiredSize = Length;
+        //_SEH2_EXCEPT
+        //_SEH2_END;
+    }
+
+    if (!ReturnBuffer)
+    {
+        goto Exit;
+    }
+
+    if (Length > ReturnBufferSize)
+    {
+        ERR("SetupGetTargetPathW: ERROR_INSUFFICIENT_BUFFER\n");
+        Err = ERROR_INSUFFICIENT_BUFFER;
+        Result = FALSE;
+        goto Exit;
+    }
+
+
+    if (!lstrcpyW(ReturnBuffer, Buffer))
+    {
+        ERR("SetupGetTargetPathW: ERROR_INSUFFICIENT_BUFFER\n");
+        Err = ERROR_INVALID_PARAMETER;
+        Result = FALSE;
+    }
+
+Exit:
+
+    if (SectionName)
+        MyFree((PVOID)SectionName);//pSetupFree
+
+    if (Err != ERROR_SUCCESS)
+    {
+        ERR("SetupGetTargetPathW: Err %X\n", Err);
+    }
+
+    if (!Result)
+    {
+        ERR("SetupGetTargetPathW: Result is FALSE\n");
+    }
+
+    SetLastError(Err);
+    return Result;
 }
 
 #endif

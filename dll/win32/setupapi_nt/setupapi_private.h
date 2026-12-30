@@ -881,6 +881,11 @@ BOOL WINAPI pSetupFileExists(LPCWSTR FileName, WIN32_FIND_DATAW* OutFindData);
 PWCHAR WINAPI pSetupGetVersionDatum(PVERSION_NODE Node, PWCHAR FindName);
 PCWSTR WINAPI pSetupGetField(PINFCONTEXT Context, DWORD FieldNumber);
 BOOL WINAPI pSetupInfIsFromOemLocation(LPCWSTR InfPath, BOOL IsInfDirectory);
+PWCHAR WINAPI pSetupDirectoryIdToPathEx(PWCHAR DirectoryId, DWORD* OutDirId, PWCHAR AppendPath, PWCHAR InfPath, PWCHAR* OutOsLoaderPath, BOOL* OutIsShellSpecialFolder);
+PINF_SECTION WINAPI InfLocateSection(PINF_FILE InfFile, PCWSTR SectionName, DWORD* OutSectionNumber);
+BOOL WINAPI InfLocateLine(PINF_FILE InfFile, PINF_SECTION InfSection, PCWSTR Key, DWORD* OutLineNumber, PINF_LINE* OutInfLine);
+PWCHAR WINAPI InfGetField(PINF_FILE InfFile, PINF_LINE InfLine, DWORD FieldNumber, DWORD* OutFieldId);
+PWCHAR WINAPI pSetupVolatileDirIdToPath(PWCHAR DirectoryId, DWORD DirId, PWCHAR AppendPath, PINF_FILE InfFile);
 
 #endif
 
