@@ -718,6 +718,25 @@ typedef struct _MACHINE_INFO
     WCHAR szMachineName[SP_MAX_MACHINENAME_LENGTH];
 } MACHINE_INFO, *PMACHINE_INFO;
 
+typedef struct _SP_FILE_COPY_PARAMSEX
+{
+    DWORD cbSize;
+    HSPFILEQ QueueHandle;
+    PCWSTR SourceRootPath;
+    PCWSTR SourcePath;
+    PCWSTR SourceFilename;
+    PCWSTR SourceDescription;
+    PCWSTR SourceTagfile;
+    PCWSTR TargetDirectory;
+    PCWSTR TargetFilename;
+    DWORD CopyStyle;
+    HINF InfHandle;
+    PWCHAR SecurityInfo;
+    DWORD Flags;
+    BOOL IsActiveFlags;
+    PCWSTR CacheName;
+} SP_FILE_COPY_PARAMSEX, *PSP_FILE_COPY_PARAMSEX;
+
 #endif
 
 /* FUNCTIONS *****************************************************************/

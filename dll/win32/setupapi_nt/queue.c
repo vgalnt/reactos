@@ -501,13 +501,442 @@ BOOL WINAPI _SetupCommitFileQueue(HWND Owner, HSPFILEQ FileQ, PSP_FILE_CALLBACK_
     return 0;
 }
 
-BOOL WINAPI 
-pSetupQueueSingleCopy(PSP_FILE_QUEUE FileQueue, HINF InfHandle, HINF ListInfHandle, PCWSTR SectionName, PCWSTR SourceRootPath,
-                      PCWSTR SourceFilename, PCWSTR TargetFilename, DWORD CopyStyle, PWCHAR SecurityInfo, PWCHAR CacheName)
+BOOL WINAPI
+_SetupGetSourceFileLocation(HINF InfHandle, PINFCONTEXT SourceInfContext, PCWSTR SourceFilename, PSP_ALTPLATFORM_INFO_V2 AltPlatformInfo,
+                            DWORD* OutDiskId, PWCHAR Buffer, DWORD BufferSize, DWORD* OutLength, PINFCONTEXT OutInfContext)
 {
     ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
     ASSERT(FALSE);
     return 0;
+}
+
+BOOL WINAPI 
+pSetupGetSourceAllInfo(HINF InInfHandle, PINFCONTEXT InfContext, DWORD DiskId, PSP_ALTPLATFORM_INFO_V2 AltPlatformInfo,
+                       PWSTR* OutSourceDescription, PWSTR* OutTagOrCabFileName, PWSTR* OutSourcePath, DWORD* OutFlags)
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(FALSE);
+    return 0;
+}
+
+BOOL WINAPI _SetupQueueCopy(PSP_FILE_COPY_PARAMSEX CopyParams, PINFCONTEXT InInfContext, HINF AdditionalInfs)
+{
+    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
+    ASSERT(FALSE);
+    return 0;
+}
+
+BOOL WINAPI 
+pSetupQueueSingleCopy(PSP_FILE_QUEUE FileQueue, HINF InfHandle, HINF ListInfHandle, PCWSTR SectionName, PCWSTR SourceRootPath,
+                      PCWSTR SourceFilename, PCWSTR TargetFilename, DWORD CopyStyle, PWCHAR SecurityInfo, PWCHAR CacheName)
+{
+    PWCHAR DriverCacheName = CacheName;
+    SP_FILE_COPY_PARAMSEX CopyParams;
+    WCHAR SourcePathBuffer[260];
+    WCHAR AppendBuffer[260];
+    PINFCONTEXT pInfContext;
+    INFCONTEXT InfContext;
+    PINF_FILE CurrentInf;
+    PWCHAR SourceSectionName;
+    PWCHAR TargetDirectory;
+    PWCHAR SourceTagfile;
+    PWCHAR SourceDescription;
+    PWCHAR SourcePath;
+    PWCHAR InfFileName;
+    //HINF CabInfHandle; // 'driver.cab'
+    DWORD RequiredSize;
+    DWORD Flags=0;
+    DWORD Err;
+    //PVOID LogContext = NULL;
+    DWORD DiskId;
+    BOOL Result;
+    //BOOL IsDeleteLog;
+    BOOL IsWriteLog = FALSE;
+    WCHAR Char;
+    DWORD Length;
+
+    ERR("pSetupQueueSingleCopy: %X, %X, %X, %X\n", FileQueue, InfHandle, ListInfHandle, CopyStyle);
+    ERR("pSetupQueueSingleCopy: '%S', '%S', '%S', '%S'\n", SectionName, SourceRootPath, SourceFilename, TargetFilename);
+    //ERR("pSetupQueueSingleCopy: '%S', '%S'\n", SecurityInfo, CacheName);
+
+    if (!ListInfHandle || ListInfHandle == INVALID_HANDLE_VALUE)
+        ListInfHandle = InfHandle;
+
+    //_SEH2_TRY
+
+    if (FileQueue && FileQueue != INVALID_HANDLE_VALUE && FileQueue->Tag == 0xC78E1098)
+    {
+        //LogContext = FileQueue->LogContext;
+        Result = _SetupGetSourceFileLocation(InfHandle,
+                                             0,
+                                             SourceFilename,
+                                             ((FileQueue->QueueFlags & 0x200000) != 0 ? &FileQueue->AltPlatformInfo : 0),
+                                             &DiskId,
+                                             AppendBuffer,
+                                             260,
+                                             &Length,
+                                             &InfContext);
+        if (!Result)
+        {
+            Err = GetLastError();
+            TRACE("pSetupQueueSingleCopy: Err %X\n", Err);
+        }
+    }
+    else
+    {
+        ERR("pSetupQueueSingleCopy: ERROR_INVALID_HANDLE\n");
+        Err = ERROR_INVALID_HANDLE;
+        Result = FALSE;
+    }
+
+    //_SEH2_EXCEPT
+    //_SEH2_END;
+
+    if (!Result)
+    {
+        if (Err == ERROR_INVALID_PARAMETER)
+        {
+            ERR("pSetupQueueSingleCopy: ERROR_INVALID_PARAMETER\n");
+            goto Exit;
+        }
+
+        if (Err == ERROR_INVALID_HANDLE)
+        {
+            ERR("pSetupQueueSingleCopy: ERROR_INVALID_HANDLE\n");
+            goto Exit;
+        }
+
+        //_SEH2_TRY
+        Result = _SetupGetSourceFileLocation(InfHandle,
+                                             0,
+                                             SourceFilename,
+                                             ((FileQueue->QueueFlags & 0x200000) != 0 ? &FileQueue->AltPlatformInfo : 0),
+                                             &DiskId,
+                                             0,
+                                             0,
+                                             0,
+                                             &InfContext);
+        //_SEH2_EXCEPT
+        //_SEH2_END;
+
+        if (Result)
+            AppendBuffer[0] = 0;
+    }
+
+    ERR("pSetupQueueSingleCopy: Result %X\n", Result);
+
+    if (!Result)
+    {
+        AppendBuffer[0] = 0;
+        SourceDescription = NULL;
+        SourceTagfile = NULL;
+        SourcePath = NULL;
+        pInfContext = INVALID_HANDLE_VALUE;
+    }
+    else
+    {
+        //_SEH2_TRY
+        Result = pSetupGetSourceAllInfo(InfHandle,
+                                        &InfContext,
+                                        DiskId,
+                                        ((FileQueue->QueueFlags & 0x200000) != 0 ? &FileQueue->AltPlatformInfo : 0),
+                                        &SourceDescription,
+                                        &SourceTagfile,
+                                        &SourcePath,
+                                        &Flags);
+        if (!Result)
+        {
+            Err = GetLastError();
+            if (Err == ERROR_LINE_NOT_FOUND || Err == ERROR_SECTION_NOT_FOUND)
+            {
+                //pSetupWriteLogEntry(LogContext, 0x10, 0xEFD3, 0, DiskId);
+                ERR("pSetupQueueSingleCopy: Unable to determine source information for disk ID %X. Err %X\n", DiskId, Err);
+                IsWriteLog = 1;
+            }
+            else
+            {
+                ERR("pSetupQueueSingleCopy: Err %X\n", Err);
+            }
+        }
+
+        //_SEH2_EXCEPT
+        //_SEH2_END;
+
+        if (!Result)
+            goto Exit;
+
+        pInfContext = &InfContext;
+    }
+
+  #if 0 // 'sp*.cab'
+    if (ServicePackCachePath)
+    {
+        if (pInfContext)
+        {
+            if (pInfContext != INVALID_HANDLE_VALUE)
+            {
+                CurrentInf = pInfContext->CurrentInf;
+                if (!CurrentInf->OriginalInfName &&
+                    !pSetupInfIsFromOemLocation(CurrentInf->VersionBlock.Filename, 1))
+                {
+                    CopyStyle |= 0x20000000;
+                }
+            }
+        }
+    }
+  #endif
+
+  #if 0 // 'driver.cab'
+   if (CopyStyle & 0x40000000)
+    {
+        CabInfHandle = SetupOpenInfFileW(L"drvindex.inf", 0, 2, 0);
+        if (CabInfHandle != INVALID_HANDLE_VALUE)
+        {
+            if (pIsFileInDriverCache(CabInfHandle, SourceFilename, SourcePath, &DriverCacheName))
+                CopyStyle = ((CopyStyle & ~0xC0000000) | 0x80000000);
+
+            SetupCloseInfFile(CabInfHandle);
+        }
+    }
+  #endif
+
+  #if 0
+    if (CopyStyle & 0x80000000)
+    {
+        if (!pInfContext || pInfContext == (PINFCONTEXT)0xFFFFFFFF)
+        {
+            CopyStyle &= ~0x80000000;
+        }
+        else
+        {
+            CurrentInf = pInfContext->CurrentInf;
+
+            if (pSetupInfIsFromOemLocation(CurrentInf->VersionBlock.Filename, TRUE))
+            {
+                CopyStyle &= ~0x80000000;
+            }
+            else if (CurrentInf->OriginalInfName && pSetupInfIsFromOemLocation(CurrentInf->OriginalInfName, TRUE))
+            {
+                CopyStyle &= ~0x80000000;
+            }
+        }
+    }
+  #endif
+
+    Result = SetupGetTargetPathW(ListInfHandle, 0, SectionName, 0, 0, &RequiredSize);
+    if (!Result)
+    {
+        Err = GetLastError();
+        ERR("pSetupQueueSingleCopy: Err %X\n", Err);
+        goto Exit1;
+    }
+
+    TargetDirectory = MyMalloc(RequiredSize * sizeof(WCHAR));//MyDebugMalloc
+    if (!TargetDirectory)
+    {
+        ERR("pSetupQueueSingleCopy: ERROR_NOT_ENOUGH_MEMORY\n");
+        Err = ERROR_NOT_ENOUGH_MEMORY;
+        goto Exit1;
+    }
+
+    Result = SetupGetTargetPathW(ListInfHandle, 0, SectionName, TargetDirectory, RequiredSize, 0);
+    if (!Result)
+    {
+        MyFree((PVOID)TargetDirectory);//pSetupFree
+        goto Exit1;
+    }
+
+    //_SEH2_TRY
+
+    //ERR("%s: FIXME\n", __FUNCTION__);
+
+    CurrentInf = ListInfHandle;
+
+    if (SectionName)
+    {
+        InfFileName = CurrentInf->VersionBlock.Filename;
+
+      #if 0
+        pSetupWriteLogEntry(LogContext, 0x70, 0xEEA6, 0, SectionName, InfFileName, (TargetFilename ? TargetFilename : L""),
+                            (SourceFilename ? SourceFilename : L""), CopyStyle, TargetDirectory);
+      #endif
+
+        ERR("pSetupQueueSingleCopy: Queued copy from section '%S' in '%S': '%S' to '%S' with flags 0x%08X, target directory is '%S'.\n",
+            SectionName, CurrentInf->VersionBlock.Filename, (SourceFilename ? SourceFilename : L""), (TargetFilename ? TargetFilename : L""), CopyStyle, TargetDirectory);
+    }
+    else
+    {
+      #if 0
+        pSetupWriteLogEntry(LogContext, 0x70, 0xEF95, 0, L"", CurrentInf->VersionBlock.Filename,
+                            (TargetFilename ? TargetFilename : L""),
+                            (SourceFilename ? SourceFilename : L""),
+                            CopyStyle, TargetDirectory);
+      #endif
+
+        ERR("pSetupQueueSingleCopy: Queued default copy in '%S': '%S' to '%S' with flags 0x%08X, target directory is '%S'.\n",
+            CurrentInf->VersionBlock.Filename, (SourceFilename ? SourceFilename : L""), (TargetFilename ? TargetFilename : L""), CopyStyle, TargetDirectory);
+    }
+
+    if (pInfContext && pInfContext != INVALID_HANDLE_VALUE)
+    {
+        CurrentInf = pInfContext->CurrentInf;
+        ASSERT(pInfContext->CurrentInf);
+
+        SourceSectionName = _pSpUtilsStringTableStringFromId(CurrentInf->StringTable, CurrentInf->SectionBlock[pInfContext->Section].Id);
+        InfFileName = CurrentInf->VersionBlock.Filename;
+
+        if (CopyStyle & 0x80000000)
+        {
+          #if 0
+            pSetupWriteLogEntry(LogContext, 0x70, 0xEEA8, 0,
+                                (SourceSectionName ? SourceSectionName : L""),
+                                (InfFileName ? InfFileName : L""),
+                                DiskId,
+                                (SourceDescription ? SourceDescription : L""),
+                                (SourceTagfile ? SourceTagfile : L""),
+                                (SourcePath ? SourcePath : L""));
+          #endif
+
+            ERR("pSetupQueueSingleCopy: Source in section '%S' in '%S'; Media=%d Description='%S' Tag='%S' Path='%S'. Driver cache will be used.\n",
+                (SourceSectionName ? SourceSectionName : L""), (InfFileName ? InfFileName : L""), DiskId,
+                (SourceDescription ? SourceDescription : L""), (SourceTagfile ? SourceTagfile : L""), (SourcePath ? SourcePath : L""));
+        }
+        else
+        {
+          #if 0
+            pSetupWriteLogEntry(LogContext, 0x70, 0xEEA7, 0,
+                                (SourceSectionName ? SourceSectionName : L""),
+                                (InfFileName ? InfFileName : L""),
+                                DiskId,
+                                (SourceDescription ? SourceDescription : L""),
+                                (SourceTagfile ? SourceTagfile : L""),
+                                (SourcePath ? SourcePath : L""));
+          #endif
+
+            ERR("pSetupQueueSingleCopy: Source in section '%S' in '%S'; Media=%d Description='%S' Tag='%S' Path='%S'\n",
+                (SourceSectionName ? SourceSectionName : L""), (InfFileName ? InfFileName : L""), DiskId,
+                (SourceDescription ? SourceDescription : L""), (SourceTagfile ? SourceTagfile : L""), (SourcePath ? SourcePath : L""));
+        }
+    }
+    else
+    {
+        //pSetupWriteLogEntry(LogContext, 0x70, 0xEEA9, 0);
+        ERR("pSetupQueueSingleCopy: Source not found, using default media location.\n");
+    }
+
+    //_SEH2_EXCEPT
+    //_SEH2_END;
+
+    Char = 0;
+
+    if (SourcePath)
+    {
+        lstrcpynW(SourcePathBuffer, SourcePath, 260);
+
+        if (AppendBuffer[0])
+            pSetupConcatenatePaths(SourcePathBuffer, AppendBuffer, 260, 0);
+
+        Char = SourcePathBuffer[0];
+    }
+    else
+    {
+        SourcePathBuffer[0] = 0;
+    }
+
+    CopyParams.cbSize = 60;
+    CopyParams.QueueHandle = FileQueue;
+    CopyParams.SourceRootPath = SourceRootPath;
+    CopyParams.SourcePath = (Char ? SourcePathBuffer : 0);
+    CopyParams.SourceFilename = SourceFilename;
+    CopyParams.SourceDescription = SourceDescription;
+    CopyParams.SourceTagfile = SourceTagfile;
+    CopyParams.TargetDirectory = TargetDirectory;
+    CopyParams.TargetFilename = TargetFilename;
+    CopyParams.CopyStyle = CopyStyle;
+    CopyParams.InfHandle = InfHandle;
+    CopyParams.SecurityInfo = SecurityInfo;
+    CopyParams.CacheName = DriverCacheName;
+    CopyParams.Flags = Flags;
+    CopyParams.IsActiveFlags = TRUE;
+
+    ERR("pSetupQueueSingleCopy: Flags %X, SourcePath '%S'\n", Flags, (Char ? SourcePathBuffer : L""));
+
+    Result = _SetupQueueCopy(&CopyParams, pInfContext, InfHandle != ListInfHandle ? ListInfHandle : 0);
+    Err = GetLastError();
+
+    MyFree((PVOID)TargetDirectory);//pSetupFree
+
+Exit1:
+
+    if (SourceDescription)
+        MyFree((PVOID)SourceDescription);//pSetupFree
+
+    if (SourceTagfile)
+        MyFree((PVOID)SourceTagfile);//pSetupFree
+
+    if (SourcePath)
+        MyFree((PVOID)SourcePath);//pSetupFree
+
+    if (DriverCacheName && DriverCacheName != CacheName)
+        MyFree((PVOID)DriverCacheName);//pSetupFree
+
+    //ERR("pSetupQueueSingleCopy: ret Result %X (Err %X)\n", Result, Err);
+
+Exit:
+
+    if (Result)
+        return Result;
+
+  #if 0
+    IsDeleteLog = 0;
+
+    if (!LogContext)
+    {
+        if (CreateLogContext(0, 1, &LogContext) != ERROR_SUCCESS)
+        {
+            SetLastError(Err);
+            return Result;
+        }
+
+        IsDeleteLog = 1;
+    }
+  #endif
+
+    if (!IsWriteLog)
+    {
+        CurrentInf = ListInfHandle;
+        InfFileName = CurrentInf->VersionBlock.Filename;
+
+        //FIXME
+      #if 0
+        //_SEH2_TRY
+        pSetupWriteLogEntry(LogContext,
+                            0x20000010,
+                            0xEE8D,
+                            0,
+                            (SectionName ? SectionName : L""),
+                            InfFileName,
+                            (TargetFilename ? TargetFilename : L""),
+                            (SourceFilename ? SourceFilename : L""));
+
+        pSetupWriteLogError(LogContext, 0x10, Err);
+        //_SEH2_EXCEPT
+        //_SEH2_END;
+      #endif
+
+        ERR("pSetupQueueSingleCopy: Failed to queue copy from section '%S' in '%S': '%S' to '%S'. Err %X\n",
+            (SectionName ? SectionName : L""), InfFileName, (SourceFilename ? SourceFilename : L""), (TargetFilename ? TargetFilename : L""), Err);
+    }
+
+  #if 0
+    if (IsDeleteLog)
+        DeleteLogContext(LogContext);
+  #endif
+
+    ERR("pSetupQueueSingleCopy: ret Result %X (Err %X)\n", Result, Err);
+
+    SetLastError(Err);
+    return Result;
 }
 
 #endif
