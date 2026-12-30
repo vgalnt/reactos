@@ -735,8 +735,8 @@ BOOL WINAPI FileExists(LPCWSTR lpFileName, LPWIN32_FIND_DATAW lpFileFindData)
  * NOTE
  *     Call MyFree to release the captured UNICODE string.
  */
-DWORD WINAPI CaptureStringArg(LPCWSTR pSrc, LPWSTR *pDst)
 #if !NT_API
+DWORD WINAPI CaptureStringArg(LPCWSTR pSrc, LPCWSTR *pDst)
 {    if (pDst == NULL)
         return ERROR_INVALID_PARAMETER;
 
@@ -745,10 +745,16 @@ DWORD WINAPI CaptureStringArg(LPCWSTR pSrc, LPWSTR *pDst)
     return ERROR_SUCCESS;
 }
 #else
+DWORD WINAPI CaptureStringArg(LPCWSTR String, LPCWSTR* OutString)
 {
-    ERR("%s: NOT_IMPLEMENTED\n", __FUNCTION__);
-    ASSERT(0);
-    return 0;
+    *OutString = pSetupDuplicateString(String);//TrackedDuplicateString
+    if (*OutString == NULL)
+    {
+        ERR("CaptureStringArg: ERROR_NOT_ENOUGH_MEMORY\n");
+        return ERROR_NOT_ENOUGH_MEMORY;
+    }
+
+    return ERROR_SUCCESS;
 }
 #endif
 
