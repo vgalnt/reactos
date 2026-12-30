@@ -5001,6 +5001,34 @@ PINF_LINE WINAPI InfLineFromContext(PINFCONTEXT Context)
     return InfLine;
 }
 
+BOOL WINAPI ClassGuidFromInfVersionNode(PVERSION_NODE VersionNode, GUID* OutClassGuidList)
+{
+    PCWSTR ClassGuidName;
+    PCWSTR ClassName;
+    DWORD RequiredSize;
+
+    ClassGuidName = pSetupGetVersionDatum(VersionNode, L"ClassGUID");
+    if (ClassGuidName)
+    {
+        if (pSetupGuidFromString(ClassGuidName, OutClassGuidList))
+            return FALSE;
+
+        return TRUE;
+    }
+
+    ClassName = pSetupGetVersionDatum(VersionNode, L"Class");
+    if (!ClassName)
+        return FALSE;
+
+    if (!SetupDiClassGuidsFromNameW(ClassName, OutClassGuidList, 1, &RequiredSize))
+        return FALSE;
+
+    if (!RequiredSize)
+        return FALSE;
+
+    return TRUE;
+}
+
 #endif
 
 /***********************************************************************
